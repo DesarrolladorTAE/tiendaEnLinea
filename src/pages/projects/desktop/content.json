@@ -1,0 +1,232 @@
+{
+  "title": "Mi Tienda en Línea MX Desktop",
+  "subtitle": "Una nueva generación de software comercial. Nativo, híbrido, modular y preparado para evolucionar.",
+  "description": "Una plataforma nativa para Windows que permitirá mantener la continuidad de las operaciones comerciales, incorporar nuevas funcionalidades mediante paquetes descargables y sincronizar información con la infraestructura centralizada de Mi Tienda en Línea MX.",
+  "indicators": [
+    "Aplicación nativa Windows.",
+    "Arquitectura híbrida.",
+    "Operación offline.",
+    "Sistema modular.",
+    "Actualizaciones dinámicas.",
+    "Sincronización inteligente."
+  ],
+  "pillars": [
+    "Continuidad operativa.",
+    "Independencia temporal de internet.",
+    "Extensibilidad.",
+    "Modularidad.",
+    "Escalabilidad.",
+    "Seguridad.",
+    "Evolución tecnológica."
+  ],
+  "objective": "Desarrollar una plataforma nativa de escritorio para Windows integrada con Mi Tienda en Línea MX, mediante una arquitectura híbrida, modular y extensible, que permita la operación comercial temporal sin conexión a internet, la sincronización de información y la incorporación dinámica de funcionalidades mediante paquetes de software, utilizando Scrum como marco de trabajo para su desarrollo.",
+  "objectives": [
+    [
+      "Análisis y levantamiento de requerimientos",
+      "Analizar y documentar los requerimientos funcionales y no funcionales de la plataforma, identificando las necesidades comerciales, restricciones operativas, mecanismos de extensibilidad y tecnologías necesarias para implementar una arquitectura híbrida y modular."
+    ],
+    [
+      "Arquitectura y lógica de negocio",
+      "Desarrollar la arquitectura y lógica de negocio de la plataforma, incorporando mecanismos de almacenamiento local, sincronización, administración de paquetes, actualización de componentes, migración de bases de datos y control de operación sin conexión."
+    ],
+    [
+      "Diseño e implementación",
+      "Diseñar e implementar las interfaces gráficas y módulos funcionales de la plataforma, integrando el punto de venta, conexión con básculas electrónicas, cotizaciones, monedero electrónico o puntos y administración de módulos descargables."
+    ],
+    [
+      "Pruebas, validación y documentación",
+      "Validar la funcionalidad, seguridad, escalabilidad y extensibilidad de la plataforma mediante pruebas de operación híbrida, instalación y actualización de módulos, sincronización y recuperación de información, elaborando la documentación técnica y de usuario correspondiente."
+    ]
+  ],
+  "architecture": [
+    [
+      "Infraestructura SaaS centralizada",
+      [
+        "API Laravel.",
+        "Base de datos central MySQL.",
+        "Repositorio privado de paquetes.",
+        "Administración de licencias.",
+        "Control de versiones.",
+        "Servicios de sincronización."
+      ]
+    ],
+    [
+      "Núcleo de la aplicación Windows",
+      [
+        "Core Runtime.",
+        "Autenticación.",
+        "Gestor de módulos.",
+        "Gestor de dependencias.",
+        "Motor de sincronización.",
+        "Motor de migraciones.",
+        "Seguridad.",
+        "Actualizaciones.",
+        "Administración de licencias."
+      ]
+    ],
+    [
+      "Módulos funcionales",
+      [
+        "Punto de venta.",
+        "Inventarios.",
+        "Básculas electrónicas.",
+        "Cotizaciones.",
+        "Monedero electrónico y puntos."
+      ]
+    ],
+    [
+      "Infraestructura local",
+      [
+        "Base de datos SQLite.",
+        "Cola de operaciones.",
+        "Almacenamiento local.",
+        "Respaldos.",
+        "Registro de versiones."
+      ]
+    ]
+  ],
+  "activities": [
+    [
+      "Análisis y requerimientos",
+      [
+        "Levantamiento de requerimientos.",
+        "Análisis de la plataforma existente.",
+        "Investigación de arquitecturas híbridas y modulares.",
+        "Investigación de sistemas de paquetes.",
+        "Análisis de almacenamiento y sincronización.",
+        "Identificación de restricciones offline.",
+        "Análisis de seguridad y licenciamiento.",
+        "Elaboración de historias de usuario.",
+        "Definición de criterios de aceptación.",
+        "Creación y priorización del Product Backlog."
+      ]
+    ],
+    [
+      "Arquitectura y lógica de negocio",
+      [
+        "Diseño de la arquitectura modular.",
+        "Desarrollo del núcleo de ejecución.",
+        "Definición de contratos para extensiones.",
+        "Diseño de la base de datos local.",
+        "Desarrollo de autenticación y licenciamiento.",
+        "Desarrollo del gestor de paquetes.",
+        "Administración de dependencias y versiones.",
+        "Desarrollo del motor de migraciones.",
+        "Desarrollo del motor de sincronización.",
+        "Control temporal de operación offline.",
+        "Desarrollo de lógica del punto de venta.",
+        "Integración lógica de básculas.",
+        "Desarrollo de lógica de cotizaciones.",
+        "Desarrollo de lógica de fidelización.",
+        "Implementación de respaldos y recuperación."
+      ]
+    ],
+    [
+      "Diseño e implementación",
+      [
+        "Diseño de prototipos.",
+        "Desarrollo de componentes reutilizables.",
+        "Implementación del contenedor principal.",
+        "Desarrollo de navegación dinámica.",
+        "Desarrollo del administrador de módulos.",
+        "Interfaces de instalación y actualización.",
+        "Interfaces del punto de venta.",
+        "Interfaces de inventarios.",
+        "Integración gráfica de básculas.",
+        "Interfaces de cotizaciones.",
+        "Interfaces de monedero y puntos.",
+        "Indicadores de sincronización y vigencia offline."
+      ]
+    ],
+    [
+      "Pruebas y documentación",
+      [
+        "Elaboración del plan de pruebas.",
+        "Pruebas unitarias y de integración.",
+        "Validación de instalación de paquetes.",
+        "Validación de actualizaciones.",
+        "Pruebas de migraciones.",
+        "Pruebas de recuperación.",
+        "Pruebas de operación offline.",
+        "Pruebas de sincronización.",
+        "Pruebas de seguridad.",
+        "Validación de extensibilidad mediante un módulo demostrativo.",
+        "Generación del instalador.",
+        "Elaboración de documentación técnica.",
+        "Elaboración de manuales de usuario.",
+        "Documentación para futuros desarrolladores de módulos."
+      ]
+    ]
+  ],
+  "scrum": [
+    "Product Backlog",
+    "Sprint Planning",
+    "Sprint Backlog",
+    "Desarrollo",
+    "Incremento",
+    "Sprint Review",
+    "Sprint Retrospective."
+  ],
+  "technologies": [
+    "C#.",
+    ".NET.",
+    "WPF.",
+    "MVVM.",
+    "SQLite.",
+    "Entity Framework Core.",
+    "Laravel.",
+    "MySQL.",
+    "REST API.",
+    "Git.",
+    "GitHub.",
+    "Scrum."
+  ],
+  "future": [
+    "Restaurantes.",
+    "Talleres automotrices.",
+    "Farmacias.",
+    "Gestión de lotes y caducidades.",
+    "Servicios y citas.",
+    "Reservaciones.",
+    "Contabilidad.",
+    "Inteligencia empresarial.",
+    "Recursos humanos.",
+    "Producción."
+  ],
+  "deliverables": [
+    "Código fuente.",
+    "Aplicación nativa Windows.",
+    "Núcleo modular.",
+    "Gestor de paquetes.",
+    "Motor de sincronización.",
+    "Motor de migraciones.",
+    "Módulos funcionales.",
+    "Instalador.",
+    "Evidencias de pruebas.",
+    "Manual técnico.",
+    "Manual de usuario.",
+    "Guía para desarrolladores de extensiones."
+  ],
+  "acceptance": [
+    "Instalación de módulos sin reinstalación completa.",
+    "Incorporación dinámica de nuevas secciones.",
+    "Migraciones sin pérdida de información.",
+    "Operación offline temporal.",
+    "Sincronización sin duplicidades.",
+    "Validación de paquetes autorizados.",
+    "Recuperación ante actualizaciones fallidas.",
+    "Control de licencias.",
+    "Extensibilidad comprobable."
+  ],
+  "packageStages": [
+    "Consulta del repositorio.",
+    "Validación de licencia.",
+    "Validación de compatibilidad y dependencias.",
+    "Descarga del paquete.",
+    "Verificación de firma digital.",
+    "Generación de respaldo.",
+    "Ejecución de migraciones.",
+    "Registro de componentes.",
+    "Activación del módulo."
+  ]
+}
