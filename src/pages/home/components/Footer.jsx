@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { PROJECTS_PATH } from "../../projects/projectCatalog.mjs";
 import "../styles/Footer.css";
 
 const pages = [
@@ -8,6 +9,7 @@ const pages = [
   ["/features", "Características"],
   ["/services", "Planes"],
   ["/blogs", "Blog"],
+  [PROJECTS_PATH, "Proyectos de residencia"],
   ["/contact", "Contacto"],
 ];
 

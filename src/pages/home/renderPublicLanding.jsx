@@ -9,6 +9,9 @@ import FeaturesPage from "./FeaturesPage";
 import PlansPage from "./PlansPage";
 import ContactPage from "./ContactPage";
 import Blogs from "./components/Blogs";
+import ProjectsPage from "../projects/ProjectsPage";
+import DesktopProject from "../projects/desktop/DesktopProject";
+import { DESKTOP_PROJECT_PATH, PROJECTS_PATH } from "../projects/projectCatalog.mjs";
 import { LANDING_PAGES } from "./publicSeoConfig.mjs";
 
 function PublicAccessSummary() {
@@ -32,6 +35,8 @@ export function renderPublicLanding(pathname) {
       <Route path="/contact" element={<ContactPage />} />
       <Route path="/blogs" element={<Blogs />} />
     </Route>
+    <Route path={PROJECTS_PATH} element={<ProjectsPage />} />
+    <Route path={DESKTOP_PROJECT_PATH} element={<DesktopProject />} />
     <Route path="/login-register" element={<PublicAccessSummary />} />
   </Routes></StaticRouter>);
 }

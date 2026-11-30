@@ -7,10 +7,12 @@ import SuperAdminRoutes from "./routes/SuperAdminRoutes";
 import WhatsappButton from "./components/WhatsappButton";
 import { Toaster } from "react-hot-toast";
 import GtmPageViewTracker from "./components/tracking/GtmPageViewTracker.jsx";
+import { DESKTOP_PROJECT_PATH, PROJECTS_PATH } from "./pages/projects/projectCatalog.mjs";
 
 const HomeFashionSix = lazy(() => import("./pages/home/HomeFashionSix.jsx"));
 const HomeFurniture = lazy(() => import("./pages/home/HomeFurniture.jsx"));
 const ShipmentTracking = lazy(() => import("./pages/shop/ShipmentTracking.jsx"));
+const ProjectsPage = lazy(() => import("./pages/projects/ProjectsPage.jsx"));
 const DesktopProject = lazy(() => import("./pages/projects/desktop/DesktopProject.jsx"));
 const LandingPage = lazy(() => import("./pages/home/LandingPage.jsx"));
 const HomePage = lazy(() => import("./pages/home/HomePage.jsx"));
@@ -71,7 +73,8 @@ const App = () => {
           }
         >
           <Routes>
-            <Route path="/proyectos/mtelmx-desktop" element={<DesktopProject />} />
+            <Route path={PROJECTS_PATH} element={<ProjectsPage />} />
+            <Route path={DESKTOP_PROJECT_PATH} element={<DesktopProject />} />
             <Route path="/seguimiento" element={<ShipmentTracking />} />
             <Route path="/tienda/:storeSlug/seguimiento" element={<ShipmentTracking />} />
             {/* ==========================================

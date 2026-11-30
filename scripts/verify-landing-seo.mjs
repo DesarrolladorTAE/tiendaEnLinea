@@ -25,6 +25,7 @@ for (const route of Object.keys(LANDING_PAGES)) {
   assert.ok(graph["@graph"].some((entity) => entity["@type"] === "WebPage"));
   if (route === "/") {
     assert.ok(doc.querySelector('a[href="/platform"]'));
+    assert.ok(doc.querySelector('footer a[href="/proyectos"]'));
     assert.ok(doc.querySelector('a[href="/login-register"]'));
     assert.ok(doc.querySelector('a[href="/login-register?mode=register"]'));
   }

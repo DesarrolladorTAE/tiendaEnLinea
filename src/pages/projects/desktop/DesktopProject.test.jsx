@@ -1,7 +1,9 @@
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import DesktopProject from "./DesktopProject";
+import ProjectsPage from "../ProjectsPage";
+import { DESKTOP_PROJECT_PATH, PROJECTS_PATH } from "../projectCatalog.mjs";
 
 let container;
 let root;
@@ -13,8 +15,11 @@ beforeEach(() => {
   document.body.append(container);
   root = createRoot(container);
   act(() => root.render(
-    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-      <DesktopProject />
+    <MemoryRouter initialEntries={[DESKTOP_PROJECT_PATH]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <Routes>
+        <Route path={DESKTOP_PROJECT_PATH} element={<DesktopProject />} />
+        <Route path={PROJECTS_PATH} element={<ProjectsPage />} />
+      </Routes>
     </MemoryRouter>
   ));
 });
@@ -85,14 +90,34 @@ it("aplica paquetes, conserva tablas y protege dependencias activas", () => {
   ["users", "quote_items", "loyalty_rules"].forEach(table => expect(schema).toContain(table));
 });
 
-it("ofrece enlaces internos, detalles del diagrama y el selector de tema", () => {
+it("ofrece enlaces internos, detalles del diagrama y el logotipo oficial", () => {
   container.querySelectorAll('.dp a[href^="#"]').forEach(link => {
     expect(container.querySelector(link.getAttribute("href"))).not.toBeNull();
   });
   click("#arquitectura", "Base de datos SQLite.");
   expect(container.querySelector(".dp-node-detail").textContent).toContain("esquema activo");
-  act(() => container.querySelector(".dp-theme").click());
-  expect(container.querySelector(".dp").classList.contains("dp-night")).toBe(true);
-  expect(container.querySelector(".dp-brand img").getAttribute("src")).toBe("/assets/logoc.png");
+  expect(container.querySelector(".project-nav-brand img").getAttribute("src")).toBe("/assets/logoc.png");
 });
 
+it("permite volver al catálogo y abrir el proyecto sin asignación ni fecha", () => {
+  act(() => container.querySelector('a[href="' + PROJECTS_PATH + '"]').click());
+  expect(container.querySelector("h1").textContent).toBe("Proyectos de residencia");
+  expect(container.querySelector(".pc-method").textContent).toContain("Utilizamos Scrum en todos nuestros proyectos.");
+  expect(container.querySelector(".pc-card").textContent).toContain("Sin residente asignado");
+  expect(container.querySelector(".pc-card").textContent).toContain("Sin fecha de inicio");
+  act(() => container.querySelector('a[href="' + DESKTOP_PROJECT_PATH + '"]').click());
+  expect(container.querySelector("#dp-title").textContent).toContain("Desktop");
+});
+
+it("abre el menú móvil y navega al catálogo desde el panel", () => {
+  const toggle = container.querySelector(".project-nav-toggle");
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  act(() => toggle.click());
+  const drawer = document.getElementById("project-navigation-panel");
+  expect(toggle.getAttribute("aria-expanded")).toBe("true");
+  expect(drawer.getAttribute("role")).toBe("dialog");
+  expect(drawer.querySelector('a[href="#arquitectura"] svg')).not.toBeNull();
+  act(() => drawer.querySelector('a[href="' + PROJECTS_PATH + '"]').click());
+  expect(container.querySelector("h1").textContent).toBe("Proyectos de residencia");
+  expect(container.querySelector(".project-nav-toggle").getAttribute("aria-expanded")).toBe("false");
+});

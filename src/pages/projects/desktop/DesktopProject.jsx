@@ -1,40 +1,27 @@
-import React, { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { Helmet, HelmetProvider } from "react-helmet-async";
+import React from "react";
+import LandingSeo from "../../home/LandingSeo";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
-import useMediaQuery from "@mui/material/useMediaQuery";
-import { LuArrowDownRight, LuArrowRight, LuArrowUp, LuMoon, LuSun, LuTarget } from "react-icons/lu";
+import { LuArrowDownRight, LuArrowRight, LuArrowUp, LuTarget } from "react-icons/lu";
 import content from "./content.json";
+import { DESKTOP_PROJECT_PATH } from "../projectCatalog.mjs";
 import { featureIcons, navigation, objectiveIcons, pillarDetails } from "./projectConfig";
 import { Action, Section } from "./ProjectUI";
 import DesktopMockup from "./ProjectVisuals";
+import ProjectsHeader from "../ProjectsHeader";
 import { Architecture, PackageLifecycle } from "./Architecture";
 import HybridSimulation from "./HybridSimulation";
 import ModuleCenter from "./ModuleCenter";
 import { Methodology, Scope, Technologies } from "./ProjectScope";
 import "./desktop-project.css";
 
-export default function DesktopProject() {
-  const systemDark = useMediaQuery("(prefers-color-scheme: dark)");
-  const [darkOverride, setDarkOverride] = useState(null);
-  const dark = darkOverride ?? systemDark;
-  const theme = useMemo(() => createTheme({ palette: { mode: dark ? "dark" : "light" } }), [dark]);
+const projectTheme = createTheme({ palette: { mode: "light" } });
 
-  return <ThemeProvider theme={theme}>
-    <HelmetProvider><Helmet><title>{content.title} | Proyecto de innovación</title><meta name="description" content={content.description} /></Helmet></HelmetProvider>
-    <div className={"dp" + (dark ? " dp-night" : "")} lang="es" id="inicio-desktop">
+export default function DesktopProject() {
+  return <ThemeProvider theme={projectTheme}>
+    <LandingSeo pathname={DESKTOP_PROJECT_PATH} />
+    <div className="dp" lang="es" id="inicio-desktop">
       <a className="dp-skip" href="#contenido-desktop">Saltar al contenido</a>
-      <header className="dp-top">
-        <div className="dp-container dp-nav">
-          <Link className="dp-brand" to="/" aria-label="Mi Tienda en Línea MX, inicio"><img src="/assets/logoc.png" alt="Mi Tienda en Línea MX" /></Link>
-          <nav aria-label="Secciones de la presentación">
-            {navigation.map(([id, label]) => <a key={id} href={"#" + id}>{label}</a>)}
-          </nav>
-          <button type="button" className="dp-theme" aria-label="Modo oscuro" aria-pressed={dark} onClick={() => setDarkOverride(!dark)}>
-            {dark ? <LuSun aria-hidden="true" /> : <LuMoon aria-hidden="true" />}
-          </button>
-        </div>
-      </header>
+      <ProjectsHeader sections={navigation} />
       <main id="contenido-desktop" tabIndex={-1}>
         <section className="dp-hero" aria-labelledby="dp-title">
           <div className="dp-container">
