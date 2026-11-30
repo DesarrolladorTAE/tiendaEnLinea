@@ -41,7 +41,7 @@ import DownloadRoundedIcon from "@mui/icons-material/DownloadRounded";
 import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
 import TrendingUpRoundedIcon from "@mui/icons-material/TrendingUpRounded";
 import VerifiedRoundedIcon from "@mui/icons-material/VerifiedRounded";
-import PendingActionsRoundedIcon from "@mui/icons-material/PendingActionsRounded";
+import AccessTimeRoundedIcon from "@mui/icons-material/AccessTimeRounded";
 import CancelPresentationRoundedIcon from "@mui/icons-material/CancelPresentationRounded";
 import ImageSearchRoundedIcon from "@mui/icons-material/ImageSearchRounded";
 import RestartAltRoundedIcon from "@mui/icons-material/RestartAltRounded";
@@ -622,7 +622,7 @@ function OfflinePaymentsContent({ open, onClose, mode, branchId, posLocationId, 
                   sub={`${stats?.counts?.approved ?? 0} confirmada(s)`}
                 />
                 <StatCard
-                  icon={<PendingActionsRoundedIcon fontSize="small" />}
+                  icon={<AccessTimeRoundedIcon fontSize="small" />}
                   label="Pendientes"
                   value={`${stats?.counts?.pending ?? 0}`}
                   sub="Por validar"
