@@ -12,6 +12,7 @@ afterEach(() => {
   localStorage.clear();
   delete global.__MTELMX_API_URL__;
   delete global.__MTELMX_PRODUCTION__;
+  delete global.__MTELMX_ALLOW_PRODUCTION_API__;
 });
 
 const fakeAdapter = jest.fn();
@@ -26,6 +27,18 @@ test("blocks requests without an isolated base and rejects a production origin b
   await expect(isolated.admin.get("https://mitiendaenlineamx.com.mx/api/user", { adapter: fakeAdapter })).rejects.toThrow("fuera de la API aislada");
   expect(fakeAdapter).not.toHaveBeenCalled();
   expect(() => loadClients("https://mitiendaenlineamx.com.mx/api/")).toThrow("API aislada");
+});
+
+test("uses the production API when enabled without an explicit URL", async () => {
+  global.__MTELMX_ALLOW_PRODUCTION_API__ = true;
+  const { admin, pos } = loadClients("");
+  const superadmin = require("./axiosSuperadmin").default;
+  const responses = await Promise.all([admin, pos, superadmin].map(client =>
+    client.get("/user", { adapter: fakeAdapter }),
+  ));
+  for (const response of responses) {
+    expect(response.config.baseURL).toBe("https://mitiendaenlineamx.com.mx/api/");
+  }
 });
 
 test("uses separate admin and POS bearer tokens on the same isolated API", async () => {

@@ -3,7 +3,8 @@
 export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   const allowProductionApi = command === 'serve' && mode === 'development' &&
-    env.VITE_ALLOW_PRODUCTION_API === 'true';
+    (env.VITE_ALLOW_PRODUCTION_API === 'true' ||
+      (!env.VITE_API_URL && env.VITE_ALLOW_PRODUCTION_API !== 'false'));
   const staging = command === 'build' && mode === 'staging';
   if (staging) {
     const isolated = new URL(env.VITE_API_URL || 'invalid');

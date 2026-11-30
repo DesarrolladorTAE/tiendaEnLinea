@@ -39,6 +39,8 @@ import LockRoundedIcon from "@mui/icons-material/LockRounded";
 import ShareRoundedIcon from "@mui/icons-material/ShareRounded";
 import OpenInNewRoundedIcon from "@mui/icons-material/OpenInNewRounded";
 import ViewDayRoundedIcon from "@mui/icons-material/ViewDayRounded";
+import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
+import { catalogSearchOptions, getCatalogSearchField, hidesCatalogStock } from "../../../utils/catalogSearch";
 
 const EMPTY_COLORS = {
   primary: "#111827", secondary: "#374151", accent: "#2563EB",
@@ -400,6 +402,18 @@ export default function SiteEditorModal({ open, onClose, onSubmit, defaultValues
               <ConfigSelectRow icon={FormatListNumberedRoundedIcon} title="Productos por página" value={(parseJson(form.settings || "", {}) || {}).products_per_page || 12} onChange={(e) => updateSetting("products_per_page", Number(e.target.value))} color="#7c3aed">{[12,24,36,48].map((value) => { const required = value === 24 ? 3 : value >= 36 ? 4 : 2; return <MenuItem value={value} key={value} disabled={planLevel < required}>{value} productos {planLevel < required && `🔒 ${required === 4 ? "Avanzado" : "Profesional"}`}</MenuItem>; })}</ConfigSelectRow>
               <ConfigSelectRow icon={GridViewRoundedIcon} title="Columnas del catálogo" value={(parseJson(form.settings || "", {}) || {}).catalog_columns || 3} onChange={(e) => updateSetting("catalog_columns", Number(e.target.value))} color="#7c3aed">{[2,3,4].map((value) => <MenuItem value={value} key={value} disabled={value === 4 && planLevel < 3}>{value} columnas {value === 4 && planLevel < 3 && "🔒 Profesional"}</MenuItem>)}</ConfigSelectRow>
               <ConfigSelectRow icon={Inventory2RoundedIcon} title="Productos agotados" value={(parseJson(form.settings || "", {}) || {}).out_of_stock || "last"} onChange={(e) => updateSetting("out_of_stock", e.target.value)} color="#7c3aed"><MenuItem value="show">Mostrar normalmente</MenuItem><MenuItem value="last">Mostrar al final</MenuItem><MenuItem value="hide">Ocultar</MenuItem></ConfigSelectRow>
+              <Box>
+                <FormControlLabel
+                  control={<Switch checked={hidesCatalogStock(parseJson(form.settings || "", {}))} onChange={(event) => updateSetting("hide_stock", event.target.checked)} />}
+                  label="Ocultar existencias"
+                />
+                <Typography variant="caption" color="text.secondary" display="block">
+                  Muestra también los productos agotados y oculta las cantidades de inventario en el catálogo y el detalle.
+                </Typography>
+              </Box>
+              <ConfigSelectRow icon={SearchRoundedIcon} title="Buscar productos por" subtitle="Campo que usa el buscador del catálogo público" value={getCatalogSearchField(parseJson(form.settings || "", {})?.catalog_search_field)} onChange={(event) => updateSetting("catalog_search_field", event.target.value)} color="#7c3aed">
+                {Object.entries(catalogSearchOptions).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
+              </ConfigSelectRow>
             </Stack></Box>
             <Box sx={{ p: 2, borderRadius: 3, bgcolor: "white", border: "1px solid", borderColor: "divider" }}><Typography fontWeight={850}>Experiencia de navegación</Typography><Typography variant="caption" color="text.secondary">Define cómo recorre el cliente la tienda y abre cada producto.</Typography><Stack spacing={1} sx={{ mt: 2 }}>
               <PlanConfigRow locked={planLevel < 3} unlockPlan="Profesional"><ConfigSelectRow icon={ViewDayRoundedIcon} title="Navegación de secciones" subtitle="Landing continua o contenido por pestañas" value={(parseJson(form.settings || "", {}) || {}).navigation_mode || "landing"} onChange={(e) => updateSetting("navigation_mode", e.target.value)} color="#0f766e"><MenuItem value="landing">Landing continua</MenuItem><MenuItem value="tabs">Cambiar sección al hacer clic</MenuItem></ConfigSelectRow></PlanConfigRow>

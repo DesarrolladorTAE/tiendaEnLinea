@@ -7,6 +7,7 @@ import {
 import { FiCheckCircle, FiDatabase, FiDownload, FiFileText, FiUploadCloud } from "react-icons/fi";
 import axiosClient from "../../config/axiosClient";
 import { summarizeProductCsv } from "./importPreview.mjs";
+import { readProductSpreadsheet } from "./productSpreadsheet.mjs";
 import { normalizeImportResult } from "./importResult.mjs";
 import ImportResultSummary from "./ImportResultSummary";
 import AdvancedProductsModal from "./AdvancedProductsModal";
@@ -17,7 +18,7 @@ import { useTienda } from "../../context/TiendaContext";
 
 const OPTIONS = [
   { id: "autoparts", title: "Productos y vehículos", description: "Carga productos, precios y vehículos juntos en un solo archivo Excel o CSV.", color: "#6d28d9", background: "#f5f3ff", icon: FiFileText },
-  { id: "normal", title: "Importación normal", description: "Carga tus productos con nuestra plantilla CSV.", color: "#6d28d9", background: "#f5f3ff", icon: FiFileText },
+  { id: "normal", title: "Importación normal", description: "Carga tus productos desde CSV o Excel con las columnas de la plantilla.", color: "#6d28d9", background: "#f5f3ff", icon: FiFileText },
   { id: "sicar", title: "Desde SICAR", description: "Sube el archivo de productos que exportaste de SICAR.", color: "#0f766e", background: "#f0fdfa", icon: FiDatabase },
   { id: "excel", title: "Importar Excel", description: "Opción avanzada: importa archivos .xlsx o .xls con las columnas de la guía.", color: "#6d28d9", background: "#f5f3ff", icon: FiFileText },
 ];
@@ -66,17 +67,32 @@ export default function ImportProductsModal({ open, onClose, branch, onImported 
     setPhase("preparing");
     setUploadProgress(null);
     setPreview(null);
-    const data = new FormData();
-    data.append("archivo", file);
+    const isExcel = mode === "normal" && /\.xlsx?$/i.test(file.name);
     const resultContext = {
-      date: new Date().toISOString(), mode: mode === "sicar" ? "SICAR" : "Normal",
+      date: new Date().toISOString(), mode: mode === "sicar" ? "SICAR" : isExcel ? "Excel" : "Normal",
       filename: file.name, branch: branch.name || `#${branch.id}`,
     };
     try {
-      // Preview failures must never prevent uploading the original file.
-      if (/\.csv$/i.test(file.name) && file.size <= 10 * 1024 * 1024) {
+      let uploadFile = file;
+      if (isExcel) {
+        let csv;
+        try {
+          csv = await readProductSpreadsheet(file);
+        } catch {
+          setNotice({ severity: "error", message: "No se pudo leer el archivo Excel. Verifica que se pueda abrir y vuelve a seleccionarlo." });
+          return;
+        }
+        if (!csv.trim()) {
+          setNotice({ severity: "error", message: "La primera hoja del Excel está vacía." });
+          return;
+        }
+        uploadFile = new File([csv], file.name.replace(/\.xlsx?$/i, ".csv"), { type: "text/csv" });
+        if (uploadFile.size <= 10 * 1024 * 1024) setPreview(summarizeProductCsv(csv));
+      } else if (/\.csv$/i.test(file.name) && file.size <= 10 * 1024 * 1024) {
         try { setPreview(summarizeProductCsv(await file.text())); } catch { /* Preview unavailable. */ }
       }
+      const data = new FormData();
+      data.append("archivo", uploadFile);
       setPhase("uploading");
       const response = await axiosClient.post(
         mode === "sicar" ? "/productos/importar-sicar" : "/cargar/importarDesdeCSV",
@@ -112,9 +128,9 @@ export default function ImportProductsModal({ open, onClose, branch, onImported 
     setNotice(null);
     setResult(null);
     if (!next) return;
-    if (!next.size || (mode === "normal" && !/\.csv$/i.test(next.name))) {
+    if (!next.size || (mode === "normal" && !/\.(csv|xlsx?)$/i.test(next.name))) {
       clearFile();
-      setNotice({ severity: "error", message: !next.size ? "El archivo está vacío." : "Selecciona un archivo CSV para la importación normal." });
+      setNotice({ severity: "error", message: !next.size ? "El archivo está vacío." : "Selecciona un archivo .csv, .xlsx o .xls para la importación normal." });
       return;
     }
     setFile(next);
@@ -200,7 +216,7 @@ export default function ImportProductsModal({ open, onClose, branch, onImported 
         </Box>
         <Box sx={{ my: 2.5, p: 2, bgcolor: selected.background, borderRadius: 3 }}>
           <Typography variant="body2" sx={{ mb: mode === "normal" ? 1 : 0 }}>
-            {mode === "normal" ? "1. Descarga la plantilla y completa tus productos. Después, selecciona tu archivo CSV." : "1. Exporta tus productos desde SICAR. Después, selecciona ese archivo para importarlo aquí."}
+            {mode === "normal" ? "1. Usa las columnas de la plantilla y selecciona tu archivo CSV o Excel. En Excel se importa la primera hoja. Guarda los SKU con ceros iniciales como texto." : "1. Exporta tus productos desde SICAR. Después, selecciona ese archivo para importarlo aquí."}
           </Typography>
           {mode === "normal" && <Button component="a" href="/assets/ejemploCSV/CSVejemplo.csv" download startIcon={<FiDownload />} sx={{ color: selected.color, textTransform: "none" }}>Descargar CSV de ejemplo</Button>}
         </Box>
@@ -208,7 +224,7 @@ export default function ImportProductsModal({ open, onClose, branch, onImported 
         <Box sx={{ p: 3, border: "2px dashed #cbd5e1", borderRadius: 3, textAlign: "center" }}>
           <FiUploadCloud size={32} color={selected.color} aria-hidden="true" />
           <Typography sx={{ mt: 1, mb: 1.5, fontWeight: 600, overflowWrap: "anywhere" }}>{file ? file.name : "2. Selecciona tu archivo de productos"}</Typography>
-          <input ref={inputRef} type="file" accept={mode === "normal" ? ".csv" : undefined} hidden onChange={(event) => selectFile(event.target.files?.[0])} />
+          <input ref={inputRef} type="file" accept={mode === "normal" ? ".csv,.xlsx,.xls" : undefined} hidden onChange={(event) => selectFile(event.target.files?.[0])} />
           <Button variant="outlined" disabled={busy} onClick={() => inputRef.current?.click()} sx={{ color: selected.color, borderColor: selected.color, textTransform: "none" }}>{file ? "Cambiar archivo" : "Seleccionar archivo"}</Button>
         </Box>
         </ImportFileDropZone>

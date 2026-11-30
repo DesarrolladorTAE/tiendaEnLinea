@@ -40,9 +40,10 @@ Las compilaciones de producción leen `VITE_API_URL` desde `.env.production`.
 Los clientes administrativo, POS y superadministrativo comparten esa URL y
 conservan sesiones separadas.
 
-Para usar una cuenta real desde Vite, configura la URL de producción y
-`VITE_ALLOW_PRODUCTION_API=true` en `.env.development.local`. Ese modo mantiene
-deshabilitado el POS especializado. Reinicia Vite después de cambiar el archivo.
+`npm run dev` usa la API de producción por defecto cuando no se configura
+`VITE_API_URL`. Para usar una API aislada, configura su URL y
+`VITE_ALLOW_PRODUCTION_API=false` en `.env.development.local`. Reinicia Vite
+después de cambiar el archivo.
 
 Para certificación, configura la URL aislada en `.env.certificacion.local` y
 ejecuta `npm run dev -- --mode certificacion`. Este modo bloquea la API de

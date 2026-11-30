@@ -7,6 +7,7 @@ import { getDiscountPrice } from "../../helpers/product";
 import Rating from "./sub-components/ProductRating";
 import ProductModal from "./ProductModal";
 import { addToWhatsappCart } from "../../store/slices/whatsappCartSlice";
+import { getCatalogSearchField } from "../../utils/catalogSearch";
 
 const DEFAULT_IMG = "/assets/img/defaultproduct.png";
 
@@ -114,6 +115,13 @@ const ProductGridListSingle = ({
   const canQuickAdd = variantCard || (!hasVariants && !useWh);
   const useProductPage = storefrontSettings.product_view === "page";
   const showShare = [true, 1, "1", "true"].includes(storefrontSettings.show_share);
+  const searchField = getCatalogSearchField(storefrontSettings.catalog_search_field);
+  const cardSku = (searchField === "sku" || searchField === "all")
+    ? String((variantCard && selectedVariant?.sku) || product.sku || "").trim()
+    : "";
+  const cardOe = (searchField === "oe_number" || searchField === "all")
+    ? String(product.oe_number || "").trim()
+    : "";
   const storefrontBase = window.location.pathname.startsWith("/tienda/") && storeSlug ? `/tienda/${encodeURIComponent(storeSlug)}` : "";
   const productLink = new URL(`${storefrontBase}/producto/${product.id}`, window.location.origin);
   const branchSlug = new URLSearchParams(window.location.search).get("branch");
@@ -252,6 +260,11 @@ const ProductGridListSingle = ({
 
         <div className="neo-content">
           <h3 className="neo-title" title={product.name}><span role={variantCard || variantGroupCard ? undefined : "button"} onClick={openModal}>{product.name}</span></h3>
+          {(cardSku || cardOe) && <div className="sf-product-legend">
+            {cardSku && <span>SKU {cardSku}</span>}
+            {cardSku && cardOe && <span aria-hidden="true"> · </span>}
+            {cardOe && <span>OE {cardOe}</span>}
+          </div>}
 
           {variantGroupCard ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 7, margin: "9px 0" }}>
@@ -277,7 +290,6 @@ const ProductGridListSingle = ({
                 <span style={{ padding: "5px 9px", borderRadius: 999, color: "#fff", background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.12)", fontSize: 11, fontWeight: 900 }}>Solicita: {safeRequestedQty}</span>
                 <span style={{ padding: "5px 9px", borderRadius: 999, color: "#22c55e", background: "rgba(34,197,94,.10)", border: "1px solid rgba(34,197,94,.25)", fontSize: 11, fontWeight: 900 }}>Existencia: {Number(availableStock) || 0}</span>
               </div>
-              {selectedVariant?.sku && <div style={{ marginBottom: 7, color: "rgba(255,255,255,.68)", fontSize: 11 }}><strong style={{ color: "#fff" }}>SKU:</strong> {selectedVariant.sku}</div>}
               {visibleVariantAttributes.length > 0 && <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginBottom: 8 }}>{visibleVariantAttributes.slice(0, 4).map((attribute, index) => <span key={`${attribute.name}-${index}`} style={{ padding: "4px 7px", borderRadius: 7, color: "rgba(255,255,255,.82)", background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.10)", fontSize: 10, fontWeight: 800 }}>{attribute.name}{attribute.value ? `: ${attribute.value}` : ""}</span>)}</div>}
             </>
           ) : product.rating && product.rating > 0 ? <div className="neo-rating"><Rating ratingValue={product.rating} /></div> : <div className="neo-rating placeholder" />}

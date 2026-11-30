@@ -1,4 +1,5 @@
 import React from "react";
+import { catalogSearchOptions } from "../../utils/catalogSearch";
 import PropTypes from "prop-types";
 import {
   Box,
@@ -59,6 +60,9 @@ const ShopTopAction = ({
   loadingCats = false,
   isStore464 = false,
   variantSearch = "",
+  showSearch = true,
+  searchField = "name",
+  hideStock = false,
   showSortSelector = false,
   currentSort = "newest",
   storefrontColors = {}, storefrontTheme = {},
@@ -374,16 +378,13 @@ const ShopTopAction = ({
           >
             Explorar productos
           </Typography>
-          <Typography variant="body2" sx={{ color: PALETTE.txt }}>
-            Filtra por nombre o categoría para encontrar lo que necesitas.
-          </Typography>
         </Box>
 
         {/* Buscador productos */}
-        <TextField
+        {showSearch && <TextField
           fullWidth
           variant="outlined"
-          placeholder="Buscar producto por nombre…"
+          label={searchField === "all" ? "Buscar por nombre, SKU o número OE" : `Buscar por ${catalogSearchOptions[searchField]}`}
           value={searchTerm}
           onChange={(e) => onSearch(e.target.value)}
           InputProps={{
@@ -405,7 +406,7 @@ const ShopTopAction = ({
             },
             "& .MuiInputBase-input::placeholder": { color: PALETTE.txt },
           }}
-        />
+        />}
         {showSortSelector && (
           <TextField
             select
@@ -426,7 +427,7 @@ const ShopTopAction = ({
             <MenuItem value="name_desc">Nombre Z–A</MenuItem>
             <MenuItem value="price_asc">Precio menor a mayor</MenuItem>
             <MenuItem value="price_desc">Precio mayor a menor</MenuItem>
-            <MenuItem value="stock_desc">Mayor existencia primero</MenuItem>
+            {!hideStock && <MenuItem value="stock_desc">Mayor existencia primero</MenuItem>}
           </TextField>
         )}
         {isStore464 && (
@@ -1117,6 +1118,9 @@ const ShopTopAction = ({
 };
 
 ShopTopAction.propTypes = {
+  showSearch: PropTypes.bool,
+  searchField: PropTypes.string,
+  hideStock: PropTypes.bool,
   getFilterSortParams: PropTypes.func.isRequired,
   productCount: PropTypes.number.isRequired,
   sortedProductCount: PropTypes.number.isRequired,

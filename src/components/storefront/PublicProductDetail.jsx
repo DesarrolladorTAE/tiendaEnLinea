@@ -10,10 +10,11 @@ import ShareRoundedIcon from "@mui/icons-material/ShareRounded";
 import LocalOfferRoundedIcon from "@mui/icons-material/LocalOfferRounded";
 import ShoppingCartRoundedIcon from "@mui/icons-material/ShoppingCartRounded";
 import { addToWhatsappCart } from "../../store/slices/whatsappCartSlice";
+import { hidesCatalogStock } from "../../utils/catalogSearch";
 
 const imagesOf = (product) => { const raw = product?.image; if (Array.isArray(raw)) return raw.filter(Boolean); if (typeof raw === "string") { try { const parsed = JSON.parse(raw); return Array.isArray(parsed) ? parsed.filter(Boolean) : [raw]; } catch { return [raw]; } } return []; };
 
-export default function PublicProductDetail({ product, colors, radius, shadow, legend, onBack, showShare = false, showBack = false }) {
+export default function PublicProductDetail({ product, colors, radius, shadow, legend, onBack, showShare = false, showBack = false, storefrontSettings }) {
   const dispatch = useDispatch();
   const images = imagesOf(product);
   const categories = [...(Array.isArray(product.category) ? product.category : []), ...(Array.isArray(product.categories) ? product.categories.map((item) => item?.name) : [])].filter(Boolean);
@@ -31,7 +32,8 @@ export default function PublicProductDetail({ product, colors, radius, shadow, l
         <Stack direction="row" flexWrap="wrap" gap={1}>
           {categories.map((category) => <Chip key={category} icon={<CategoryRoundedIcon />} label={category} sx={{ color: colors.text, borderColor: colors.secondary }} variant="outlined" />)}
           {product.sku && <Chip icon={<QrCode2RoundedIcon />} label={`SKU ${product.sku}`} sx={{ color: colors.text, borderColor: colors.secondary }} variant="outlined" />}
-          <Chip icon={<Inventory2RoundedIcon />} label={stock > 0 ? `${stock} disponibles` : "Sin existencia"} sx={{ color: stock > 0 ? colors.accent : colors.secondary, borderColor: colors.secondary }} variant="outlined" />
+          {product.oe_number && <Chip label={`OE ${product.oe_number}`} sx={{ color: colors.text, borderColor: colors.secondary }} variant="outlined" />}
+          {!hidesCatalogStock(storefrontSettings) && <Chip icon={<Inventory2RoundedIcon />} label={stock > 0 ? `${stock} disponibles` : "Sin existencia"} sx={{ color: stock > 0 ? colors.accent : colors.secondary, borderColor: colors.secondary }} variant="outlined" />}
         </Stack>
         <Divider sx={{ borderColor: colors.secondary, opacity: .35 }} />
         {product.shortDescription && <Box><Stack direction="row" spacing={1} alignItems="center"><LocalOfferRoundedIcon sx={{ color: colors.accent }} /><Typography fontWeight={900}>Descripción breve</Typography></Stack><Typography sx={{ mt: 1, color: colors.text, lineHeight: 1.75 }}>{product.shortDescription}</Typography></Box>}
@@ -45,4 +47,4 @@ export default function PublicProductDetail({ product, colors, radius, shadow, l
   </Container>;
 }
 
-PublicProductDetail.propTypes = { product: PropTypes.object.isRequired, colors: PropTypes.object.isRequired, radius: PropTypes.number, shadow: PropTypes.string, legend: PropTypes.string, onBack: PropTypes.func.isRequired, showShare: PropTypes.bool, showBack: PropTypes.bool };
+PublicProductDetail.propTypes = { product: PropTypes.object.isRequired, colors: PropTypes.object.isRequired, radius: PropTypes.number, shadow: PropTypes.string, legend: PropTypes.string, onBack: PropTypes.func.isRequired, showShare: PropTypes.bool, showBack: PropTypes.bool, storefrontSettings: PropTypes.object };

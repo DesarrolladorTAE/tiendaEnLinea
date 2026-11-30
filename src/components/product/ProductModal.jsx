@@ -1,6 +1,7 @@
 // src/components/shop/ProductModal.jsx
 import PropTypes from "prop-types";
 import React from "react";
+import { hidesCatalogStock } from "../../utils/catalogSearch";
 import {
   Dialog,
   DialogContent,
@@ -209,6 +210,7 @@ export default function ProductModal({
   const wholesaleUnitPrice = Math.max(0, Number(storefrontSettings.wholesale_unit_price) || 0);
   const hasWholesaleRule = wholesaleMinQuantity >= 2 && wholesaleUnitPrice > 0;
   const showShare = [true, 1, "1", "true"].includes(storefrontSettings.show_share);
+  const hideStock = hidesCatalogStock(storefrontSettings);
 
   const hasOptions =
     Boolean(product?.has_variants) ||
@@ -864,15 +866,19 @@ export default function ProductModal({
               </Typography>
             )}
 
-            <Typography variant="body2" sx={{ color: PALETTE.muted, mb: 0.5 }}>
+            {product?.oe_number && <Typography variant="body2" sx={{ color: PALETTE.muted, mb: 0.5 }}>
+              <strong style={{ color: PALETTE.txt }}>Número OE:</strong> {product.oe_number}
+            </Typography>}
+
+            {!hideStock && <Typography variant="body2" sx={{ color: PALETTE.muted, mb: 0.5 }}>
               <strong style={{ color: PALETTE.txt }}>En existencia:</strong>{" "}
               <span style={{ color: PALETTE.accent, fontWeight: 950 }}>
                 {hasOptions ? optionStockTotal : productStockTotal}
               </span>
-            </Typography>
+            </Typography>}
 
             {/* ✅ Multi-almacén: mensaje simple, sin "selecciona" */}
-            {useWh && (
+            {!hideStock && useWh && (
               <Stack
                 direction="row"
                 spacing={0.8}
@@ -929,7 +935,7 @@ export default function ProductModal({
                       const idStr = String(v.id);
                       const selected = idStr === String(selectedOptionId);
                       const st = getOptionTotalStock(v, useWh);
-                      const disabled = st <= 0;
+                      const disabled = !hideStock && st <= 0;
 
                       return (
                         <Button
@@ -1140,7 +1146,7 @@ export default function ProductModal({
               )}
             </Stack>
 
-            {!canAdd && (
+            {!hideStock && !canAdd && (
               <Typography
                 sx={{
                   mt: 1,

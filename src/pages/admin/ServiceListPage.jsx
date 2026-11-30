@@ -12,7 +12,6 @@ import TourExcelActions from "../../components/tours/TourExcelActions";
 import ServiceList from "../../components/services/ServiceList";
 import ServiceEmptyState from "../../components/services/ServiceEmptyState";
 import ServiceDetailsDialog from "../../components/services/ServiceDetailsDialog";
-import { operationUrl } from "../../services/admin/serviceOperations";
 import useServiceBranch from "../../hooks/useServiceBranch";
 
 const SERVICE_TYPE_OPTIONS = [
@@ -75,10 +74,6 @@ function ServiceCatalog({ branch }) {
         <Box><Typography variant="h4" fontWeight={900}>🛠️ Lista de Servicios</Typography><Stack direction="row" alignItems="center" spacing={1} mt={1} flexWrap="wrap"><Typography color="text.secondary">Sucursal:</Typography><Box component="span" sx={{ bgcolor: "#f9b233", color: "#171b20", borderRadius: 5, px: 1.25, py: .35, fontSize: 13, fontWeight: 900 }}>📍 {branch?.name || `#${branchId}`}</Box></Stack></Box>
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignSelf={{ md: "center" }}><Button variant="outlined" startIcon={<GroupsRoundedIcon />} onClick={() => navigate(`/admin/services/resources?branch_id=${branchId}`, { state: { branch } })}>Recursos</Button><Button variant="outlined" startIcon={<AddRoundedIcon />} onClick={() => toForm()}>Crear servicio</Button><Button variant="contained" startIcon={<ArrowBackRoundedIcon />} onClick={() => navigate("/admin/sucursales")} sx={{ bgcolor: "#1976d2", color: "#fff", fontWeight: 900, textTransform: "none", borderRadius: 2, "&:hover": { bgcolor: "#1565c0" } }}>Volver a sucursales</Button></Stack>
       </Stack>
-      {branchId && <Stack direction="row" spacing={1} mb={2} flexWrap="wrap">
-        {[["agenda", "Agenda"], ["bookings", "Citas"], ["orders", "Órdenes de servicio"]].map(([path, label]) =>
-          <Button key={path} onClick={() => navigate(operationUrl(path, branchId), { state: { branch } })}>{label}</Button>)}
-      </Stack>}
       <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} mb={2}>
         <TextField value={search} onChange={(e) => { setSearch(e.target.value); setQuery("search", e.target.value); }} label="Buscar por nombre, código o descripción" size="small" fullWidth InputProps={{ startAdornment: <InputAdornment position="start"><SearchRoundedIcon sx={{ color: "#fff" }} /></InputAdornment> }} sx={{ bgcolor: "#1a1a1a", borderRadius: 3, input: { color: "#fff" }, label: { color: "#fdd835" }, "& fieldset": { borderColor: "#fff" }, "&:hover fieldset": { borderColor: "#fff !important" } }} />
         <TextField select label="Tipo" value={type} onChange={(e) => { setType(e.target.value); setQuery("service_type", e.target.value); }} size="small" sx={{ minWidth: { sm: 240 }, bgcolor: "#1a1a1a", borderRadius: 3, "& .MuiSelect-select": { color: "#fff" }, "& .MuiSvgIcon-root": { color: "#fff" }, label: { color: "#fdd835" }, "& fieldset": { borderColor: "#fff" } }}><MenuItem value="">Todos</MenuItem>{SERVICE_TYPE_OPTIONS.map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}</TextField>

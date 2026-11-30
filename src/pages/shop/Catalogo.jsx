@@ -9,6 +9,7 @@ import { getPublicStorefront } from "../../services/public/storefrontService";
 import SEO from "../../components/seo";
 import StorefrontLoading from "../../components/storefront/StorefrontLoading";
 import { rememberStorefrontBrand } from "../../utils/storefrontBranding";
+import { getCatalogSearchField, hidesCatalogStock, matchesCatalogSearch } from "../../utils/catalogSearch";
 import Breadcrumb from "../../wrappers/breadcrumb/Breadcrumb";
 import ShopTopbar from "../../wrappers/product/ShopTopbar";
 import ShopProducts from "../../wrappers/product/ShopProducts";
@@ -247,7 +248,10 @@ const Catalogo = ({ catalogBranch = null, branchId = null, storeId: storeIdProp,
   const [siteSettings, setSiteSettings] = useState(() => normalizeSettings(storefrontSettings));
   const [catalogBrand, setCatalogBrand] = useState(null);
   const pageLimit = Number(siteSettings.products_per_page) || DEFAULT_PAGE_LIMIT;
-  const variantSearchEnabled = settingEnabled(siteSettings.variant_search_enabled);
+  const hideStock = hidesCatalogStock(siteSettings);
+  const showSearch = settingEnabled(siteSettings.show_search, true);
+  const searchField = getCatalogSearchField(siteSettings.catalog_search_field);
+  const variantSearchEnabled = !hideStock && settingEnabled(siteSettings.variant_search_enabled);
   const embeddedStorefront = storefrontSettings !== null;
 
   useEffect(() => {
@@ -275,11 +279,12 @@ const Catalogo = ({ catalogBranch = null, branchId = null, storeId: storeIdProp,
 
   // Filtros normales.
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedSort, setSelectedSort] = useState(siteSettings.product_sort || "newest");
+  const savedSort = hideStock && siteSettings.product_sort === "stock_desc" ? "newest" : siteSettings.product_sort || "newest";
+  const [selectedSort, setSelectedSort] = useState(savedSort);
 
   useEffect(() => {
-    setSelectedSort(siteSettings.product_sort || "newest");
-  }, [siteSettings.product_sort]);
+    setSelectedSort(savedSort);
+  }, [savedSort]);
 
   const [selectedCategory, setSelectedCategory] = useState(null);
 
@@ -370,14 +375,10 @@ const Catalogo = ({ catalogBranch = null, branchId = null, storeId: storeIdProp,
   const filteredProducts = useMemo(() => {
     let result = Array.isArray(products) ? products : [];
 
-    const query = searchQuery.trim().toLowerCase();
+    const query = showSearch ? searchQuery.trim().toLowerCase() : "";
 
     if (query) {
-      result = result.filter((product) =>
-        String(product?.name ?? "")
-          .toLowerCase()
-          .includes(query),
-      );
+      result = result.filter((product) => matchesCatalogSearch(product, query, searchField));
     }
 
     if (!selectedCategory?.id) return result;
@@ -426,11 +427,11 @@ const Catalogo = ({ catalogBranch = null, branchId = null, storeId: storeIdProp,
     const names = new Set([selectedName]);
 
     return result.filter((product) => tokensMatchAny(product, ids, names));
-  }, [products, searchQuery, selectedCategory, categories]);
+  }, [products, searchQuery, searchField, showSearch, selectedCategory, categories]);
 
   const configuredProducts = useMemo(() => {
     let result = [...filteredProducts];
-    if (siteSettings.out_of_stock === "hide") result = result.filter((product) => productStock(product) > 0);
+    if (!hideStock && siteSettings.out_of_stock === "hide") result = result.filter((product) => productStock(product) > 0);
     const sort = selectedSort;
     const compare = {
       oldest: (a, b) => Number(a?.id || 0) - Number(b?.id || 0),
@@ -442,9 +443,9 @@ const Catalogo = ({ catalogBranch = null, branchId = null, storeId: storeIdProp,
       stock_desc: (a, b) => productStock(b) - productStock(a),
     }[sort];
     if (compare) result.sort(compare);
-    if (siteSettings.out_of_stock === "last") result.sort((a, b) => Number(productStock(b) > 0) - Number(productStock(a) > 0));
+    if (!hideStock && siteSettings.out_of_stock === "last") result.sort((a, b) => Number(productStock(b) > 0) - Number(productStock(a) > 0));
     return result;
-  }, [filteredProducts, siteSettings, selectedSort]);
+  }, [filteredProducts, siteSettings, selectedSort, hideStock]);
 
   /* =======================================================
    * Interpretación de la búsqueda especial
@@ -604,6 +605,9 @@ const Catalogo = ({ catalogBranch = null, branchId = null, storeId: storeIdProp,
                 loadingCats={loadingCats}
                 isStore464={variantSearchEnabled}
                 variantSearch={variantSearch}
+                showSearch={showSearch}
+                searchField={searchField}
+                hideStock={hideStock}
                 showSortSelector={settingEnabled(siteSettings.show_sort_selector)}
                 currentSort={selectedSort}
                 storefrontColors={storefrontColors}
