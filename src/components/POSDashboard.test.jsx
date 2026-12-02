@@ -11,6 +11,7 @@ jest.mock("../utils/posServices", () => ({
   get posServicesEnabled() { return mockOperational; },
   get posControlledEnabled() { return mockControlled; },
 }));
+jest.mock("../pages/tours/ToursPage", () => ({ __esModule: true, default: () => <div>Catálogo de recorridos</div> }));
 jest.mock("./POS/POSServiceWorkspace", () => ({ __esModule: true, default: ({ section }) => <div>Operación {section}</div> }));
 jest.mock("./POS", () => ({ __esModule: true, default: ({ cart, setCart, idempotencyEnabled }) => (
   <button data-idempotency={String(Boolean(idempotencyEnabled))} onClick={() => setCart([{ id: 1 }])}>Productos en carrito: {cart.length}</button>
@@ -22,6 +23,7 @@ jest.mock("./NotasInternas", () => () => null);
 jest.mock("./PendingSalePos", () => () => null);
 jest.mock("./CreditoFiadoPOS", () => () => null);
 jest.mock("./POS/PosLocationPrintSettings", () => () => null);
+jest.mock("../config/axiosClient", () => ({ __esModule: true, default: {} }));
 jest.mock("../config/axiosClientPOS", () => ({ __esModule: true, default: { get: jest.fn() } }));
 let mockCanSell = true;
 jest.mock("../hooks/POS/useCashStatus", () => ({
@@ -53,16 +55,17 @@ test("mantiene las ventas de servicios heredadas sin dar acceso a la nueva agend
   const response = catalog("sales", "service_sales");
   response.data.data[1].source = "general";
   response.data.data[1].operational_enabled = false;
-  posClient.get.mockResolvedValue(response);
+  posClient.get.mockImplementation(async (path) => path === "/branches/12/services" ?
+    { data: { services: [{ id: 1, service_type: "tour" }] } } : response);
   const host = document.createElement("div");
   const root = createRoot(host);
   try {
-    await act(async () => root.render(<MemoryRouter initialEntries={["/prueba/pos?seccion=servicios"]}>
-      <POSDashboard posLocationId={7} session={1} />
+    await act(async () => root.render(<MemoryRouter initialEntries={["/prueba/pos?seccion=ventas_servicios"]}>
+      <POSDashboard posLocationId={7} posBranchId={12} session={1} />
     </MemoryRouter>));
-    expect(button(host, "Ventas de servicios")).toBeDefined();
-    expect(button(host, "Servicios")).toBeUndefined();
-    expect(host.textContent).toContain("Este módulo operativo no está disponible");
+    expect(button(host, "Servicios")).toBeDefined();
+    expect(button(host, "Agenda y citas")).toBeUndefined();
+    expect(host.textContent).toContain("Catálogo de recorridos");
   } finally {
     act(() => root.unmount());
   }
@@ -117,19 +120,29 @@ test("permite abrir recuperación con capacidad retirada y caja cerrada", async 
   }
 });
 
-test("muestra Servicios y Expedientes como opciones POS y conserva el carrito al volver a Venta", async () => {
+test.each([false, true])("muestra los servicios de la sucursal y conserva el carrito con tours=%s", async (hasTours) => {
   mockOperational = true;
   mockCanSell = true;
-  posClient.get.mockResolvedValue(catalog("sales", "service_sales", "vehicle_records"));
+  posClient.get.mockImplementation(async (path) => path === "/branches/12/services" ?
+    { data: { services: [{ id: 2, service_type: "repair" },
+      ...(hasTours ? [{ id: 3, service_type: "tour" }] : [])] } } : catalog("sales", "service_sales", "vehicle_records", "service_reports"));
   const host = document.createElement("div");
   const root = createRoot(host);
   try {
     await act(async () => root.render(<MemoryRouter initialEntries={["/prueba/pos?seccion=venta"]}>
-      <POSDashboard posLocationId={7} session={1} />
+      <POSDashboard posLocationId={7} posBranchId={12} session={1} />
     </MemoryRouter>));
     await act(async () => button(host, "Productos en carrito: 0").click());
     await act(async () => button(host, "Servicios").click());
     expect(host.textContent).toContain("Operación servicios");
+    expect(Boolean(button(host, "Tours"))).toBe(hasTours);
+    expect(Boolean(button(host, "Reportes de servicios"))).toBe(hasTours);
+    if (hasTours) {
+      await act(async () => button(host, "Tours").click());
+      expect(host.textContent).toContain("Catálogo de recorridos");
+      await act(async () => button(host, "Atención al cliente").click());
+      expect(host.textContent).toContain("Operación servicios");
+    }
     await act(async () => button(host, "Expedientes vehiculares").click());
     expect(host.textContent).toContain("Operación expedientes");
     await act(async () => button(host, "Venta").click());
@@ -149,7 +162,7 @@ test.each([
   const host = document.createElement("div");
   const root = createRoot(host);
   try {
-    await act(async () => root.render(<MemoryRouter initialEntries={["/prueba/pos?seccion=servicios"]}>
+    await act(async () => root.render(<MemoryRouter initialEntries={["/prueba/pos?seccion=agenda"]}>
       <POSDashboard posLocationId={7} session={1} posDesdeAdmin={posDesdeAdmin} />
     </MemoryRouter>));
     expect(host.textContent).toContain("Este módulo operativo no está disponible");
@@ -222,7 +235,7 @@ test("opens the cut page in its own URL and preserves the cart when navigating b
       </MemoryRouter>,
     ));
     const shortcuts = [...host.querySelectorAll('nav[aria-label="Secciones del punto de venta"] button')];
-    expect(shortcuts).toHaveLength(13);
+    expect(shortcuts).toHaveLength(12);
     expect(shortcuts[0].textContent).toBe("Caja");
     expect(shortcuts[0].getAttribute("aria-current")).toBe("page");
     expect(shortcuts.every((item) => item.querySelector("svg"))).toBe(true);
@@ -267,4 +280,27 @@ test("classic cards show only authorized modules and preserve the cart when retu
 test("unknown interface defaults to the current navigation", async () => {
   global.IS_REACT_ACT_ENVIRONMENT = true; const host = document.createElement("div"), root = createRoot(host);
   try { await act(async () => root.render(<MemoryRouter><POSDashboard posLocationId={7} interfaceDesign="futuro" /></MemoryRouter>)); expect(host.querySelector('nav[aria-label="Secciones del punto de venta"]')).not.toBeNull(); } finally { act(() => root.unmount()); }
+});
+
+
+test.each([false, true])("el menú clásico filtra las opciones de Servicios con tours=%s", async (hasTours) => {
+  mockOperational = true;
+  posClient.get.mockImplementation(async (path) => path === "/branches/12/services"
+    ? { data: { services: [{ id: 1, service_type: hasTours ? "tour" : "repair" }] } }
+    : catalog("service_sales", "service_reports"));
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(<MemoryRouter>
+      <POSDashboard posLocationId={7} posBranchId={12} session={1} interfaceDesign="clasico" />
+    </MemoryRouter>));
+    const card = (label) => [...host.querySelectorAll("button span")]
+      .find((span) => span.textContent === label)?.closest("button");
+    expect(Boolean(card("Agenda y citas"))).toBe(!hasTours);
+    expect(Boolean(card("Reportes de servicios"))).toBe(hasTours);
+    await act(async () => card("Servicios").click());
+    expect(host.textContent).toContain(hasTours ? "Catálogo de recorridos" : "Operación servicios");
+  } finally {
+    act(() => root.unmount());
+  }
 });

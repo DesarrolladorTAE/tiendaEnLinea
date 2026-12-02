@@ -26,9 +26,8 @@ function active(row) {
   return row?.available === true && row.enabled === true && row.visible === true;
 }
 
+const appointmentViews = ["agenda", "bookings"];
 const serviceViews = [
-  ["agenda", "Agenda"],
-  ["bookings", "Citas"],
   ["orders", "Órdenes de servicio"],
   ["intake", "Recepción sin cita"],
   ["history", "Historial operativo"],
@@ -134,11 +133,12 @@ export default function POSServiceWorkspace({ section, posId, branchId, moduleKe
     const [view, id, nested] = path.split("/");
     if (view === "vehicles") return vehicleRecordsUrl(null, `/${id}`);
     if (nested === "forms") return orderFormsUrl(null, id);
-    return route({ seccion: "servicios", vista: view, ...(id ? { id } : {}) });
+    return route({ seccion: appointmentViews.includes(view) ? "agenda" : "servicios", vista: view, ...(id ? { id } : {}) });
   };
   const context = { ...services, forms, canCreateCustomer, canSell, operationUrl, orderFormsUrl, vehicleRecordsUrl,
     saleUrl: route({ seccion: "venta" }) };
-  const view = query.get("vista") || (section === "servicios" ? "home" : "view");
+  const requestedView = query.get("vista");
+  const view = (section === "servicios" && requestedView === "tours" ? "home" : requestedView) || (section === "agenda" ? "agenda" : section === "servicios" ? "home" : "view");
   const id = query.get("id");
   const submissionId = query.get("captura");
   const customerId = query.get("cliente");
@@ -154,7 +154,7 @@ export default function POSServiceWorkspace({ section, posId, branchId, moduleKe
         moduleKeys.includes("vehicle_records") && ["view", "new", "edit"].includes(view) ?
           <VehicleRecordsView mode={view} access={access} vehicleId={id} customerId={customerId} /> :
           <Alert severity="warning">Expedientes vehiculares no disponibles en esta terminal.</Alert>
-      ) : !serviceSales || !["home", "forms", ...serviceViews.map(([key]) => key)].includes(view) ? (
+      ) : !serviceSales || !(section === "agenda" ? appointmentViews : ["home", "forms", ...appointmentViews, ...serviceViews.map(([key]) => key)]).includes(view) ? (
         <Alert severity="warning">Operación de servicios no disponible en esta terminal.</Alert>
       ) : view === "home" ? (
         <Card variant="outlined" sx={{ p: { xs: 2, md: 3 } }}>
@@ -163,6 +163,7 @@ export default function POSServiceWorkspace({ section, posId, branchId, moduleKe
             <Typography variant="body2">Sucursal #{access.branch.id}</Typography>
             <Stack component="nav" aria-label="Operación de servicios" direction={{ xs: "column", sm: "row" }}
               useFlexGap flexWrap="wrap" spacing={1}>
+              <Button component={Link} variant="outlined" to={operationUrl("agenda")}>Agenda y citas</Button>
               {serviceViews.map(([key, label]) => <Button key={key} component={Link} variant="outlined" to={operationUrl(key)}>{label}</Button>)}
             </Stack>
           </Stack>

@@ -21,7 +21,6 @@ import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import DashboardRoundedIcon from "@mui/icons-material/DashboardRounded";
-import RocketLaunchRoundedIcon from "@mui/icons-material/RocketLaunchRounded";
 
 import POS from "./POS";
 import HistorialVentas from "./HistorialVentas";
@@ -34,13 +33,15 @@ import CreditoFiadoPOS from "./CreditoFiadoPOS";
 import PosCashPage from "./cash/PosCashPage";
 import useCashStatus from "../hooks/POS/useCashStatus";
 import useVisiblePOSModules from "../hooks/POS/useVisiblePOSModules";
+import EventOutlinedIcon from "@mui/icons-material/EventOutlined";
 import { posControlledEnabled, posServicesEnabled } from "../utils/posServices";
+import { getBranchServices } from "../services/tours/tourService";
 import { readSaleRecovery } from "../utils/posSaleRecovery";
 import { cashAlreadyCutMessage, cashBlockMessage } from "../utils/cashControl";
 
 const POSServiceWorkspace = React.lazy(() => import("./POS/POSServiceWorkspace"));
 const operationalSections = [
-  { key: "service_sales", id: "servicios", title: "Servicios", icon: <ConfirmationNumberOutlinedIcon /> },
+  { key: "service_sales", id: "agenda", title: "Agenda y citas", icon: <EventOutlinedIcon /> },
   { key: "vehicle_records", id: "expedientes", title: "Expedientes vehiculares", icon: <ReceiptLongOutlinedIcon /> },
 ];
 
@@ -58,7 +59,7 @@ const sections = [
   { key: "credits", id: "credito_fiado", title: "Crédito y fiados", icon: <CreditScoreOutlinedIcon /> },
   { key: "customers", id: "clientes", title: "Clientes", icon: <PeopleAltOutlinedIcon /> },
   { key: "invoices", id: "facturas", title: "Facturas", icon: <RequestQuoteOutlinedIcon /> },
-  { key: "service_sales", id: "ventas_servicios", title: "Ventas de servicios", icon: <ConfirmationNumberOutlinedIcon /> },
+  { key: "service_sales", id: "servicios", title: "Servicios", icon: <ConfirmationNumberOutlinedIcon /> },
   { key: "service_reports", id: "reportes_servicios", title: "Reportes de servicios", icon: <AssessmentOutlinedIcon /> },
   { key: "telorecargo", id: "telorecargo", title: "Recargas Telorecargo", icon: <PhoneAndroidOutlinedIcon /> },
   { key: "internal_notes", id: "notas", title: "Notas internas", icon: <StickyNote2OutlinedIcon /> },
@@ -66,11 +67,11 @@ const sections = [
 ];
 
 const classicCards = {
-  servicios: { color: "#107269", description: "Agenda, recepción, órdenes e historial" },
+  servicios: { color: "#107269", description: "Consulta los servicios de la sucursal" },
+  agenda: { color: "#107269", description: "Calendario y citas de clientes" },
   expedientes: { color: "#1e67b9", description: "Vehículos e historial de atención" },
   pedidos_web: { color: "#1e67b9", description: "Revisar comprobantes de pedidos de productos de esta caja" },
   reportes_servicios: { color: "#107269", description: "Manifiesto de pasajeros y descarga Excel", icon: <ReceiptLongOutlinedIcon /> },
-  ventas_servicios: { color: "#985b00", description: "Ventas, reservas, pasajeros y pagos de tours", icon: <RocketLaunchRoundedIcon /> },
   venta: { color: "#157b34", description: "Accede al módulo principal de ventas" },
   telorecargo: { color: "#1764b6", description: "Recargas, saldo compartido y solicitudes de abono" },
   historial: { color: "#204acd", description: "Consulta todas las ventas realizadas" },
@@ -198,19 +199,52 @@ export default function POSDashboard({ posName, posDesdeAdmin, posLocationId, po
   const modules = useVisiblePOSModules(posLocationId);
   const cash = useCashStatus(posLocationId);
   const activeSession = cash.status?.session;
-  const requestedSection = params.get("seccion");
+  const legacyTours = params.get("seccion") === "ventas_servicios";
+  const requestedSection = legacyTours ? "servicios" : params.get("seccion");
   const defaultSection = cash.status?.cash_control_enabled === false ? "venta" : "caja";
   const operational = posServicesEnabled && !posDesdeAdmin && Boolean(session);
   const authorizedKeys = modules.authorizedKeys ?? [];
   const orderAuthorized = authorizedKeys.includes("service_sales") && modules.operationalKeys?.includes("service_sales");
-  const availableSections = operational ? [...sections,
-    ...operationalSections.filter(({ key }) => key === "vehicle_records" ? authorizedKeys.includes(key) : orderAuthorized)] : sections;
+  const catalogEnabled = (modules.keys ?? []).some((key) => key === "service_sales" || key === "service_reports");
+  const validServiceBranch = Number.isSafeInteger(Number(posBranchId)) && Number(posBranchId) > 0;
+  const [serviceCatalog, setServiceCatalog] = useState(null);
+  const [catalogRevision, setCatalogRevision] = useState(0);
+  const catalogKey = JSON.stringify([posLocationId, posBranchId, session, catalogRevision]);
+  useEffect(() => {
+    if (!catalogEnabled || !validServiceBranch) return;
+    const controller = new AbortController();
+    getBranchServices({ branchId: posBranchId, mode: "pos", signal: controller.signal })
+      .then((rows) => {
+        if (!controller.signal.aborted) setServiceCatalog({ key: catalogKey, rows });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setServiceCatalog({ key: catalogKey, error: true });
+      });
+    return () => controller.abort();
+  }, [catalogEnabled, validServiceBranch, posBranchId, catalogKey]);
+  const scopedCatalog = catalogEnabled && serviceCatalog?.key === catalogKey ? serviceCatalog : null;
+  const tours = scopedCatalog?.rows?.filter((row) => row.service_type === "tour") ?? [];
+  const serviceOperationsAvailable = operational && orderAuthorized &&
+    Boolean(scopedCatalog?.rows?.some((row) => row.service_type !== "tour"));
+  const baseSections = sections.filter(({ id }) => id !== "reportes_servicios" || tours.length > 0);
+  const availableSections = operational ? [...baseSections,
+    ...operationalSections.filter(({ key }) => key === "vehicle_records" ? authorizedKeys.includes(key) : serviceOperationsAvailable)] : baseSections;
   const visibleSections = (modules.keys ?? []).flatMap((key) => availableSections.filter((item) => item.key === key));
   const deniedOperational = operationalSections.some(({ id }) => id === requestedSection) &&
     (!operational || (modules.keys && !visibleSections.some(({ id }) => id === requestedSection)));
   const section = visibleSections.find(({ id }) => id === requestedSection)
     ?? visibleSections.find(({ id }) => id === defaultSection)
     ?? visibleSections[0];
+  const showTours = tours.length > 0 && (legacyTours || params.get("vista") === "tours" || !serviceOperationsAvailable);
+  const changeServiceView = (view) => {
+    setParams((current) => {
+      const query = new URLSearchParams(current);
+      ["vista", "id", "cliente", "captura", "history"].forEach((key) => query.delete(key));
+      query.set("seccion", "servicios");
+      if (view) query.set("vista", view);
+      return query;
+    }, { state: location.state });
+  };
   const showClassicMenu = classic && !deniedOperational && (!requestedSection || (modules.keys && section?.id !== requestedSection));
   const sectionId = showClassicMenu ? undefined : section?.id;
   const previousSection = useRef(sectionId);
@@ -237,6 +271,7 @@ export default function POSDashboard({ posName, posDesdeAdmin, posLocationId, po
   const refreshMenu = async () => {
     setRefreshError("");
     await modules.refresh();
+    setCatalogRevision((value) => value + 1);
     try { await onRefreshInterface?.(); } catch { setRefreshError("No se pudo actualizar la interfaz del punto de venta."); }
   };
 
@@ -247,12 +282,29 @@ export default function POSDashboard({ posName, posDesdeAdmin, posLocationId, po
   };
 
   const renderSection = () => {
+    if (["agenda", "reportes_servicios"].includes(requestedSection) && catalogEnabled && validServiceBranch && !scopedCatalog) {
+      return <CircularProgress aria-label="Consultando servicios" />;
+    }
     if (deniedOperational) return <Alert severity="warning">Este módulo operativo no está disponible en la terminal.</Alert>;
     if (operationalSections.some(({ id }) => id === requestedSection) && !modules.keys) {
       return modules.error ? <Alert severity="error">{modules.error}</Alert> : <CircularProgress aria-label="Consultando módulos" />;
     }
     switch (sectionId) {
       case "servicios":
+        if (validServiceBranch && !scopedCatalog) return <CircularProgress aria-label="Consultando servicios" />;
+        if (scopedCatalog?.error) return <Alert severity="error" action={<Button onClick={() => setCatalogRevision((value) => value + 1)}>Reintentar</Button>}>No se pudieron consultar los servicios de la sucursal.</Alert>;
+        if (!tours.length && !serviceOperationsAvailable) return <Alert severity="info">No hay servicios disponibles en esta terminal.</Alert>;
+        return <>
+          {tours.length > 0 && serviceOperationsAvailable && <Stack component="nav" aria-label="Servicios" direction="row" spacing={1} sx={{ mb: 2 }}>
+            <Button variant={showTours ? "outlined" : "contained"}
+              onClick={() => changeServiceView()}>Atención al cliente</Button>
+            <Button variant={showTours ? "contained" : "outlined"} onClick={() => changeServiceView("tours")}>Tours</Button>
+          </Stack>}
+          {showTours ? <ToursPage catalogTours={tours} mode="pos" posLocationId={posLocationId} posBranchId={posBranchId} /> :
+            <POSServiceWorkspace section="servicios" posId={posLocationId} branchId={posBranchId}
+              session={session} moduleKeys={authorizedKeys} />}
+        </>;
+      case "agenda":
       case "expedientes":
         return <React.Suspense fallback={<CircularProgress aria-label="Cargando servicios" />}>
           <POSServiceWorkspace section={sectionId} posId={posLocationId} branchId={posBranchId}
@@ -266,8 +318,6 @@ export default function POSDashboard({ posName, posDesdeAdmin, posLocationId, po
         return <POSTelorecargo posLocationId={posLocationId} />;
       case "reportes_servicios":
         return <TourReportsPage mode="pos" posBranchId={posBranchId} posLocationId={posLocationId} />;
-      case "ventas_servicios":
-        return <ToursPage mode="pos" posLocationId={posLocationId} posBranchId={posBranchId} />;
       case "historial":
         return <HistorialVentas posLocationId={posLocationId} classicNavigation={classic && (
           <Stack direction="row" useFlexGap flexWrap="wrap" gap={1}>

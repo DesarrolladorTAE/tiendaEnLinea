@@ -80,8 +80,8 @@ const paths = () => client.get.mock.calls.map(([path]) => path);
 
 test("navega de Servicios a Agenda usando solo la sucursal autenticada", async () => {
   await render("branch_id=99");
-  const agenda = [...host.querySelectorAll("a")].find((item) => item.textContent === "Agenda");
-  expect(agenda).toBeDefined();
+  const agenda = [...host.querySelectorAll("a")].find((item) => item.textContent === "Agenda y citas");
+  expect(agenda.getAttribute("href")).toContain("seccion=agenda");
   await act(async () => agenda.click());
   expect(host.textContent).toContain("Agenda de servicios");
   expect(host.textContent).not.toContain("El periodo cambió mientras se cargaba");
@@ -101,6 +101,8 @@ test("crea una sola orden sin cita en la sucursal autenticada", async () => {
     await act(async () => [...document.querySelectorAll('[role="option"]')].find((item) => item.textContent === label).click());
   };
   await choose("Cliente", customer.nombre_alias);
+  await act(async () => [...document.querySelectorAll('[role="dialog"] button')].find(
+    (button) => button.textContent === "Continuar a servicio").click());
   await choose("Servicio", service.name);
   const crypto = Object.getOwnPropertyDescriptor(globalThis, "crypto");
   Object.defineProperty(globalThis, "crypto", { value: { randomUUID: () => "pos-demo-idempotency" }, configurable: true });

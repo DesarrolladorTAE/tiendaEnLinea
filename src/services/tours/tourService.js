@@ -2,13 +2,13 @@ import axiosClient from "../../config/axiosClient";
 import axiosClientPOS from "../../config/axiosClientPOS";
 
 // Both existing clients already include /api in baseURL.
-export async function getTourServices({ branchId, mode, signal }) {
+export async function getBranchServices({ branchId, mode, signal }) {
   if (!Number.isSafeInteger(Number(branchId)) || Number(branchId) <= 0) {
     throw new Error("Selecciona una sucursal válida.");
   }
   const client = mode === "store" ? axiosClient : mode === "pos" ? axiosClientPOS : null;
   if (!client) throw new Error("La sesión de Tours no es válida.");
-  const tours = [];
+  const catalog = [];
   let page = 1;
   let lastPage = 1;
   do {
@@ -24,7 +24,7 @@ export async function getTourServices({ branchId, mode, signal }) {
     if (!Array.isArray(rows)) {
       throw new Error("No se pudo leer el listado de servicios de la sucursal.");
     }
-    tours.push(...rows.filter((service) => service.service_type === "tour"));
+    catalog.push(...rows);
     const pagination = services?.meta ?? services;
     lastPage = Number(pagination?.last_page ?? data?.meta?.last_page ?? 1);
     if (!Number.isSafeInteger(lastPage) || lastPage < page) {
@@ -32,7 +32,11 @@ export async function getTourServices({ branchId, mode, signal }) {
     }
     page += 1;
   } while (page <= lastPage);
-  return tours;
+  return catalog;
+}
+
+export async function getTourServices(options) {
+  return (await getBranchServices(options)).filter((service) => service.service_type === "tour");
 }
 
 

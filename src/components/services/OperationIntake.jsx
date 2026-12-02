@@ -28,15 +28,17 @@ export function useOperationChoices(branch, serviceId, includeServices = true) {
   return { services, resources };
 }
 
-export default function OperationIntake({ branch, mode, origin, access, onSaved, onCancel, onTimezone }) {
+export default function OperationIntake({ branch, mode, origin, initialCustomerId, access, onSaved, onCancel, onTimezone }) {
   const pos = usePOSOperations();
   const operations = pos?.operations ?? adminOperations;
   const serviceService = pos?.serviceService ?? adminServiceService;
   const vehicleRecords = pos?.vehicleRecords ?? adminVehicleRecords;
   const vehicleRecordsUrl = pos?.vehicleRecordsUrl ?? adminVehicleRecordsUrl;
   const direct = mode === "direct";
-  const [draft, setDraft] = useState({ service_id: String(origin?.service_id ?? ""), customer_id: String(origin?.customer_id ?? ""),
+  const [draft, setDraft] = useState({ service_id: String(origin?.service_id ?? ""), customer_id: String(origin?.customer_id ?? initialCustomerId ?? ""),
     vehicle_id: String(origin?.vehicle_id ?? ""), resource_id: String(origin?.resource_id ?? ""), date: "", time: "", notes: "" });
+  const [intakeComplete, setIntakeComplete] = useState(Boolean(origin));
+  const [requestedParts, setRequestedParts] = useState("");
   const [newCustomer, setNewCustomer] = useState(false);
   const [addedCustomer, setAddedCustomer] = useState(null);
   const [error, setError] = useState("");
@@ -79,7 +81,9 @@ export default function OperationIntake({ branch, mode, origin, access, onSaved,
     }));
   };
   const hasSlot = availability.data?.slots.some((slot) => slot.start_time === draft.time);
-  const valid = !denied && !newCustomer && draft.customer_id && service.data && ["none", "optional", "required"].includes(requirement) &&
+  const notes = [draft.notes.trim(), requestedParts.trim() && `Refacciones solicitadas: ${requestedParts.trim()}`].filter(Boolean).join("\n\n");
+  const maxNotes = direct ? 10000 : 5000;
+  const valid = intakeComplete && notes.length <= maxNotes && !denied && !newCustomer && draft.customer_id && service.data && ["none", "optional", "required"].includes(requirement) &&
     (requirement !== "required" || draft.vehicle_id) && (!direct || !service.data.requires_resource || draft.resource_id) &&
     (direct || (!availability.loading && hasSlot));
   const submit = (event) => {
@@ -90,8 +94,8 @@ export default function OperationIntake({ branch, mode, origin, access, onSaved,
       const context = { service_id: Number(draft.service_id), customer_id: Number(draft.customer_id),
         vehicle_id: requirement === "none" ? null : Number(draft.vehicle_id) || null };
       const resource_id = Number(draft.resource_id) || null;
-      const body = direct ? { ...context, resource_id, description: draft.notes || null } :
-        { ...(origin ? {} : context), resource_id, booking_date: draft.date, start_time: draft.time, notes: draft.notes || null };
+      const body = direct ? { ...context, resource_id, description: notes || null } :
+        { ...(origin ? {} : context), resource_id, booking_date: draft.date, start_time: draft.time, notes: notes || null };
       const signature = JSON.stringify(body);
       if (!attempts.current.has(signature)) attempts.current.set(signature, crypto.randomUUID());
       try {
@@ -112,39 +116,50 @@ export default function OperationIntake({ branch, mode, origin, access, onSaved,
   };
   return <Stack component="form" onSubmit={submit} spacing={2}>
     {error && <Alert severity="error">{error}</Alert>}
-    {!origin ? <>
+    {!origin && !intakeComplete && <>
       <VehicleChoice label="Cliente" value={draft.customer_id} options={customers.data} current={addedCustomer} loading={customers.loading} disabled={busy || newCustomer} onChange={(value) => set("customer_id", value)} />
       <QuickCustomerRegistration open={newCustomer} setOpen={setNewCustomer} disabled={busy} onCreated={(customer) => { setAddedCustomer(customer); set("customer_id", String(customer.id)); }} />
       <Button onClick={customers.retry} disabled={busy}>Actualizar clientes</Button>
-      <VehicleChoice label="Servicio" value={draft.service_id} options={services.data?.filter((item) => item.service_type !== "tour")}
-        loading={services.loading} disabled={busy} onChange={(value) => set("service_id", value)} />
-      {["optional", "required"].includes(requirement) && access.canRead &&
-        <VehicleChoice label={requirement === "required" ? "Vehículo obligatorio" : "Vehículo opcional"} value={draft.vehicle_id}
-          options={vehicles.data?.map((row) => ({ ...row, name: [row.plates, row.vin].filter(Boolean).join(" · ") }))}
-          loading={vehicles.loading} disabled={busy || !draft.customer_id} onChange={(value) => set("vehicle_id", value)} />}
-      {requirement === "required" && !access.canRead && <Alert severity="warning">Este servicio requiere acceso a expedientes vehiculares.</Alert>}
-      {requirement !== "none" && requirement && access.canWrite && (!pos || access.canReadCatalog) &&
-        <Button component={Link} to={vehicleRecordsUrl(branch, "/new")} target="_blank" rel="noopener noreferrer">Registrar vehículo</Button>}
-      {vehicles.data && <Button onClick={vehicles.retry} disabled={busy}>Actualizar vehículos</Button>}
-    </> : <Typography>Cliente {origin.customer_snapshot?.name ?? origin.customer_id} · {origin.service?.name ?? origin.service_id}</Typography>}
-    <VehicleChoice label="Recurso" value={draft.resource_id} current={origin?.resource} options={resources.data}
-      loading={resources.loading} disabled={busy} onChange={(value) => set("resource_id", value)} />
-    {!direct && <>
-      <TextField type="date" label="Fecha" value={draft.date} onChange={(e) => set("date", e.target.value)} slotProps={{ inputLabel: { shrink: true } }} disabled={busy} />
-      <TextField select label="Horario disponible" value={hasSlot ? draft.time : ""} onChange={(e) => set("time", e.target.value)} disabled={busy || availability.loading}>
-        <MenuItem value="">Selecciona un horario</MenuItem>
-        {[...new Map((availability.data?.slots ?? []).map((slot) => [slot.start_time, slot])).values()].map((slot) =>
-          <MenuItem key={slot.start_time} value={slot.start_time}>{slot.start_time} – {slot.end_time}</MenuItem>)}
-      </TextField>
-      {availability.data && <Typography variant="body2">{availability.data.timezone}{availability.data.slots.length ? "" : " · Sin horarios disponibles"}</Typography>}
-      <Typography variant="body2">Laravel determina si la cita requiere confirmación manual.</Typography>
+      <TextField label="Motivo de la visita y observaciones" multiline value={draft.notes} onChange={(e) => set("notes", e.target.value)}
+        disabled={busy} slotProps={{ htmlInput: { maxLength: maxNotes } }} />
+      <Button type="button" variant="contained" disabled={busy || newCustomer || !draft.customer_id}
+        onClick={() => setIntakeComplete(true)}>Continuar a servicio</Button>
+    </>}
+    {intakeComplete && <>
+      {!origin ? <>
+        <Button type="button" disabled={busy} onClick={() => setIntakeComplete(false)}>Editar recepción</Button>
+        <VehicleChoice label="Servicio" value={draft.service_id} options={services.data?.filter((item) => item.service_type !== "tour")}
+          loading={services.loading} disabled={busy} onChange={(value) => set("service_id", value)} />
+        {["optional", "required"].includes(requirement) && access.canRead &&
+          <VehicleChoice label={requirement === "required" ? "Vehículo obligatorio" : "Vehículo opcional"} value={draft.vehicle_id}
+            options={vehicles.data?.map((row) => ({ ...row, name: [row.plates, row.vin].filter(Boolean).join(" · ") }))}
+            loading={vehicles.loading} disabled={busy || !draft.customer_id} onChange={(value) => set("vehicle_id", value)} />}
+        {requirement === "required" && !access.canRead && <Alert severity="warning">Este servicio requiere acceso a expedientes vehiculares.</Alert>}
+        {requirement !== "none" && requirement && access.canWrite && (!pos || access.canReadCatalog) &&
+          <Button component={Link} to={vehicleRecordsUrl(branch, "/new")} target="_blank" rel="noopener noreferrer">Registrar vehículo</Button>}
+        {vehicles.data && <Button onClick={vehicles.retry} disabled={busy}>Actualizar vehículos</Button>}
+        <TextField label="Refacciones solicitadas (opcional)" multiline value={requestedParts}
+          onChange={(e) => setRequestedParts(e.target.value)} disabled={busy} slotProps={{ htmlInput: { maxLength: 1000 } }} />
+      </> : <Typography>Cliente {origin.customer_snapshot?.name ?? origin.customer_id} · {origin.service?.name ?? origin.service_id}</Typography>}
+      <VehicleChoice label="Recurso" value={draft.resource_id} current={origin?.resource} options={resources.data}
+        loading={resources.loading} disabled={busy} onChange={(value) => set("resource_id", value)} />
+      {!direct && <>
+        <TextField type="date" label="Fecha" value={draft.date} onChange={(e) => set("date", e.target.value)} slotProps={{ inputLabel: { shrink: true } }} disabled={busy} />
+        <TextField select label="Horario disponible" value={hasSlot ? draft.time : ""} onChange={(e) => set("time", e.target.value)} disabled={busy || availability.loading}>
+          <MenuItem value="">Selecciona un horario</MenuItem>
+          {[...new Map((availability.data?.slots ?? []).map((slot) => [slot.start_time, slot])).values()].map((slot) =>
+            <MenuItem key={slot.start_time} value={slot.start_time}>{slot.start_time} – {slot.end_time}</MenuItem>)}
+        </TextField>
+        {availability.data && <Typography variant="body2">{availability.data.timezone}{availability.data.slots.length ? "" : " · Sin horarios disponibles"}</Typography>}
+      </>}
     </>}
     {[customers, services, service, resources, vehicles, availability].filter((request) => request.error).map((request, index) =>
       <Alert key={index} severity="error" action={<Button onClick={request.retry}>Reintentar</Button>}>{operationError(request.error)}</Alert>)}
-    <TextField label="Observaciones" multiline value={draft.notes} onChange={(e) => set("notes", e.target.value)}
-      disabled={busy} slotProps={{ htmlInput: { maxLength: direct ? 10000 : 5000 } }} />
+    {origin && <TextField label="Observaciones" multiline value={draft.notes} onChange={(e) => set("notes", e.target.value)}
+      disabled={busy} slotProps={{ htmlInput: { maxLength: maxNotes } }} />}
+    {notes.length > maxNotes && <Alert severity="warning">Acorta las observaciones o las refacciones solicitadas.</Alert>}
     <Stack direction="row" spacing={1}>
-      <Button type="submit" variant="contained" disabled={busy || !valid}>{direct ? "Crear orden" : "Programar cita"}</Button>
+      {intakeComplete && <Button type="submit" variant="contained" disabled={busy || !valid}>{direct ? "Crear orden" : "Programar cita"}</Button>}
       {onCancel && <Button type="button" onClick={onCancel} disabled={busy || newCustomer}>Cerrar</Button>}
     </Stack>
   </Stack>;

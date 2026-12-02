@@ -2,7 +2,7 @@ import { usePOSOperations } from "../../context/POSOperationsContext";
 import React, { useEffect, useState } from "react";
 import { Alert, Box, Button, Card, CircularProgress, Dialog, DialogContent, DialogTitle, MenuItem, Pagination, Stack,
   Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from "@mui/material";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useAdminUi } from "../../context/AdminUiContext";
 import { useTienda } from "../../context/TiendaContext";
 import useVehicleRecordsAccess from "../../hooks/useVehicleRecordsAccess";
@@ -45,6 +45,8 @@ export function OperationsContext({ access, mode, id, forms }) {
   const operationUrl = pos?.operationUrl ?? adminOperationUrl;
   const branch = access.branch.id;
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const customerId = searchParams.get("cliente");
   const orders = ["orders", "history", "intake"].includes(mode);
   const agenda = mode === "agenda";
   const entity = orders ? "service-orders" : "bookings";
@@ -58,7 +60,7 @@ export function OperationsContext({ access, mode, id, forms }) {
     if (!zone) return;
     try { operationDay(zone); setTimezone(zone); } catch { /* Retain configured zone for an invalid response. */ }
   };
-  const [filters, setFilters] = useState({});
+  const [filters, setFilters] = useState(() => validVehicleId(customerId) ? { customer_id: customerId } : {});
   const [intake, setIntake] = useState(null);
   const [failure, setFailure] = useState("");
   const [blocked, setBlocked] = useState(false);
@@ -194,6 +196,8 @@ export function OperationsContext({ access, mode, id, forms }) {
         <Typography variant="h5">{row.booking_code}</Typography>
         <Typography>{statusLabels[row.status]} · {row.booking_date} · {row.start_time} – {row.end_time}</Typography>
         <Typography>Cliente: {row.customer?.nombre_alias ?? row.customer_id}</Typography>
+        {validVehicleId(row.customer_id) && <Button component={Link} to={`${operationUrl(pos ? "history" : "orders", branch)}&cliente=${row.customer_id}`}>Historial de visitas del cliente</Button>}
+        {validVehicleId(row.customer_id) && <Button component={Link} to={`${operationUrl("bookings", branch)}&cliente=${row.customer_id}`}>Citas del cliente</Button>}
         <Typography>Servicio: {row.service?.name ?? row.service_id}</Typography>
         <Typography>Recurso: {row.resource?.name ?? row.resource_id ?? "Sin asignar"}</Typography>
         {row.vehicle_id && access.canRead && <Button component={Link} to={operationUrl(`vehicles/${row.vehicle_id}`, branch)}>Ver expediente</Button>}
@@ -211,7 +215,7 @@ export function OperationsContext({ access, mode, id, forms }) {
       onClose={() => setEditor(null)} onConflict={refresh} onSaved={() => { setEditor(null); refresh(); }} />}
     {intake && <Dialog open fullWidth maxWidth="sm">
       <DialogTitle>{intake === "direct" ? "Recepción sin cita" : "Programar cita"}</DialogTitle>
-      <DialogContent dividers><OperationIntake branch={branch} mode={intake} access={access} onTimezone={learnTimezone} onCancel={() => setIntake(null)} onSaved={saved(intake === "direct" ? "orders" : "bookings")} /></DialogContent>
+      <DialogContent dividers><OperationIntake branch={branch} mode={intake} initialCustomerId={filters.customer_id} access={access} onTimezone={learnTimezone} onCancel={() => setIntake(null)} onSaved={saved(intake === "direct" ? "orders" : "bookings")} /></DialogContent>
     </Dialog>}
   </Card>;
 }
