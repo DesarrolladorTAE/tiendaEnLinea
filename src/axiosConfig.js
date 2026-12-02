@@ -5,7 +5,7 @@ import Swal from 'sweetalert2';
 let sessionAlertActive = false;
 
 const axiosInstance = axios.create({
-  baseURL: 'https://telorecargo.com/api/',
+  baseURL: import.meta.env.VITE_API_URL || 'https://telorecargo.com/api/',
   headers: {
     'Content-Type': 'application/json',
   },

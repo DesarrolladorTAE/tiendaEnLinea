@@ -1,3 +1,4 @@
+import { AccountProductsProvider } from "./components/account/AccountProducts";
 import React, { Suspense, lazy, useEffect, useState } from "react";
 import ViewReady from './components/loading/ViewReady';
 import InstallPWAButton from './components/pwa/InstallPWAButton';
@@ -208,7 +209,9 @@ const AppContent = () => {
 
 const App = () => (
   <Router>
-    <AppContent />
+    <AccountProductsProvider>
+      <AppContent />
+    </AccountProductsProvider>
   </Router>
 );
 

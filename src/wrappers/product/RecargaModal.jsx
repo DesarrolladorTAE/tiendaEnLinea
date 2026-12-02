@@ -109,7 +109,6 @@ const RecargaModal = ({ open, onClose, producto, carrier }) => {
       const nuevoSaldo = saldo - productoSeleccionado.price;
 
       dispatch(updateSaldo(nuevoSaldo));
-      localStorage.setItem("user", JSON.stringify({ ...user, saldo: nuevoSaldo }));
 
       toast.success("✅ Recarga exitosa");
       handleCerrar();

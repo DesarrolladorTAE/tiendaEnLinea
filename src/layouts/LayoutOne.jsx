@@ -3,8 +3,6 @@ import PropTypes from "prop-types";
 import HeaderOne from "../wrappers/header/HeaderOne";
 import FooterOne from "../wrappers/footer/FooterOne";
 import ScrollToTop from "../components/scroll-to-top";
-import useRealtimeUserData from "../hooks/useRealtimeUserData";
-import { useSelector } from "react-redux";
 
 const LayoutOne = ({
   children,
@@ -15,11 +13,9 @@ const LayoutOne = ({
 }) => {
 
   // Trae el estado de usuario desde Redux
-  const { isAuthenticated, sessionLoaded } = useSelector((state) => state.user);
 
   // Solo ejecuta el hook cuando la sesión está lista y hay autenticación
  // ✅ SIEMPRE se llama al hook, y el propio hook decide internamente si hace algo
-  useRealtimeUserData(sessionLoaded && isAuthenticated ? 5000 : null);
 
   return (
     <Fragment>

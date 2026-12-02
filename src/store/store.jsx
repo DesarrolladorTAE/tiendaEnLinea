@@ -21,7 +21,12 @@ const persistConfig = {
     key: "flone",
     version: 1.1,
     storage,
-    blacklist: ["product"]
+    blacklist: ["product", "wishlist", "compare", "user"],
+    migrate: async (state) => {
+        if (!state) return state;
+        const { wishlist, compare, user, ...persisted } = state;
+        return persisted;
+    },
 }
 
 export const rootReducer = combineReducers({

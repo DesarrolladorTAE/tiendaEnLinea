@@ -1,3 +1,4 @@
+import { useAccountProducts } from "../account/AccountProducts";
 import React, { useState, useContext } from "react";
 import PropTypes from "prop-types";
 import { Link, useNavigate } from "react-router-dom";
@@ -26,8 +27,9 @@ const IconGroup = ({ iconWhiteClass }) => {
     offcanvasMobileMenu.classList.add("active");
   };
 
-  const { compareItems } = useSelector((state) => state.compare);
-  const { wishlistItems } = useSelector((state) => state.wishlist);
+  const { favoritos, comparaciones } = useAccountProducts();
+  const wishlistItems = favoritos.ids;
+  const compareItems = comparaciones.ids;
   const { cartItems } = useSelector((state) => state.cart);
   const { user } = useSelector((state) => state.user);
 

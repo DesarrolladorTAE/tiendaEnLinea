@@ -1,3 +1,4 @@
+import { useAccountProducts } from "../account/AccountProducts";
 import React, { useState, useRef } from "react";
 import PropTypes from "prop-types";
 import {
@@ -28,7 +29,7 @@ import {
 import { useSelector, useDispatch } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
 import { logoutUser } from "../../api";
-import { clearUser, setNotificaciones } from "../../store/slices/userSlice";
+import { clearUser, removeNotificacion, setNotificaciones } from "../../store/slices/userSlice";
 import AnimatedModal from "../AnimatedModal";
 import axios from "../../axiosConfig";
 
@@ -40,8 +41,9 @@ const IconGroup = ({ isMobile = false, iconColor = "black" }) => {
   const [anchorAccount, setAnchorAccount] = useState(null);
 
   const { user, notificaciones = [] } = useSelector((state) => state.user);
-  const { compareItems } = useSelector((state) => state.compare);
-  const { wishlistItems } = useSelector((state) => state.wishlist);
+  const { favoritos, comparaciones } = useAccountProducts();
+  const wishlistItems = favoritos.ids;
+  const compareItems = comparaciones.ids;
 
   const isAgent = user?.role === "agent";
   const isSuperAdmin = user?.role === "superadmin" || user?.role === "admin";
@@ -66,7 +68,7 @@ const IconGroup = ({ isMobile = false, iconColor = "black" }) => {
 
   const handleDeleteNoti = async (id) => {
     await axios.delete(`/mis-notificaciones/${id}`);
-    dispatch(setNotificaciones((prev) => prev.filter((n) => n.id !== id)));
+    dispatch(removeNotificacion(id));
   };
 
   const iconButtons = (

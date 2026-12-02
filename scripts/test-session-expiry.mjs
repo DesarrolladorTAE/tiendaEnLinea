@@ -4,6 +4,7 @@ import vm from 'node:vm';
 
 const source = (await fs.readFile('src/axiosConfig.js', 'utf8'))
   .replace(/^import .*;\r?\n/gm, '')
+  .replace('import.meta.env', 'env')
   .replace('export default axiosInstance;', '');
 
 function setup({ brokenAlert = false } = {}) {
@@ -12,6 +13,7 @@ function setup({ brokenAlert = false } = {}) {
   const container = { style: {} };
   const redirects = [];
   const context = {
+    env: {},
     axios: { create: () => ({ interceptors: {
       request: { use: fn => { request = fn; } },
       response: { use: (_, fn) => { rejectResponse = fn; } },

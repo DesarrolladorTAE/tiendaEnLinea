@@ -1,12 +1,10 @@
 import React, { Fragment, useState } from "react";
 import PropTypes from "prop-types";
 // import { Link } from "react-router-dom";
-import { useDispatch } from "react-redux";
+import ProductListActions from "../account/ProductListActions";
 import ProductModal from "./ProductModal";
 import RecargaModal from "../../wrappers/product/RecargaModal"; // ⬅️ Importación del modal nuevo
 // import { addToCart } from "../../store/slices/cart-slice";
-import { addToWishlist } from "../../store/slices/wishlist-slice";
-import { addToCompare } from "../../store/slices/compare-slice";
 import {
   Box,
   Typography,
@@ -14,22 +12,16 @@ import {
   Tooltip,
   Stack
 } from "@mui/material";
-import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
-import CompareArrowsIcon from "@mui/icons-material/CompareArrows";
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 
 const ProductGridSingleTwo = ({
   product,
-  currency,
-  cartItem,
-  wishlistItem,
-  compareItem
+  currency
 }) => {
   const [modalShow, setModalShow] = useState(false); // modal de vista rápida
   const [recargaModalOpen, setRecargaModalOpen] = useState(false); // modal de recarga
   const finalProductPrice = +(product.price * currency.currencyRate).toFixed(2);
-  const dispatch = useDispatch();
 
   const carrier = {
     Nombre: product.name,
@@ -119,35 +111,8 @@ const ProductGridSingleTwo = ({
             </IconButton>
           </Tooltip>
 
-          <Tooltip title="Agregar a comparar">
-            <IconButton
-              onClick={() => {
-                const productoFormateado = {
-                  ...product,
-                  descripcion: product.descripcion || "",
-                  vigencia: product.vigencia || "N/A",
-                  comision: Number(product.comision || 0)
-                };
-                dispatch(addToCompare(productoFormateado));
-              }}
-              disabled={compareItem !== undefined}
-              color={compareItem ? "primary" : "default"}
-            >
-              <CompareArrowsIcon />
-            </IconButton>
-
-          </Tooltip>
-
-          <Tooltip title="Favoritos">
-            <IconButton
-              onClick={() => dispatch(addToWishlist(product))}
-              disabled={wishlistItem !== undefined}
-              color={wishlistItem ? "secondary" : "default"}
-            >
-              <FavoriteBorderIcon />
-            </IconButton>
-          </Tooltip>
         </Stack>
+        <ProductListActions productId={product.id} />
       </Box>
 
       {/* Modal de vista rápida */}
@@ -169,9 +134,6 @@ const ProductGridSingleTwo = ({
 };
 
 ProductGridSingleTwo.propTypes = {
-  cartItem: PropTypes.shape({}),
-  compareItem: PropTypes.shape({}),
-  wishlistItem: PropTypes.shape({}),
   currency: PropTypes.shape({}),
   product: PropTypes.shape({
     id: PropTypes.any,

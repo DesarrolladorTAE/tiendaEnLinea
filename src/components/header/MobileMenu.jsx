@@ -1,3 +1,4 @@
+import { useAccountProducts } from "../account/AccountProducts";
 import React, { useEffect } from "react";
 // import MobileMenuSearch from "./sub-components/MobileSearch";
 // import MdddobileLangCurChange from "./sub-components/MobileLangCurrChange";
@@ -9,7 +10,10 @@ import { logoutUser } from "../../api";
 const MobileMenu = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { cartItems, wishlistItems, compareItems } = useSelector((state) => state);
+  const { cartItems } = useSelector((state) => state.cart);
+  const { favoritos, comparaciones } = useAccountProducts();
+  const wishlistItems = favoritos.ids;
+  const compareItems = comparaciones.ids;
   const { user } = useSelector((state) => state.user);
 
   useEffect(() => {

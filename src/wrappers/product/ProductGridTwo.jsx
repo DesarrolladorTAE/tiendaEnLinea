@@ -12,9 +12,6 @@ const ProductGridTwo = ({
   limit
 }) => {
   const currency = useSelector((state) => state.currency);
-  const { cartItems } = useSelector((state) => state.cart);
-  const { wishlistItems } = useSelector((state) => state.wishlist);
-  const { compareItems } = useSelector((state) => state.compare);
   const [productos, setProductos] = useState([]);
 
   useEffect(() => {
@@ -62,9 +59,6 @@ const ProductGridTwo = ({
               colorClass={colorClass}
               product={product}
               currency={currency}
-              cartItem={cartItems.find((c) => c.id === product.id)}
-              wishlistItem={wishlistItems.find((w) => w.id === product.id)}
-              compareItem={compareItems.find((c) => c.id === product.id)}
               titlePriceClass={titlePriceClass}
             />
           </Grid>

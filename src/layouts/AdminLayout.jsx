@@ -4,7 +4,6 @@ import Topbar from "../components/admin/Topbar";
 import { Outlet, useLocation, Navigate } from "react-router-dom";
 import { Box, useMediaQuery } from "@mui/material";
 import { useTheme, alpha } from "@mui/material/styles";
-import useRealtimeUserData from "../hooks/useRealtimeUserData";
 import { useSelector } from "react-redux";
 
 const drawerWidth = 270;
@@ -23,7 +22,6 @@ const AdminLayout = () => {
   if (!sessionLoaded) return null;
   if (!isAuthenticated) return <Navigate to="/iniciar-sesion" replace />;
 
-  useRealtimeUserData(5000);
 
   const handleDrawerToggle = () => setOpenSidebar((prev) => !prev);
 

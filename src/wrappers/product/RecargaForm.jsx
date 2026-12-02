@@ -28,6 +28,7 @@ import { useSelector, useDispatch } from "react-redux";
 import { updateSaldo } from "../../store/slices/userSlice";
 import axios from "../../axiosConfig";
 import { motion } from "framer-motion";
+import ProductListActions from "../../components/account/ProductListActions";
 import PackageShare from "../../components/packages/PackageShare";
 
 const BLUE_GRADIENT =
@@ -103,7 +104,6 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
 
         const nuevoSaldo = saldo - producto.Monto;
         dispatch(updateSaldo(nuevoSaldo));
-        localStorage.setItem("user", JSON.stringify({ ...user, saldo: nuevoSaldo }));
 
         return res.data;
       }
@@ -453,6 +453,7 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
                     </Typography>
                   </Grid>
                 </Grid>
+                <ProductListActions productId={producto.Codigo} />
                 {String(producto.Categoria || carrier?.Categoria).toLowerCase() === "paquetes" && <PackageShare product={producto} />}
               </Paper>
             </motion.div>
