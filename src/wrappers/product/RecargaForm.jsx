@@ -24,24 +24,25 @@ import LockIcon from "@mui/icons-material/Lock";
 import Visibility from "@mui/icons-material/Visibility";
 import VisibilityOff from "@mui/icons-material/VisibilityOff";
 import InfoRoundedIcon from "@mui/icons-material/InfoRounded";
+import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
 import { useSelector, useDispatch } from "react-redux";
 import { updateSaldo } from "../../store/slices/userSlice";
 import axios from "../../axiosConfig";
+import { getAllContacts } from "../../services/contacts";
 import { motion } from "framer-motion";
 import ProductListActions from "../../components/account/ProductListActions";
 import PackageShare from "../../components/packages/PackageShare";
-
-const BLUE_GRADIENT =
-  "linear-gradient(90deg, #00A8FF 0%, #007BFF 55%, #0056D2 100%)";
+import PackageChoices from "../../components/packages/PackageChoices";
+import { moneyMXN } from "../../layouts/panelTheme";
 
 const fieldSx = {
-  "& .MuiInputLabel-root": { color: "rgba(11,18,32,0.62)", fontWeight: 800 },
+  "& .MuiInputLabel-root": { color: "text.secondary", fontWeight: 700 },
   "& .MuiOutlinedInput-root": {
-    borderRadius: 2.2,
-    background: "rgba(2,6,23,0.02)",
-    "& fieldset": { borderColor: "rgba(15,23,42,0.14)" },
-    "&:hover fieldset": { borderColor: "rgba(0,123,255,0.35)" },
-    "&.Mui-focused fieldset": { borderColor: "rgba(0,123,255,0.60)" },
+    borderRadius: "10px",
+    bgcolor: "background.paper",
+    "& fieldset": { borderColor: "divider" },
+    "&:hover fieldset": { borderColor: "primary.light" },
+    "&.Mui-focused fieldset": { borderColor: "primary.main" },
   },
   "& .MuiFormHelperText-root": { fontWeight: 800 },
 };
@@ -66,12 +67,14 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
   const dispatch = useDispatch();
   const user = useSelector((state) => state.user.user);
   const saldo = Number(user?.saldo || 0);
+  const showsPackageCards = carrier?.Categoria?.toLowerCase() === "paquetes";
 
   useEffect(() => {
-    axios
-      .get("/contacts")
-      .then((res) => setContactos(res.data || []))
-      .catch(() => setContactos([]));
+    const controller = new AbortController();
+    getAllContacts({ signal: controller.signal })
+      .then((items) => { if (!controller.signal.aborted) setContactos(items); })
+      .catch(() => { if (!controller.signal.aborted) setContactos([]); });
+    return () => controller.abort();
   }, []);
 
   const productosFiltrados = useMemo(() => {
@@ -125,7 +128,7 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
         sx={{
           px: { xs: 2, md: 4 },
           py: { xs: 2.2, md: 3 },
-          background: "#fff",
+          background: "var(--tlr-surface, #fff)",
           overflow: "visible",
           // ✅ deja espacio para el footer fijo
           pb: { xs: 12, md: 4 },
@@ -143,16 +146,16 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
           }}
         >
           <Box>
-            <Typography sx={{ fontWeight: 950, color: "#0b1220", fontSize: 15 }}>
+            <Typography sx={{ fontWeight: 950, color: "text.primary", fontSize: 15 }}>
               Ingresa los datos de la recarga
             </Typography>
-            <Typography sx={{ color: "rgba(11,18,32,0.62)", fontSize: 13 }}>
+            <Typography sx={{ color: "text.secondary", fontSize: 13 }}>
               Validamos el número y el monto antes de enviar.
             </Typography>
           </Box>
 
           <Chip
-            label={`Saldo: $${saldo.toFixed(2)}`}
+            label={`Saldo: ${moneyMXN(saldo)}`}
             sx={{
               fontWeight: 950,
               borderRadius: 999,
@@ -170,53 +173,64 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
           {/* Columna 1 */}
           <Grid item xs={12} md={6}>
             {/* ✅ SELECT MONTO FIX + PLACEHOLDER + value=" " */}
-            <TextField
-              select
-              fullWidth
-              label="Monto o Paquete"
-              value={productoSeleccionado}
-              onChange={(e) => setProductoSeleccionado(e.target.value)}
-              variant="outlined"
-              sx={{
-                ...fieldSx,
-                "& .MuiOutlinedInput-root": {
-                  ...fieldSx["& .MuiOutlinedInput-root"],
-                  height: 56,
-                  alignItems: "center",
-                },
-              }}
-              SelectProps={{
-                displayEmpty: true,
-                renderValue: (selected) => {
-                  if (!selected || selected === " ") {
-                    return (
-                      <span style={{ color: "rgba(11,18,32,0.45)", fontWeight: 800 }}>
-                        Selecciona un monto
-                      </span>
-                    );
-                  }
-                  const p = productosFiltrados.find((x) => String(x.proID) === String(selected));
-                  return p?.Nombre && p?.Nombre !== "EMPTY" ? p.Nombre : `$${p?.Monto ?? ""}`;
-                },
-              }}
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <PaymentIcon sx={{ color: "rgba(11,18,32,0.55)" }} />
-                  </InputAdornment>
-                ),
-              }}
-            >
-              <MenuItem value=" ">
-                <em>Selecciona un monto</em>
-              </MenuItem>
+            {showsPackageCards ? (
+              <PackageChoices
+                products={productosFiltrados}
+                selected={productoSeleccionado}
+                onSelect={setProductoSeleccionado}
+              />
+            ) : (
+              <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                <TextField
+                  select
+                  fullWidth
+                  label="Monto o Paquete"
+                  value={productoSeleccionado}
+                  onChange={(e) => setProductoSeleccionado(e.target.value)}
+                  variant="outlined"
+                  sx={{
+                    ...fieldSx,
+                    "& .MuiOutlinedInput-root": {
+                      ...fieldSx["& .MuiOutlinedInput-root"],
+                      height: 56,
+                      alignItems: "center",
+                    },
+                  }}
+                  SelectProps={{
+                    displayEmpty: true,
+                    renderValue: (selected) => {
+                      if (!selected || selected === " ") {
+                        return (
+                          <span style={{ color: "rgba(11,18,32,0.45)", fontWeight: 800 }}>
+                            Selecciona un monto
+                          </span>
+                        );
+                      }
+                      const p = productosFiltrados.find((x) => String(x.proID) === String(selected));
+                      return p?.Nombre && p?.Nombre !== "EMPTY" ? p.Nombre : `$${p?.Monto ?? ""}`;
+                    },
+                  }}
+                  InputProps={{
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <PaymentIcon sx={{ color: "text.secondary" }} />
+                      </InputAdornment>
+                    ),
+                  }}
+                >
+                  <MenuItem value=" ">
+                    <em>Selecciona un monto</em>
+                  </MenuItem>
 
-              {productosFiltrados.map((p) => (
-                <MenuItem key={p.proID} value={p.proID}>
-                  {p.Nombre && p.Nombre !== "EMPTY" ? p.Nombre : `$${p.Monto}`}
-                </MenuItem>
-              ))}
-            </TextField>
+                  {productosFiltrados.map((p) => (
+                    <MenuItem key={p.proID} value={p.proID}>
+                      {p.Nombre && p.Nombre !== "EMPTY" ? p.Nombre : `$${p.Monto}`}
+                    </MenuItem>
+                  ))}
+                </TextField>
+                {producto && <ProductListActions productId={producto.Codigo} compact />}
+              </Box>
+            )}
 
             {/* ✅ SELECT CONTACTO FIX + PLACEHOLDER + value=" " */}
             <Box mt={2}>
@@ -262,7 +276,7 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
                 InputProps={{
                   startAdornment: (
                     <InputAdornment position="start">
-                      <ContactsIcon sx={{ color: "rgba(11,18,32,0.55)" }} />
+                      <ContactsIcon sx={{ color: "text.secondary" }} />
                     </InputAdornment>
                   ),
                 }}
@@ -294,7 +308,7 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
               InputProps={{
                 startAdornment: (
                   <InputAdornment position="start">
-                    <LocalPhoneIcon sx={{ color: "rgba(11,18,32,0.55)" }} />
+                    <LocalPhoneIcon sx={{ color: "text.secondary" }} />
                   </InputAdornment>
                 ),
                 sx: { height: 56 },
@@ -319,7 +333,7 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
                 InputProps={{
                   startAdornment: (
                     <InputAdornment position="start">
-                      <LockIcon sx={{ color: "rgba(11,18,32,0.55)" }} />
+                      <LockIcon sx={{ color: "text.secondary" }} />
                     </InputAdornment>
                   ),
                   endAdornment: (
@@ -329,7 +343,7 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
                         sx={{
                           borderRadius: 2,
                           border: "1px solid rgba(15,23,42,0.10)",
-                          background: "rgba(2,6,23,0.02)",
+                          background: "var(--tlr-surface, rgba(2,6,23,0.02))",
                           "&:hover": { background: "rgba(2,6,23,0.06)" },
                         }}
                       >
@@ -359,8 +373,8 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
                 fontWeight: 950,
                 borderRadius: 999,
                 borderColor: "rgba(15,23,42,0.18)",
-                color: "#0b1220",
-                background: "rgba(2,6,23,0.02)",
+                color: "text.primary",
+                background: "var(--tlr-surface, rgba(2,6,23,0.02))",
                 "&:hover": { background: "rgba(2,6,23,0.06)" },
               }}
             >
@@ -385,7 +399,7 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
                   borderRadius: 3,
                   border: "1px solid rgba(15,23,42,0.10)",
                   boxShadow: "0 18px 45px rgba(2,6,23,0.06)",
-                  background: "linear-gradient(180deg, rgba(0,123,255,0.05), rgba(0,168,255,0.02))",
+                  bgcolor: "background.default",
                 }}
               >
                 <Box
@@ -398,7 +412,7 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
                     flexWrap: "wrap",
                   }}
                 >
-                  <Typography sx={{ fontWeight: 950, color: "#0b1220" }}>
+                  <Typography sx={{ fontWeight: 950, color: "text.primary" }}>
                     Detalles del producto
                   </Typography>
 
@@ -409,7 +423,7 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
                       borderRadius: 999,
                       background: "rgba(0,123,255,0.10)",
                       border: "1px solid rgba(0,123,255,0.22)",
-                      color: "#0b5ed7",
+                      color: "primary.main",
                     }}
                   />
                 </Box>
@@ -423,7 +437,7 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
                       sx={{ color: "rgba(11,18,32,0.78)", fontWeight: 800 }}
                     >
                       💵 Comisión:{" "}
-                      <Box component="span" sx={{ fontWeight: 950, color: "#0b1220" }}>
+                      <Box component="span" sx={{ fontWeight: 950, color: "text.primary" }}>
                         ${Number(producto.suscrip || 0).toFixed(2)} MXN
                       </Box>
                     </Typography>
@@ -435,7 +449,7 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
                       sx={{ color: "rgba(11,18,32,0.78)", fontWeight: 800 }}
                     >
                       ⏳ Vigencia:{" "}
-                      <Box component="span" sx={{ fontWeight: 950, color: "#0b1220" }}>
+                      <Box component="span" sx={{ fontWeight: 950, color: "text.primary" }}>
                         {producto.Vigencia || "—"}
                       </Box>
                     </Typography>
@@ -453,7 +467,7 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
                     </Typography>
                   </Grid>
                 </Grid>
-                <ProductListActions productId={producto.Codigo} />
+                {showsPackageCards && <ProductListActions productId={producto.Codigo} compact />}
                 {String(producto.Categoria || carrier?.Categoria).toLowerCase() === "paquetes" && <PackageShare product={producto} />}
               </Paper>
             </motion.div>
@@ -467,23 +481,18 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
           position: "sticky",
           bottom: 0,
           zIndex: 30,
-          background: "#fff",
+          background: "var(--tlr-surface, #fff)",
           borderTop: "1px solid rgba(15,23,42,0.08)",
           px: { xs: 2, md: 4 },
           py: 1.6,
         }}
       >
-        <Typography
-          sx={{
-            fontSize: 12.5,
-            color: "rgba(11,18,32,0.62)",
-            fontWeight: 900,
-            textAlign: "left",
-            mb: 1,
-          }}
-        >
-          Revisa tus datos antes de enviar.
-        </Typography>
+        {producto && (
+          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, p: 1.25, mb: 1, borderRadius: "10px", color: "text.primary", bgcolor: "var(--tlr-tint, #e6f4ff)" }}>
+            <Typography fontWeight={750}>Total a pagar</Typography>
+            <Typography fontWeight={800} sx={{ fontVariantNumeric: "tabular-nums" }}>{moneyMXN(producto.Monto)}</Typography>
+          </Box>
+        )}
 
         <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1.2 }}>
           <Button
@@ -492,10 +501,10 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
             sx={{
               textTransform: "none",
               fontWeight: 950,
-              borderRadius: 999,
+              borderRadius: "10px",
               borderColor: "rgba(15,23,42,0.18)",
-              color: "#0b1220",
-              background: "rgba(2,6,23,0.02)",
+              color: "text.primary",
+              background: "var(--tlr-surface, rgba(2,6,23,0.02))",
               "&:hover": { background: "rgba(2,6,23,0.06)" },
               py: 1.05,
             }}
@@ -507,16 +516,12 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
             variant="contained"
             disabled={isDisabled || loading}
             onClick={handleSubmit}
-            startIcon={loading ? <CircularProgress size={18} /> : null}
+            startIcon={loading ? <CircularProgress size={18} /> : <SendOutlinedIcon />}
             sx={{
               textTransform: "none",
               fontWeight: 950,
-              borderRadius: 999,
+              borderRadius: "10px",
               py: 1.05,
-              background: BLUE_GRADIENT,
-              boxShadow: "0 14px 28px rgba(0, 86, 210, 0.18)",
-              "&:hover": { filter: "brightness(1.05)", transform: "translateY(-1px)" },
-              "&.Mui-disabled": { opacity: 0.75, color: "#fff" },
             }}
           >
             {loading ? "Procesando..." : "Enviar recarga"}

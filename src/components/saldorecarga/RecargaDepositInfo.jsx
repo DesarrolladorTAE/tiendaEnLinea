@@ -19,7 +19,7 @@ import {
   ContentCopyRounded,
   InfoRounded,
 } from "@mui/icons-material";
-import Swal from "sweetalert2";
+import Swal from "../../layouts/panelAlert";
 import { motion } from "framer-motion";
 
 const RecargaDepositInfo = ({ bancos, referencia }) => {

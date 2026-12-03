@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Button, Stack } from "@mui/material";
 import { FiExternalLink, FiShare2 } from "react-icons/fi";
-import Swal from "sweetalert2";
+import Swal from "../../layouts/panelAlert";
 import { DEFAULT_ORIGIN, packagePath } from "../../utils/publicSeo.mjs";
 
 export default function PackageShare({ product }) {

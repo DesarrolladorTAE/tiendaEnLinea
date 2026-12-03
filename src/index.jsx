@@ -15,6 +15,9 @@ import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
 import "leaflet/dist/leaflet.css";
 import { CssBaseline } from "@mui/material";
+import { ThemeProvider } from "@mui/material/styles";
+import ThemeToggle, { useColorMode } from "./components/ThemeToggle";
+import { panelTheme, darkPanelTheme } from "./layouts/panelTheme";
 import { HelmetProvider } from "react-helmet-async";
 import NavidadToggle from "./components/NavidadToggle";
 
@@ -25,13 +28,23 @@ store.dispatch(setProducts(products));
 const container = document.getElementById("root");
 const root = createRoot(container);
 
+function ThemedApp() {
+  const mode = useColorMode();
+  return (
+    <ThemeProvider theme={mode === "dark" ? darkPanelTheme : panelTheme}>
+      <CssBaseline enableColorScheme />
+      <HelmetProvider><App /></HelmetProvider>
+      <ThemeToggle floating />
+    </ThemeProvider>
+  );
+}
+
 root.render(
   <Provider store={store}>
     <PersistProvider>
           {/* 🎄 Botón y nieve global */}
       {/* <NavidadToggle /> */}
-      <CssBaseline />
-      <HelmetProvider><App /></HelmetProvider>
+      <ThemedApp />
     </PersistProvider>
   </Provider>
 );

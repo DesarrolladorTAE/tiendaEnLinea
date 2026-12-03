@@ -1,16 +1,13 @@
 import React, { Fragment, useState, useEffect } from "react";
 import SEO from "../../components/seo";
-import LayoutOne from "../../layouts/LayoutOne";
-import { useLocation } from "react-router-dom";
-import Breadcrumb from "../../wrappers/breadcrumb/Breadcrumb";
-import CarrierGrid from "../../wrappers/product/CarrierGrid";
+import { Link } from "react-router-dom";
+import PanelCarrierCatalog from "../../wrappers/product/PanelCarrierCatalog";
 import withAuth from "../../components/withAuth";
 import axios from "../../axiosConfig";
-import { Button, Container } from "@mui/material";
+import { Button } from "@mui/material";
 
 const ShopGridRightSidebar = () => {
   const [carriers, setCarriers] = useState([]);
-  const { pathname } = useLocation();
 
   const fetchCarriers = async () => {
     try {
@@ -33,16 +30,8 @@ const ShopGridRightSidebar = () => {
   return (
     <Fragment>
       <SEO titleTemplate="Paquetes" />
-      <LayoutOne headerTop="visible">
-        <Breadcrumb
-          pages={[
-            { label: "Inicio", path: "/" },
-            { label: "Paquetes", path: pathname },
-          ]}
-        />
-          <Container sx={{ py: 2 }}><Button component="a" href="/paquetes/" variant="outlined">Ver catálogo público para compartir</Button></Container>
-          <CarrierGrid carriers={carriers} />
-      </LayoutOne>
+      <PanelCarrierCatalog title="Paquetes" carriers={carriers}
+        action={<Button component={Link} to="/paquetes/" size="small">Ver catálogo público</Button>} />
     </Fragment>
   );
 };

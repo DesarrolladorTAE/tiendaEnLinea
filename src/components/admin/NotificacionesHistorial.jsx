@@ -30,7 +30,7 @@ import NotificationsActiveRoundedIcon from "@mui/icons-material/NotificationsAct
 import axios from "../../axiosConfig";
 import ModalRecargaPendiente from "./ModalRecargaPendiente";
 
-import Swal from "sweetalert2";
+import Swal from "../../layouts/panelAlert";
 import { motion } from "framer-motion";
 
 const MotionBox = motion(Box);
@@ -157,6 +157,7 @@ const NotificacionesHistorial = ({ soloSolicitudes = false }) => {
       title: "Rechazar recarga",
       text: "La recarga quedará rechazada. ¿Deseas continuar?",
       showCancelButton: true,
+      destructive: true,
       confirmButtonText: "Sí, rechazar",
       cancelButtonText: "Cancelar",
       reverseButtons: true,

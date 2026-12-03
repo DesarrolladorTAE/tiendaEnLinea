@@ -35,7 +35,7 @@ import FingerprintRoundedIcon from "@mui/icons-material/FingerprintRounded";
 import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
 import ZoomOutMapRoundedIcon from "@mui/icons-material/ZoomOutMapRounded";
 
-import Swal from "sweetalert2";
+import Swal from "../../layouts/panelAlert";
 import { motion } from "framer-motion";
 
 import { TransformWrapper, TransformComponent } from "react-zoom-pan-pinch";
@@ -199,6 +199,7 @@ const ModalRecargaPendiente = ({ open, onClose, recarga, onConfirmar, onRechazar
       title: "Rechazar recarga",
       text: "La recarga quedará rechazada. ¿Deseas continuar?",
       showCancelButton: true,
+      destructive: true,
       confirmButtonText: "Sí, rechazar",
       cancelButtonText: "Cancelar",
       reverseButtons: true,

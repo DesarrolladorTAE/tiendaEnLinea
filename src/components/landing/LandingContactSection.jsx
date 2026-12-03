@@ -7,7 +7,7 @@ import {
   Send as SendIcon,
 } from "@mui/icons-material";
 import axios from "../../axiosConfig";
-import Swal from "sweetalert2";
+import Swal from "../../layouts/panelAlert";
 
 const LandingContactSection = () => {
   const [nombre, setNombre] = useState("");
@@ -32,7 +32,6 @@ const LandingContactSection = () => {
         icon: "success",
         title: "¡Mensaje enviado!",
         text: "Nos pondremos en contacto contigo pronto.",
-        confirmButtonColor: "#0077B6",
       });
 
       setNombre("");
@@ -45,7 +44,6 @@ const LandingContactSection = () => {
         icon: "error",
         title: "Error",
         text: "Hubo un problema al enviar tu mensaje. Inténtalo más tarde.",
-        confirmButtonColor: "#0077B6",
       });
     } finally {
       setEnviando(false);

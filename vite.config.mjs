@@ -13,7 +13,7 @@ export default defineConfig({
     registerType: 'prompt',
     workbox: {
       navigateFallback: null,
-      globPatterns: ['offline.html', 'app-loading.css', 'icons/tlr-*.png'],
+      globPatterns: ['offline.html', 'app-loading.css', 'theme.css', 'theme.js', 'icons/tlr-*.png'],
       skipWaiting: false,
       clientsClaim: false,
       runtimeCaching: [{

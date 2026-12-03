@@ -1,3 +1,4 @@
+import Swal from "../../layouts/panelAlert";
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "../../axiosConfig";
@@ -169,7 +170,7 @@ const LoginOverlay = () => {
         password_confirmation: confirmPassword,
       });
       setIsResetModalOpen(false);
-      alert("Contraseña actualizada exitosamente.");
+      await Swal.fire({ title: "Contraseña actualizada exitosamente.", confirmButtonText: "Entendido" });
     } catch (error) {
       setResetError(error.response?.data?.message || "Error al cambiar contraseña");
     }

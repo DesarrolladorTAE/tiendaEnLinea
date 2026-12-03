@@ -31,7 +31,7 @@ const TermsModal = ({ open, onClose, onAccept }) => {
     if (contieneHTML) {
       return (
         <Box
-          sx={{ color: "#333", fontSize: "0.9rem", lineHeight: 1.6 }}
+          sx={{ color: "text.secondary", fontSize: "0.9rem", lineHeight: 1.6 }}
           dangerouslySetInnerHTML={{ __html: contenido }}
         />
       );
@@ -39,7 +39,7 @@ const TermsModal = ({ open, onClose, onAccept }) => {
       return (
         <Typography
           variant="body2"
-          sx={{ whiteSpace: "pre-line", color: "#333" }}
+          sx={{ whiteSpace: "pre-line", color: "text.secondary" }}
         >
           {contenido}
         </Typography>
@@ -48,16 +48,20 @@ const TermsModal = ({ open, onClose, onAccept }) => {
   };
 
   return (
-    <Modal open={open} onClose={handleClose}>
+    <Modal open={open} onClose={handleClose} aria-labelledby="panel-terms-title">
       <Box
         sx={{
-          bgcolor: "white",
+          bgcolor: "background.paper",
+          color: "text.primary",
+          fontFamily: "fontFamily",
+          border: 1,
+          borderColor: "divider",
           width: "90%",
           maxWidth: 800,
           mx: "auto",
           my: "5%",
           p: 0,
-          borderRadius: 2,
+          borderRadius: "14px",
           boxShadow: 24,
           display: "flex",
           flexDirection: "column",
@@ -66,7 +70,7 @@ const TermsModal = ({ open, onClose, onAccept }) => {
       >
         {/* Contenido scrollable */}
         <Box sx={{ p: 4, overflowY: "auto", flexGrow: 1 }}>
-          <Typography variant="h6" gutterBottom>
+          <Typography id="panel-terms-title" variant="h6" gutterBottom>
             {terminos.titulo}
           </Typography>
           <Typography variant="subtitle2" gutterBottom>

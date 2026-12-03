@@ -1,0 +1,108 @@
+﻿.tlr-alert-dialog {
+  --tlr-alert-primary: #005d9c;
+  --tlr-alert-primary-text: #fff;
+  --tlr-alert-danger: #b42338;
+  --tlr-alert-danger-text: #fff;
+}
+
+[data-theme="dark"] .tlr-alert-dialog {
+  --tlr-alert-primary: #82caff;
+  --tlr-alert-primary-text: #09243a;
+  --tlr-alert-danger: #ff9aa9;
+  --tlr-alert-danger-text: #32101a;
+}
+
+.swal2-container.tlr-alert-layer {
+  z-index: 1600;
+  padding: 16px;
+}
+
+.swal2-popup.tlr-alert-dialog,
+.MuiDialog-paper.tlr-alert-dialog {
+  border: 1px solid var(--tlr-line, #d7e5f1);
+  border-radius: 14px;
+  background: var(--tlr-surface, #fff);
+  color: var(--tlr-ink, #08385f);
+  font-family: Manrope, system-ui, sans-serif;
+  box-shadow: 0 18px 48px rgba(8, 56, 95, 0.16);
+  overflow-wrap: anywhere;
+}
+
+.swal2-popup.tlr-alert-dialog {
+  max-width: 100%;
+  padding: 0;
+}
+
+.tlr-alert-dialog .swal2-icon {
+  display: none !important;
+}
+
+.tlr-alert-dialog :is(.swal2-title, .MuiDialogTitle-root) {
+  padding: 18px 20px;
+  color: inherit;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: start;
+}
+
+.tlr-alert-dialog :is(.swal2-html-container, .MuiDialogContent-root) {
+  margin: 0;
+  padding: 0 20px 20px;
+  color: inherit;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  text-align: start;
+}
+
+.tlr-alert-dialog :is(.swal2-actions, .MuiDialogActions-root) {
+  box-sizing: border-box;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 12px 20px;
+  border-top: 1px solid var(--tlr-line, #d7e5f1);
+  border-radius: 0 0 13px 13px;
+  background-color: var(--tlr-canvas, #f5faff);
+}
+
+.tlr-alert-dialog :is(.swal2-confirm, .swal2-cancel, .swal2-deny, .MuiDialogActions-root .MuiButton-root) {
+  min-height: 44px;
+  max-width: 100%;
+  margin: 0;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 750;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.tlr-alert-dialog .swal2-cancel,
+.tlr-alert-dialog .MuiButton-textPrimary {
+  background: transparent;
+  color: var(--tlr-alert-primary);
+}
+
+.tlr-alert-dialog .swal2-confirm {
+  background: var(--tlr-alert-primary);
+  color: var(--tlr-alert-primary-text);
+}
+
+.tlr-alert-dialog :is(.swal2-deny, .tlr-alert-destructive, .MuiButton-containedError) {
+  background: var(--tlr-alert-danger);
+  color: var(--tlr-alert-danger-text);
+}
+
+.tlr-alert-dialog button:not(:disabled):hover {
+  filter: brightness(0.92);
+}
+
+.tlr-alert-dialog button:focus-visible {
+  outline: 2px solid var(--tlr-alert-primary);
+  outline-offset: 2px;
+}

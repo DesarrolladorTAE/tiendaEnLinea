@@ -1,9 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
 import axios from "../../axiosConfig";
 import withAuth from "../../components/withAuth";
-import LayoutOne from "../../layouts/LayoutOne";
-import Breadcrumb from "../../wrappers/breadcrumb/Breadcrumb";
 import SEO from "../../components/seo";
 import DatePicker from "react-datepicker";
 import { format, isSameDay, isSameWeek, parseISO } from "date-fns";
@@ -42,11 +40,8 @@ import {
 import { useTheme } from "@mui/material/styles";
 import { motion, AnimatePresence } from "framer-motion";
 
-const BLUE_GRADIENT =
-  "linear-gradient(90deg, #00A8FF 0%, #007BFF 60%, #0056D2 100%)";
-
 const thSx = {
-  background: BLUE_GRADIENT,
+  bgcolor: "primary.main",
   color: "#fff",
   fontWeight: 950,
   borderBottom: "1px solid rgba(255,255,255,0.18)",
@@ -54,10 +49,10 @@ const thSx = {
 };
 
 const fieldSx = {
-  "& .MuiInputLabel-root": { color: "rgba(11,18,32,0.62)" },
+  "& .MuiInputLabel-root": { color: "text.secondary" },
   "& .MuiOutlinedInput-root": {
     borderRadius: 2.2,
-    background: "rgba(2,6,23,0.02)",
+    background: "var(--tlr-surface, rgba(2,6,23,0.02))",
     "& fieldset": { borderColor: "rgba(15,23,42,0.14)" },
     "&:hover fieldset": { borderColor: "rgba(0,123,255,0.35)" },
     "&.Mui-focused fieldset": { borderColor: "rgba(0,123,255,0.60)" },
@@ -67,7 +62,7 @@ const fieldSx = {
 const iconBtnSx = {
   borderRadius: 2,
   border: "1px solid rgba(15,23,42,0.12)",
-  background: "rgba(2,6,23,0.02)",
+  background: "var(--tlr-surface, rgba(2,6,23,0.02))",
   "&:hover": { background: "rgba(0,123,255,0.08)" },
 };
 
@@ -146,7 +141,6 @@ const ranges = [
 ];
 
 const HistorialRecargas = () => {
-  const { pathname } = useLocation();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
 
@@ -270,40 +264,35 @@ const HistorialRecargas = () => {
   };
 
   return (
-    <LayoutOne headerTop="visible">
+    <>
       <SEO titleTemplate="Ventas" />
-      <Breadcrumb pages={[{ label: "Inicio", path: "/" }, { label: "Ventas", path: pathname }]} />
 
-      <Box sx={{ background: "#fff", py: { xs: 3, md: 4 }, position: "relative", overflow: "hidden" }}>
+      <Box sx={{ bgcolor: "background.default", position: "relative" }}>
         <Box
           sx={{
             position: "absolute",
             inset: 0,
             pointerEvents: "none",
-            background:
-              "radial-gradient(700px 320px at 10% 10%, rgba(0,123,255,0.10), transparent 60%)," +
-              "radial-gradient(680px 320px at 90% 20%, rgba(0,168,255,0.08), transparent 60%)," +
-              "radial-gradient(800px 340px at 50% 95%, rgba(0,86,210,0.06), transparent 65%)",
+            bgcolor: "background.default",
           }}
         />
 
-        <Container sx={{ position: "relative", zIndex: 1, pb: 8 }}>
+        <Container maxWidth={false} disableGutters sx={{ position: "relative", pb: 2 }}>
           <Button component={Link} to="/tokens" variant="outlined" sx={{ mb: 2 }}>
             Tokens
           </Button>
           <Box sx={{ mb: 2 }}>
             <Typography
+              component="h1"
+              variant="h5"
               sx={{
-                fontWeight: 950,
-                color: "#0b1220",
-                fontSize: { xs: 22, md: 30 },
-                letterSpacing: "-0.02em",
+                fontWeight: 800,
               }}
             >
-              📇 Historial de Ventas
+              Historial de ventas
             </Typography>
-            <Typography sx={{ color: "rgba(11,18,32,0.62)", mt: 0.4 }}>
-              Selecciona un rango y filtra tus recargas. En móvil se muestran como tarjetas.
+            <Typography sx={{ color: "text.secondary", mt: 0.4 }}>
+              Consulta tus recargas y filtra por fecha.
             </Typography>
           </Box>
 
@@ -313,7 +302,7 @@ const HistorialRecargas = () => {
             sx={{
               p: 2,
               borderRadius: 3,
-              background: "#fff",
+              background: "var(--tlr-surface, #fff)",
               border: "1px solid rgba(15,23,42,0.10)",
               boxShadow: "0 18px 45px rgba(2,6,23,0.06)",
               mb: 2,
@@ -327,9 +316,7 @@ const HistorialRecargas = () => {
                 inset: -220,
                 pointerEvents: "none",
                 opacity: 0.7,
-                background:
-                  "radial-gradient(closest-side at 20% 30%, rgba(0,123,255,0.10), transparent 60%)," +
-                  "radial-gradient(closest-side at 80% 35%, rgba(0,168,255,0.08), transparent 60%)",
+                bgcolor: "background.default",
                 filter: "blur(2px)",
               }}
             />
@@ -338,7 +325,7 @@ const HistorialRecargas = () => {
               <Stack direction={{ xs: "column", md: "row" }} spacing={1.5} alignItems={{ xs: "stretch", md: "center" }}>
                 {/* Rango */}
                 <Box sx={{ flex: 1 }}>
-                  <Typography sx={{ fontWeight: 950, color: "#0b1220", mb: 0.8 }}>
+                  <Typography sx={{ fontWeight: 950, color: "text.primary", mb: 0.8 }}>
                     Rango
                   </Typography>
                   <Select
@@ -361,7 +348,7 @@ const HistorialRecargas = () => {
 
                 {/* Controles dinámicos */}
                 <Box sx={{ flex: 1 }}>
-                  <Typography sx={{ fontWeight: 950, color: "#0b1220", mb: 0.8 }}>
+                  <Typography sx={{ fontWeight: 950, color: "text.primary", mb: 0.8 }}>
                     Ajustes
                   </Typography>
 
@@ -383,7 +370,7 @@ const HistorialRecargas = () => {
                               borderRadius: 2.6,
                               py: 1,
                               borderColor: "rgba(0,123,255,0.25)",
-                              color: "#0b1220",
+                              color: "text.primary",
                               background: "rgba(0,123,255,0.05)",
                               "&:hover": { background: "rgba(0,123,255,0.09)" },
                             }}
@@ -483,7 +470,7 @@ const HistorialRecargas = () => {
             sx={{
               borderRadius: 3,
               overflow: "hidden",
-              background: "#fff",
+              background: "var(--tlr-surface, #fff)",
               border: "1px solid rgba(15,23,42,0.10)",
               boxShadow: "0 18px 45px rgba(2,6,23,0.06)",
             }}
@@ -515,18 +502,17 @@ const HistorialRecargas = () => {
                               sx={{
                                 borderRadius: 3,
                                 border: "1px solid rgba(15,23,42,0.10)",
-                                background:
-                                  "linear-gradient(180deg, rgba(0,123,255,0.05), rgba(0,168,255,0.03))",
+                                bgcolor: "background.default",
                                 p: 2,
                                 boxShadow: "0 12px 30px rgba(2,6,23,0.06)",
                               }}
                             >
                               <Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={1}>
                                 <Box>
-                                  <Typography sx={{ fontWeight: 950, color: "#0b1220" }}>
+                                  <Typography sx={{ fontWeight: 950, color: "text.primary" }}>
                                     {moneyMXN(r.monto)}
                                   </Typography>
-                                  <Typography sx={{ color: "rgba(11,18,32,0.62)", fontSize: 13, mt: 0.3 }}>
+                                  <Typography sx={{ color: "text.secondary", fontSize: 13, mt: 0.3 }}>
                                     {format(parseISO(r.created_at), "yyyy-MM-dd HH:mm")}
                                   </Typography>
                                 </Box>
@@ -590,7 +576,7 @@ const HistorialRecargas = () => {
                     </Stack>
                   ) : (
                     <Box sx={{ py: 5, textAlign: "center" }}>
-                      <Typography sx={{ color: "rgba(11,18,32,0.70)", fontWeight: 800 }}>
+                      <Typography sx={{ color: "text.secondary", fontWeight: 800 }}>
                         No hay recargas para este filtro.
                       </Typography>
                     </Box>
@@ -701,14 +687,14 @@ const HistorialRecargas = () => {
                 type="tel"
                 sx={fieldSx}
               />
-              <Typography sx={{ mt: 1, color: "rgba(11,18,32,0.65)", fontSize: 13 }}>
+              <Typography sx={{ mt: 1, color: "text.secondary", fontSize: 13 }}>
                 Asegúrate de incluir solo números (10 dígitos).
               </Typography>
             </DialogContent>
             <DialogActions>
               <Button
                 onClick={() => setModalOpen(false)}
-                sx={{ textTransform: "none", fontWeight: 900, borderRadius: 2, color: "#0b1220" }}
+                sx={{ textTransform: "none", fontWeight: 900, borderRadius: 2, color: "text.primary" }}
               >
                 Cancelar
               </Button>
@@ -720,7 +706,7 @@ const HistorialRecargas = () => {
                   fontWeight: 950,
                   borderRadius: 2,
                   color: "#fff",
-                  background: BLUE_GRADIENT,
+                  bgcolor: "primary.main",
                   boxShadow: "0 12px 25px rgba(0, 86, 210, 0.18)",
                   "&:hover": { filter: "brightness(1.05)" },
                 }}
@@ -747,7 +733,7 @@ const HistorialRecargas = () => {
             <DialogActions>
               <Button
                 onClick={() => setModalVistaPrevia(false)}
-                sx={{ textTransform: "none", fontWeight: 900, borderRadius: 2, color: "#0b1220" }}
+                sx={{ textTransform: "none", fontWeight: 900, borderRadius: 2, color: "text.primary" }}
               >
                 Cerrar
               </Button>
@@ -758,7 +744,7 @@ const HistorialRecargas = () => {
                   fontWeight: 950,
                   borderRadius: 2,
                   color: "#fff",
-                  background: BLUE_GRADIENT,
+                  bgcolor: "primary.main",
                   boxShadow: "0 12px 25px rgba(0, 86, 210, 0.18)",
                   "&:hover": { filter: "brightness(1.05)" },
                 }}
@@ -776,7 +762,7 @@ const HistorialRecargas = () => {
           </Snackbar>
         </Container>
       </Box>
-    </LayoutOne>
+    </>
   );
 };
 

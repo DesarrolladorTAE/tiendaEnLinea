@@ -82,7 +82,7 @@ export async function generatePublicSeo({ outDir = 'dist', env = { ...loadEnv('p
   await fs.mkdir(path.join(output, 'og'), { recursive: true });
   await fs.mkdir(path.join(output, 'fonts'), { recursive: true });
   await fs.writeFile(path.join(output, 'og/te-lo-recargo.png'), new Resvg(ogSvg(MARKETING_PAGES['/'], logo), imageOptions).render().asPng());
-  for (const file of ['icons/site.webmanifest', 'manifest.json', 'pwa.js', 'offline.html', 'icons/tlr-192.png', 'icons/tlr-512.png', 'icons/tlr-maskable-512.png', 'app-loading.css', 'public-seo.php', 'google7e9bcb6a75203673.html', 'seo-catalog.css', 'marketing.css', 'assets/img/logo3.png', 'fonts/Lato-Regular.ttf', 'fonts/OFL.txt', 'fonts/Manrope-Variable.ttf', 'fonts/Manrope-OFL.txt']) {
+  for (const file of ['icons/site.webmanifest', 'manifest.json', 'pwa.js', 'offline.html', 'icons/tlr-192.png', 'icons/tlr-512.png', 'icons/tlr-maskable-512.png', 'app-loading.css', 'theme.css', 'theme.js', 'public-seo.php', 'google7e9bcb6a75203673.html', 'seo-catalog.css', 'marketing.css', 'assets/img/logo3.png', 'fonts/Lato-Regular.ttf', 'fonts/OFL.txt', 'fonts/Manrope-Variable.ttf', 'fonts/Manrope-OFL.txt']) {
     await fs.mkdir(path.dirname(path.join(output, file)), { recursive:true });
     await fs.copyFile(path.join('public', file), path.join(output, file));
   }
@@ -95,7 +95,7 @@ export async function generatePublicSeo({ outDir = 'dist', env = { ...loadEnv('p
     const directory = route === '/' ? output : path.join(output, route);
     await fs.mkdir(directory, { recursive:true });
     const head = metaHead({ ...config, title:page.title, description:page.description, pathname:route, image:page.image, schema:pageSchema(route, page, origin) });
-    const html = `<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${head}<meta name="application-name" content="TeLoRecargo"><meta name="apple-mobile-web-app-title" content="TeLoRecargo"><meta name="theme-color" content="#073252"><link rel="manifest" href="/manifest.json?v=tlr-20261027"><link rel="apple-touch-icon" href="/icons/tlr-192.png"><link rel="stylesheet" href="/app-loading.css"><script src="/pwa.js" defer></script><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/marketing.css"><script type="module" src="/marketing.js"></script></head><body>${renderMarketing(route)}</body></html>`;
+    const html = `<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${head}<meta name="application-name" content="TeLoRecargo"><meta name="apple-mobile-web-app-title" content="TeLoRecargo"><meta name="theme-color" content="#073252"><link rel="manifest" href="/manifest.json?v=tlr-20261027"><link rel="apple-touch-icon" href="/icons/tlr-192.png"><link rel="stylesheet" href="/app-loading.css"><link rel="stylesheet" href="/theme.css"><script src="/theme.js"></script><script src="/pwa.js" defer></script><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/marketing.css"><script type="module" src="/marketing.js"></script></head><body>${renderMarketing(route)}</body></html>`;
     await fs.writeFile(path.join(directory, 'index.html'), html);
     await fs.writeFile(path.join(output, page.image), new Resvg(ogSvg(page, logo), imageOptions).render().asPng());
   }

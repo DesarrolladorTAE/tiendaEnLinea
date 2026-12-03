@@ -1,201 +1,98 @@
-import React, { useState } from "react";
+﻿import React, { useState } from "react";
 import {
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
-  TextField,
-  Typography,
-  Grid,
-  Button,
-  Avatar,
-  Select,
-  MenuItem,
-  InputLabel,
-  FormControl,
-  FormHelperText,
+  Alert, Box, Button,
+  MenuItem, Select, Stack, TextField, Typography,
 } from "@mui/material";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
-import SaveAltIcon from "@mui/icons-material/SaveAlt";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import { useDispatch, useStore } from "react-redux";
 import axios from "../../axiosConfig";
-import { toast } from "react-toastify";
-import { useDispatch } from "react-redux";
 import { setUser } from "../../store/slices/userSlice";
 import { REGIMENES_SAT } from "../../utils/regimenesSat";
+import ProfileFieldList from "./ProfileFieldList";
+import AccountSection from "./AccountSection";
 
-const FiscalDataPanel = ({ expanded, handleChange, user }) => {
-  const [fiscalData, setFiscalData] = useState({
-    rfc: user?.rfc || "",
-    razon_social: user?.razon_social || "",
-    codigo_regimen: user?.codigo_regimen || "",
-    domicilio_fac: user?.domicilio_fac || "",
+const fields = [
+  { key: "rfc", label: "RFC", maxLength: 13, normalize: (value) => value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 13) },
+  { key: "razon_social", label: "Razón social" },
+  { key: "codigo_regimen", label: "Régimen fiscal" },
+  { key: "domicilio_fac", label: "Código postal fiscal", maxLength: 5, inputMode: "numeric", pattern: "[0-9]{5}", normalize: (value) => value.replace(/\D/g, "").slice(0, 5) },
+];
+const asDraft = (user) => Object.fromEntries(fields.map(({ key }) => [key, String(user?.[key] ?? "")]));
+
+export default function FiscalDataPanel({ expanded, handleChange, user }) {
+  const [draft, setDraft] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState(null);
+  const dispatch = useDispatch();
+  const store = useStore();
+  const current = asDraft(user);
+  const regime = REGIMENES_SAT.find(({ codigo }) => codigo === current.codigo_regimen);
+
+  async function handleSave(event) {
+    event.preventDefault();
+    if (!draft || saving) return;
+    const token = store.getState().user.token;
+    const payload = { ...Object.fromEntries(fields.map(({ key }) => [key, draft[key].trim()])), rfc: draft.rfc.trim().toUpperCase() };
+    setSaving(true);
+    setNotice(null);
+    try {
+      const { data } = await axios.put("/users/fiscal-data", payload);
+      const session = store.getState().user;
+      if (session.token === token && session.user) {
+        dispatch(setUser({
+          user: { ...session.user, ...payload, ...data, avatar_url: session.user.avatar_url, saldo: session.user.saldo, ganancias: session.user.ganancias },
+          token,
+        }));
+        setDraft(null);
+        setNotice({ severity: "success", text: "Datos fiscales guardados." });
+      }
+    } catch (error) {
+      setNotice({ severity: "error", text: error.response?.data?.message || "No se pudieron guardar los datos fiscales." });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const rows = fields.map(({ key, label, inputMode, pattern, maxLength, normalize }) => {
+    const id = "fiscal-" + key;
+    const onChange = (event) => {
+      const value = event.target.value;
+      setDraft((previous) => ({ ...previous, [key]: normalize ? normalize(value) : value }));
+    };
+    const value = key === "codigo_regimen" && regime ? `${regime.codigo} · ${regime.nombre}` : current[key];
+    const editor = !draft ? null : key === "codigo_regimen" ? (
+      <Select id={id} labelId={id + "-label"} value={draft[key]} onChange={onChange} fullWidth size="small" disabled={saving}
+        displayEmpty sx={{ maxWidth: 420, "& .MuiSelect-select": { overflow: "hidden", textOverflow: "ellipsis" } }}
+        MenuProps={{ slotProps: { paper: { sx: { maxHeight: "min(280px, 50dvh)", maxWidth: "min(420px, calc(100vw - 32px))",
+          "& .MuiMenuItem-root": { whiteSpace: "normal", fontSize: "0.875rem", lineHeight: 1.35, minHeight: 36, py: 0.75 },
+        } } } }}>
+        <MenuItem value="">Selecciona un régimen</MenuItem>
+        {draft[key] && !REGIMENES_SAT.some(({ codigo }) => codigo === draft[key]) && <MenuItem value={draft[key]}>{draft[key]}</MenuItem>}
+        {REGIMENES_SAT.map(({ codigo, nombre }) => <MenuItem key={codigo} value={codigo}>{codigo} · {nombre}</MenuItem>)}
+      </Select>
+    ) : (
+      <TextField id={id} fullWidth size="small" value={draft[key]} onChange={onChange} disabled={saving}
+        autoComplete="off" slotProps={{ htmlInput: { inputMode, pattern, maxLength } }} />
+    );
+    return { id, label, value, editor };
   });
 
-  const [saving, setSaving] = useState(false);
-  const dispatch = useDispatch();
-
-  const handleChangeField = (field) => (e) => {
-    setFiscalData({ ...fiscalData, [field]: e.target.value });
-  };
-
-  const handleFiscalSubmit = async (e) => {
-    e.preventDefault();
-    setSaving(true);
-    try {
-      const res = await axios.put("/users/fiscal-data", {
-        rfc: fiscalData.rfc.trim().toUpperCase(),
-        razon_social: fiscalData.razon_social.trim(),
-        codigo_regimen: fiscalData.codigo_regimen.trim(),
-        domicilio_fac: fiscalData.domicilio_fac.trim(),
-      });
-
-      toast.success("Datos fiscales actualizados correctamente");
-      dispatch(
-        setUser({
-          user: { ...user, ...res.data },
-          token: localStorage.getItem("token"),
-        })
-      );
-    } catch (error) {
-      toast.error(
-        error.response?.data?.message ||
-          "No se pudieron actualizar los datos fiscales. Intenta de nuevo."
-      );
-    }
-    setSaving(false);
-  };
-
   return (
-    <Accordion
-      expanded={expanded === "panelFiscal"}
-      onChange={handleChange("panelFiscal")}
-      sx={{ borderRadius: 3, mb: 2, background: "#f3f6fb" }}
-    >
-      <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-        <Avatar sx={{ bgcolor: "#111c4e", mr: 2, width: 44, height: 44 }}>
-          <ReceiptLongIcon />
-        </Avatar>
-        <Typography
-          fontWeight={700}
-          fontSize={{ xs: 17, md: 19 }}
-          color="#111c4e"
-        >
-          Datos Fiscales para Facturación
+    <AccountSection id="fiscal-info" title="Datos fiscales" icon={ReceiptLongIcon} expanded={expanded === "panelFiscal"} onChange={handleChange("panelFiscal")}>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.25 }}>
+          Usa los datos de tu constancia fiscal para emitir facturas.
         </Typography>
-      </AccordionSummary>
-
-      <AccordionDetails>
-        <Typography variant="body2" sx={{ color: "#5e6c87", mb: 3 }}>
-          Estos datos se usarán para emitir tus facturas.
-          <br />
-          <b>
-            Verifica que coincidan exactamente con tu constancia fiscal del SAT.
-          </b>
-        </Typography>
-
-        <form onSubmit={handleFiscalSubmit}>
-          <Grid container spacing={2}>
-            {/* RFC */}
-            <Grid item xs={12} md={6}>
-              <TextField
-                fullWidth
-                label="RFC"
-                name="rfc"
-                value={fiscalData.rfc}
-                onChange={(e) => {
-                  const value = e.target.value.toUpperCase();
-                  if (/^[A-Z0-9]{0,13}$/.test(value)) {
-                    setFiscalData({ ...fiscalData, rfc: value });
-                  }
-                }}
-                inputProps={{
-                  maxLength: 13,
-                  style: { letterSpacing: 1.2 },
-                }}
-                autoComplete="off"
-                sx={{ bgcolor: "#f8fafc", borderRadius: 2 }}
-              />
-            </Grid>
-
-            {/* Razón Social */}
-            <Grid item xs={12} md={6}>
-              <TextField
-                fullWidth
-                label="Razón Social (Nombre fiscal SAT)"
-                name="razon_social"
-                value={fiscalData.razon_social}
-                onChange={handleChangeField("razon_social")}
-                autoComplete="off"
-                sx={{ bgcolor: "#f8fafc", borderRadius: 2 }}
-              />
-            </Grid>
-
-            {/* Régimen Fiscal */}
-            <Grid item xs={12} md={6}>
-              <FormControl
-                fullWidth
-                sx={{ bgcolor: "#f8fafc", borderRadius: 2 }}
-              >
-                <InputLabel id="regimen-label">Régimen Fiscal</InputLabel>
-                <Select
-                  labelId="regimen-label"
-                  value={fiscalData.codigo_regimen}
-                  onChange={handleChangeField("codigo_regimen")}
-                  label="Régimen Fiscal"
-                >
-                  {REGIMENES_SAT.map((reg) => (
-                    <MenuItem key={reg.codigo} value={reg.codigo}>
-                      {reg.codigo} - {reg.nombre}
-                    </MenuItem>
-                  ))}
-                </Select>
-                {!fiscalData.codigo_regimen && (
-                  <FormHelperText>
-                    Debes seleccionar un régimen para poder facturar
-                  </FormHelperText>
-                )}
-              </FormControl>
-            </Grid>
-
-            {/* Código Postal */}
-            <Grid item xs={12} md={fiscalData.codigo_regimen ? 6 : 12}>
-              <TextField
-                fullWidth
-                label="Código Postal del Domicilio Fiscal"
-                name="domicilio_fac"
-                value={fiscalData.domicilio_fac}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  if (/^\d{0,5}$/.test(value)) {
-                    setFiscalData({ ...fiscalData, domicilio_fac: value });
-                  }
-                }}
-                inputProps={{
-                  inputMode: "numeric",
-                  pattern: "[0-9]{5}",
-                  maxLength: 5,
-                }}
-                autoComplete="off"
-                sx={{ bgcolor: "#f8fafc", borderRadius: 2 }}
-              />
-            </Grid>
-          </Grid>
-
-          <Button
-            type="submit"
-            sx={{ mt: 2, px: 2, fontWeight: 700, fontSize: 13 }}
-            size="medium"
-            variant="contained"
-            color="secondary"
-            endIcon={<SaveAltIcon />}
-            disabled={saving}
-          >
-            {saving ? "Guardando..." : "Guardar Datos Fiscales"}
-          </Button>
-        </form>
-      </AccordionDetails>
-    </Accordion>
+        {notice && <Alert severity={notice.severity} sx={{ mb: 1.5 }}>{notice.text}</Alert>}
+        <Box component="form" onSubmit={handleSave}>
+          <ProfileFieldList rows={rows} />
+          {draft && <Stack direction="row" gap={1} flexWrap="wrap" sx={{ mt: 1.25 }}>
+            <Button type="submit" variant="contained" disabled={saving}>{saving ? "Guardando…" : "Guardar cambios"}</Button>
+            <Button type="button" onClick={() => setDraft(null)} disabled={saving}>Cancelar</Button>
+          </Stack>}
+        </Box>
+        {!draft && <Button type="button" variant="outlined" startIcon={<EditOutlinedIcon />}
+          onClick={() => { setNotice(null); setDraft(current); }} sx={{ mt: 1.25 }}>Editar datos fiscales</Button>}
+    </AccountSection>
   );
-};
-
-export default FiscalDataPanel;
+}

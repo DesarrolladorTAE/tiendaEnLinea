@@ -14,7 +14,7 @@ import {
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import CloseIcon from "@mui/icons-material/Close";
 import axios from "../../axiosConfig";
-import Swal from "sweetalert2";
+import Swal from "../../layouts/panelAlert";
 
 const usosCfdi = [
   { value: "G01", label: "Adquisición de mercancías" },

@@ -13,6 +13,7 @@ import {
 } from "@mui/material";
 import { toast } from "react-toastify";
 import axios from "../../axiosConfig";
+import { getAllContacts } from "../../services/contacts";
 import { useDispatch, useSelector } from "react-redux";
 import { updateSaldo } from "../../store/slices/userSlice";
 import LocalPhoneIcon from "@mui/icons-material/LocalPhone";
@@ -45,12 +46,12 @@ const RecargaModal = ({ open, onClose, producto, carrier }) => {
   }, [open, producto]);
 
   useEffect(() => {
-    if (open) {
-      axios
-        .get("/contacts")
-        .then((res) => setContactos(res.data))
-        .catch((err) => console.error("Error al obtener contactos", err));
-    }
+    if (!open) return;
+    const controller = new AbortController();
+    getAllContacts({ signal: controller.signal })
+      .then((items) => { if (!controller.signal.aborted) setContactos(items); })
+      .catch((error) => { if (!controller.signal.aborted) console.error("Error al obtener contactos", error); });
+    return () => controller.abort();
   }, [open]);
 
   useEffect(() => {
@@ -127,8 +128,8 @@ const RecargaModal = ({ open, onClose, producto, carrier }) => {
   };
 
   return (
-    <Dialog open={open} onClose={handleCerrar} fullWidth maxWidth="sm">
-      <DialogTitle>
+    <Dialog open={open} onClose={handleCerrar} fullWidth maxWidth="sm" aria-labelledby="saved-recharge-title">
+      <DialogTitle id="saved-recharge-title">
         🔥 Populares 🔥{" "}
         <span style={{ color: "red", fontWeight: "bold" }}>
           {carrier?.Categoria || "Producto"}
@@ -196,7 +197,7 @@ const RecargaModal = ({ open, onClose, producto, carrier }) => {
         />
 
         {productoSeleccionado && (
-          <Box mt={2} p={2} bgcolor="#f9f9f9" borderRadius={2}>
+          <Box mt={2} p={2} bgcolor="background.default" borderRadius="10px" border={1} borderColor="divider">
             <Typography variant="body2">
               <strong>💰 Costo:</strong> ${productoSeleccionado.price}
             </Typography>

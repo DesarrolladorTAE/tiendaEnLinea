@@ -73,6 +73,11 @@ const userSlice = createSlice({
       state.user.ganancias = ganancias;
       localStorage.setItem("user", JSON.stringify(state.user));
     },
+    updateUserAvatar(state, action) {
+      if (!state.user) return;
+      state.user.avatar_url = action.payload;
+      if (typeof window !== "undefined") localStorage.setItem("user", JSON.stringify(state.user));
+    },
     removeNotificacion(state, action) {
       state.notificaciones = state.notificaciones.filter((item) => item.id !== action.payload);
     },
@@ -89,6 +94,7 @@ export const {
   updateSaldo,
   updateGanancias, // ✅ nueva acción exportada
   applyDashboardFinances,
+  updateUserAvatar,
   removeNotificacion,
   setNotificaciones
 } = userSlice.actions;

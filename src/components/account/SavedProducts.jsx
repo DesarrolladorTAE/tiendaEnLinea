@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { Alert, Box, Button, Container, LinearProgress, Paper, Table, TableBody, TableCell,
   TableContainer, TableHead, TableRow, Typography } from "@mui/material";
 import { Link } from "react-router-dom";
-import LayoutOne from "../../layouts/LayoutOne";
 import RecargaModal from "../../wrappers/product/RecargaModal";
 import SEO from "../seo";
 import { useAccountProducts } from "./AccountProducts";
@@ -44,10 +43,10 @@ export default function SavedProducts({ comparison = false }) {
   );
 
   return (
-    <LayoutOne headerTop="visible">
+    <>
       <SEO titleTemplate={title} />
-      <Container sx={{ py: 4 }}>
-        <Typography component="h1" variant="h4" gutterBottom>{title}</Typography>
+      <Container maxWidth={false} disableGutters>
+        <Typography component="h1" variant="h4" gutterBottom className="tlr-panel-page-title">{title}</Typography>
         {!account.enabled ? (
           <Button component={Link} to="/iniciar-sesion">Iniciar sesión para ver tu lista</Button>
         ) : (
@@ -60,9 +59,9 @@ export default function SavedProducts({ comparison = false }) {
               {comparison ? "Aún no tienes productos para comparar." : "Aún no tienes favoritos."}
             </Typography>}
             {products.length > 0 && (
-              <TableContainer component={Paper} sx={{ my: 2 }}>
+              <TableContainer component={Paper} variant="outlined" sx={{ my: 1.5 }}>
                 {comparison ? (
-                  <Table aria-label={title}>
+                  <Table size="small" aria-label={title}>
                     <TableHead><TableRow>
                       <TableCell>Producto ({products.length}/{limit})</TableCell>
                       {products.map((product) => <TableCell key={product.id}><ProductName product={product} /></TableCell>)}
@@ -79,7 +78,7 @@ export default function SavedProducts({ comparison = false }) {
                     </TableBody>
                   </Table>
                 ) : (
-                  <Table aria-label={title}>
+                  <Table size="small" aria-label={title}>
                     <TableHead><TableRow>
                       <TableCell>Producto</TableCell><TableCell>Precio</TableCell><TableCell>Acciones</TableCell>
                     </TableRow></TableHead>
@@ -110,6 +109,6 @@ export default function SavedProducts({ comparison = false }) {
           carrier={{ Nombre: selected.compania, Logotipo: selected.imagen, Categoria: selected.tipo }}
         />
       )}
-    </LayoutOne>
+    </>
   );
 }

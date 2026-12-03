@@ -1,3 +1,4 @@
+import Swal from "../../layouts/panelAlert";
 import React from "react";
 import { Dialog, DialogTitle, DialogContent, DialogActions, Button } from "@mui/material";
 
@@ -18,7 +19,7 @@ const ModalPDFPreview = ({ open, onClose, pdfUrl, nombreArchivo = "factura.pdf" 
 
       window.URL.revokeObjectURL(url);
     } catch (error) {
-      alert("No se pudo descargar el PDF");
+      await Swal.fire({ title: "No se pudo descargar el PDF", confirmButtonText: "Entendido" });
     }
   };
 

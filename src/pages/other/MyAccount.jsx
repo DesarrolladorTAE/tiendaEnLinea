@@ -1,73 +1,63 @@
-import React, { useState } from "react";
-import { useSelector } from "react-redux";
-import { Box, Paper, Typography, Fade } from "@mui/material";
-import LayoutOne from "../../layouts/LayoutOne";
-import Breadcrumb from "../../wrappers/breadcrumb/Breadcrumb";
+﻿import React, { useEffect, useState } from "react";
+import { Paper, Stack, Typography } from "@mui/material";
+import { useDispatch, useSelector, useStore } from "react-redux";
 import SEO from "../../components/seo";
 import withAuth from "../../components/withAuth";
 import AccountInfoPanel from "../../components/MyAccount/AccountInfoPanel";
 import FiscalDataPanel from "../../components/MyAccount/FiscalDataPanel";
 import PasswordPanel from "../../components/MyAccount/PasswordPanel";
-import AccountCircleIcon from "@mui/icons-material/AccountCircle";
-import { useLocation } from "react-router-dom";
+import AvatarEditor from "../../components/account/AvatarEditor";
+import { readAvatar } from "../../components/account/avatar.mjs";
+import { updateUserAvatar } from "../../store/slices/userSlice";
+import axios from "../../axiosConfig";
 
-const MyAccount = () => {
-  const { pathname } = useLocation();
-  const user = useSelector((state) => state.user.user);
+async function readProfileAvatar(options) {
+  const { data } = await axios.get("/users/profile", { viewLoading: false, ...options });
+  return readAvatar(data);
+}
+
+function MyAccount() {
+  const { user, token } = useSelector((state) => state.user);
+  const dispatch = useDispatch();
+  const store = useStore();
   const [expanded, setExpanded] = useState("panel1");
+  const name = user?.nombre_completo || [user?.nombre || user?.name, user?.apellidos].filter(Boolean).join(" ");
 
-  const handleChange = (panel) => (event, isExpanded) => {
-    setExpanded(isExpanded ? panel : false);
-  };
+  useEffect(() => {
+    if (!token || store.getState().user.user?.avatar_url !== undefined) return;
+    const controller = new AbortController();
+    readProfileAvatar({ signal: controller.signal }).then((url) => {
+      const session = store.getState().user;
+      if (!controller.signal.aborted && url !== undefined && session.token === token && session.user?.avatar_url === undefined) {
+        dispatch(updateUserAvatar(url));
+      }
+    }).catch(() => {});
+    return () => controller.abort();
+  }, [dispatch, store, token]);
+
+  const handleChange = (panel) => (_, isExpanded) => setExpanded(isExpanded ? panel : false);
 
   return (
-    <Fade in timeout={500}>
-      <Box>
-        <SEO titleTemplate="Mi Cuenta" description="Página de cuenta del usuario." />
-        <LayoutOne headerTop="visible">
-          <Breadcrumb
-            pages={[
-              { label: "Inicio", path: "/" },
-              { label: "Mi Cuenta", path: pathname },
-            ]}
-          />
-          <Box pt={{ xs: 3, md: 6 }} pb={{ xs: 5, md: 10 }}>
-            <Paper
-              elevation={6}
-              sx={{
-                p: { xs: 2, md: 5 },
-                maxWidth: 950,
-                mx: "auto",
-                borderRadius: 5,
-                boxShadow: "0 4px 24px 0 rgba(40,60,120,.13)",
-                background: "linear-gradient(135deg, #e0e7ff 0%, #f8fafc 100%)",
-              }}
-            >
-              <Typography
-                variant="h4"
-                fontWeight="bold"
-                gutterBottom
-                sx={{
-                  mb: 4,
-                  letterSpacing: 1,
-                  fontSize: { xs: "2rem", md: "2.4rem" },
-                  textAlign: { xs: "center", md: "left" },
-                }}
-              >
-                <AccountCircleIcon fontSize="large" sx={{ mb: -1, mr: 1, color: "primary.main" }} />
-                Mi Cuenta
-              </Typography>
-
-              <AccountInfoPanel expanded={expanded} handleChange={handleChange} user={user} />
-              <FiscalDataPanel expanded={expanded} handleChange={handleChange} user={user} />
-              <PasswordPanel expanded={expanded} handleChange={handleChange} />
-
-            </Paper>
-          </Box>
-        </LayoutOne>
-      </Box>
-    </Fade>
+    <Stack spacing={2} sx={{ width: "100%", maxWidth: 960, mx: "auto" }}>
+      <SEO titleTemplate="Mi cuenta" description="Administra tu perfil y seguridad en TeLoRecargo." />
+      <Typography component="h1" variant="h4" className="tlr-panel-page-title">Mi cuenta</Typography>
+      {user && (
+        <Paper component="section" variant="outlined" sx={{ p: { xs: 1.75, sm: 2.5 }, borderRadius: "14px" }}>
+          <Typography component="h2" variant="h6" sx={{ mb: 1.5 }}>Foto de perfil</Typography>
+          <AvatarEditor key={token} name={name} avatarUrl={user.avatar_url}
+            endpoint="/users/profile/avatar" readCurrent={readProfileAvatar}
+            onChange={(url) => dispatch(updateUserAvatar(url))} />
+        </Paper>
+      )}
+      {user && (
+        <Stack component="section" aria-label="Configuración de la cuenta" sx={{ gap: 1.25 }}>
+          <AccountInfoPanel expanded={expanded} handleChange={handleChange} user={user} />
+          <FiscalDataPanel expanded={expanded} handleChange={handleChange} user={user} />
+          <PasswordPanel expanded={expanded} handleChange={handleChange} user={user} />
+        </Stack>
+      )}
+    </Stack>
   );
-};
+}
 
 export default withAuth(MyAccount);

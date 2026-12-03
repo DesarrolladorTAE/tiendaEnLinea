@@ -1,0 +1,73 @@
+.tlr-theme-toggle.tlr-theme-floating {
+  position: fixed;
+  left: 16px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--tlr-line, #d7e5f1);
+  border-radius: 50%;
+  background: var(--tlr-surface, #fff);
+  color: var(--tlr-ink, #08385f);
+  font-size: 21px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 5px 16px #00102022;
+}
+body:has(.tlr-panel, .tlr-admin) .tlr-theme-spa-toggle { display: none; }
+.tlr-theme-toggle:focus-visible { outline: 2px solid #5cb6f2; outline-offset: 3px; }
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --tlr-canvas: #0e1926;
+  --tlr-surface: #152536;
+  --tlr-tint: #1d354b;
+  --tlr-ink: #e9f4ff;
+  --tlr-muted: #afc5d8;
+  --tlr-line: #344c61;
+  --tlr-link: #82caff;
+  --tlr-brand: #005d9c;
+  background-color: var(--tlr-canvas);
+}
+[data-theme="dark"] body { background-color: var(--tlr-canvas); color: var(--tlr-ink); }
+[data-theme="dark"] .m-site {
+  --m-paper: var(--tlr-canvas);
+  --m-ink: var(--tlr-ink);
+  --m-muted: var(--tlr-muted);
+  --m-line: var(--tlr-line);
+  --m-accent: #64bdeb;
+  --m-blue: var(--tlr-link);
+}
+[data-theme="dark"] .m-site .m-btn-primary,
+[data-theme="dark"] .m-site a.m-btn-nav,
+[data-theme="dark"] .m-site .m-brand-mark { background: var(--tlr-brand); color: #fff; }
+[data-theme="dark"] .m-site .m-btn-blue { color: #08385f; }
+[data-theme="dark"] .m-site .m-brand svg { background: #f5faff; border-radius: 8px; }
+[data-theme="dark"] :is(.tlr-panel, .MuiDrawer-paper) {
+  --panel-ink: var(--tlr-ink);
+  --panel-muted: var(--tlr-muted);
+  --panel-line: var(--tlr-line);
+  --panel-blue: var(--tlr-link);
+  --panel-tint: var(--tlr-tint);
+}
+[data-theme="dark"] .tlr-panel { background: var(--tlr-canvas); color: var(--tlr-ink); }
+[data-theme="dark"] :is(.tlr-panel-sidebar, .tlr-panel-topbar, .tlr-panel .carrier-card, .tlr-panel .carrier-logo-area,
+  .tlr-panel-help, .tlr-panel .credit-card-manager :is(.card-list, .form-container)) {
+  background: var(--tlr-surface);
+  color: var(--tlr-ink);
+}
+[data-theme="dark"] :is(.tlr-panel-nav a, .tlr-panel-balance, .tlr-panel-help strong) { color: var(--tlr-ink); }
+[data-theme="dark"] .tlr-panel-nav-label { color: var(--tlr-muted); }
+[data-theme="dark"] :is(.tlr-panel-nav a:hover, .tlr-panel-nav a[aria-current="page"], .tlr-panel-help button, .tlr-panel .carrier-card:hover) {
+  background: var(--tlr-tint);
+  color: var(--tlr-link);
+}
+[data-theme="dark"] .tlr-panel-brand { background: #f5faff; border-radius: 8px; }
+[data-theme="dark"] .tlr-panel-help svg { color: var(--tlr-link); }
+[data-theme="dark"] .tlr-panel .react-datepicker { background: var(--tlr-surface); border-color: var(--tlr-line); }
+[data-theme="dark"] .tlr-panel .react-datepicker__header { background: var(--tlr-tint); border-color: var(--tlr-line); }
+[data-theme="dark"] .tlr-panel :is(.react-datepicker__current-month, .react-datepicker__day-name, .react-datepicker__day) { color: var(--tlr-ink); }
+[data-theme="dark"] .tlr-panel .react-datepicker__day:hover { background: var(--tlr-tint); }

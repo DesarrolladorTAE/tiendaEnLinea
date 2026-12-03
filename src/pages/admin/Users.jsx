@@ -852,8 +852,9 @@ const Users = () => {
       />
 
       {/* Confirm delete dialog */}
-      <Dialog open={confirmOpen} onClose={cancelarEliminar} fullWidth maxWidth="xs">
-        <DialogTitle sx={{ fontWeight: 900 }}>Confirmar eliminación</DialogTitle>
+      <Dialog open={confirmOpen} onClose={() => !deleting && cancelarEliminar()} fullWidth maxWidth="xs"
+        slotProps={{ paper: { className: "tlr-alert-dialog" } }} aria-labelledby="delete-user-title">
+        <DialogTitle id="delete-user-title">Confirmar eliminación</DialogTitle>
         <DialogContent>
           <Typography sx={{ mt: 0.5 }}>
             ¿Seguro que deseas eliminar a{" "}
@@ -866,8 +867,8 @@ const Users = () => {
             Esta acción no se puede deshacer.
           </Typography>
         </DialogContent>
-        <DialogActions sx={{ p: 2 }}>
-          <Button onClick={cancelarEliminar} sx={{ borderRadius: 999, textTransform: "none" }}>
+        <DialogActions>
+          <Button autoFocus onClick={cancelarEliminar} disabled={deleting}>
             Cancelar
           </Button>
           <Button
@@ -875,7 +876,6 @@ const Users = () => {
             variant="contained"
             color="error"
             disabled={deleting}
-            sx={{ borderRadius: 999, textTransform: "none", fontWeight: 900 }}
           >
             {deleting ? "Eliminando..." : "Eliminar"}
           </Button>

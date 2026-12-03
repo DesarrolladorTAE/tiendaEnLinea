@@ -1,6 +1,6 @@
 import { beginViewRequest } from './utils/viewRequests.mjs';
 import axios from 'axios';
-import Swal from 'sweetalert2';
+import Swal from "./layouts/panelAlert";
 
 let sessionAlertActive = false;
 
@@ -60,7 +60,6 @@ axiosInstance.interceptors.response.use(
         title: 'Sesión expirada',
         text: 'Tu sesión ha caducado.',
         confirmButtonText: 'Iniciar sesión nuevamente',
-        confirmButtonColor: '#3085d6',
         allowOutsideClick: false,
         allowEscapeKey: false,
         didOpen: () => {

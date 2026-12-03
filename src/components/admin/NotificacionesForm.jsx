@@ -37,7 +37,7 @@ import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import EmojiPicker from "emoji-picker-react";
 import axios from "../../axiosConfig";
 
-import Swal from "sweetalert2";
+import Swal from "../../layouts/panelAlert";
 import { motion } from "framer-motion";
 
 const MotionPaper = motion(Paper);
@@ -388,6 +388,7 @@ Si necesitas ayuda para continuar, estamos para apoyarte en todo momento. Solo r
       title: "Quitar imagen",
       text: "¿Deseas eliminar la imagen adjunta?",
       showCancelButton: true,
+      destructive: true,
       confirmButtonText: "Sí, quitar",
       cancelButtonText: "Cancelar",
       reverseButtons: true,

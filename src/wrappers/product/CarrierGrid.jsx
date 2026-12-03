@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import ModalCarrier from "./ModalCarrier";
 import axios from "../../axiosConfig";
-import Swal from "sweetalert2";
+import Swal from "../../layouts/panelAlert";
 
 const CarrierGrid = ({ carriers = [] }) => {
   const [selectedCarrier, setSelectedCarrier] = useState(null);

@@ -57,7 +57,7 @@ import { toast } from "react-toastify";
 import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
 
-import Swal from "sweetalert2";
+import Swal from "../../layouts/panelAlert";
 import { motion } from "framer-motion";
 import { TransformWrapper, TransformComponent } from "react-zoom-pan-pinch";
 

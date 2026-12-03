@@ -52,7 +52,8 @@ const IconGroup = ({ isMobile = false, iconColor = "black" }) => {
     try {
       await logoutUser();
     } catch {}
-    localStorage.clear();
+    localStorage.removeItem("POS_TOKEN");
+    localStorage.removeItem("TOKEN");
     dispatch(clearUser());
     setShowByeModal(true);
     setTimeout(() => {

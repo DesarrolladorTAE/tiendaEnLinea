@@ -1,15 +1,11 @@
 import React, { Fragment, useState } from "react";
-import { useLocation } from "react-router-dom";
 import SEO from "../../components/seo";
-import LayoutOne from "../../layouts/LayoutOne";
-import Breadcrumb from "../../wrappers/breadcrumb/Breadcrumb";
 import withAuth from "../../components/withAuth";
 import Cards from 'react-credit-cards';
 import 'react-credit-cards/es/styles-compiled.css';
 import { motion, AnimatePresence } from "framer-motion";
 
 const CreditCardManager = () => {
-    const { pathname } = useLocation();
     const [cards, setCards] = useState([]);
     const [currentCardIndex, setCurrentCardIndex] = useState(0);
     const [cardNumber, setCardNumber] = useState("");
@@ -109,8 +105,8 @@ const CreditCardManager = () => {
     return (
         <Fragment>
             <SEO titleTemplate="Gestor de Tarjetas de Crédito" description="Página para gestionar tarjetas de crédito." />
-            <LayoutOne headerTop="visible">
-                <Breadcrumb pages={[{ label: "Inicio", path: '/' }, { label: "Mis Tarjetas", path: pathname }]} />
+            <>
+                <h1 className="tlr-panel-page-title">Mis tarjetas</h1>
                 <div className="credit-card-manager">
                     <div className="card-list">
                         <h3>Tarjetas Agregadas</h3>
@@ -171,7 +167,7 @@ const CreditCardManager = () => {
                         </form>
                     </div>
                 </div>
-            </LayoutOne>
+            </>
         </Fragment>
     );
 };

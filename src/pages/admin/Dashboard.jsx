@@ -62,8 +62,8 @@ const glowBorder = (theme) => ({
   overflow: "hidden",
   borderRadius: 3,
   border: `1px solid ${alpha("#fff", 0.12)}`,
-  background: `linear-gradient(180deg, ${alpha("#ffffff", 0.92)}, ${alpha(
-    "#ffffff",
+  background: `linear-gradient(180deg, ${alpha(theme.palette.background.paper, 0.92)}, ${alpha(
+    theme.palette.background.paper,
     0.86
   )})`,
   boxShadow: `0 24px 70px ${alpha("#000", 0.20)}`,
@@ -148,7 +148,7 @@ const SectionHeader = ({ icon, title, subtitle, right }) => {
         p: { xs: 1.4, sm: 1.7, md: 2.0 },
         borderRadius: 3,
         border: `1px solid ${alpha("#0f172a", 0.10)}`,
-        bgcolor: alpha("#ffffff", 0.92),
+        bgcolor: alpha(theme.palette.background.paper, 0.92),
         boxShadow: `0 18px 55px ${alpha("#000", 0.10)}`,
       }}
     >
@@ -218,8 +218,8 @@ const StatCard = ({ icon, label, value, sub, tone = "primary", index = 0 }) => {
         p: 2.2,
         borderRadius: 3,
         border: `1px solid ${alpha("#000", 0.06)}`,
-        background: `linear-gradient(180deg, ${alpha("#ffffff", 0.95)}, ${alpha(
-          "#ffffff",
+        background: `linear-gradient(180deg, ${alpha(theme.palette.background.paper, 0.95)}, ${alpha(
+          theme.palette.background.paper,
           0.88
         )})`,
         boxShadow: `0 18px 55px ${alpha("#000", 0.14)}`,
@@ -605,7 +605,7 @@ const Dashboard = () => {
             p: { xs: 1.8, sm: 2.2, md: 2.6 },
             borderRadius: 3,
             border: `1px solid ${alpha("#0f172a", 0.10)}`,
-            bgcolor: alpha("#ffffff", 0.92),
+            bgcolor: alpha(theme.palette.background.paper, 0.92),
             boxShadow: `0 18px 55px ${alpha("#000", 0.12)}`,
             ...softHover,
           }}

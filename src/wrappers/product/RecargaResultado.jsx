@@ -28,9 +28,6 @@ import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import axios from "../../axiosConfig";
 import { motion } from "framer-motion";
 
-const BLUE_GRADIENT =
-  "linear-gradient(90deg, #00A8FF 0%, #007BFF 55%, #0056D2 100%)";
-
 const getApiErrorMessage = (err) => {
   const data = err?.response?.data;
   if (typeof data === "string") return data;
@@ -206,7 +203,7 @@ const RecargaResultado = ({ resultado, onClose, onReiniciar }) => {
       sx={{
         px: { xs: 2, md: 4 },
         py: { xs: 3, md: 4 },
-        background: "#fff",
+        background: "var(--tlr-surface, #fff)",
       }}
     >
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }}>
@@ -219,7 +216,7 @@ const RecargaResultado = ({ resultado, onClose, onReiniciar }) => {
             boxShadow: "0 22px 55px rgba(2,6,23,0.10)",
             overflow: "hidden",
             position: "relative",
-            background: "#fff",
+            background: "var(--tlr-surface, #fff)",
           }}
         >
           {/* glow */}
@@ -229,10 +226,7 @@ const RecargaResultado = ({ resultado, onClose, onReiniciar }) => {
               inset: -220,
               pointerEvents: "none",
               opacity: 0.85,
-              background:
-                "radial-gradient(closest-side at 25% 25%, rgba(0,123,255,0.16), transparent 60%)," +
-                "radial-gradient(closest-side at 80% 35%, rgba(0,168,255,0.12), transparent 60%)," +
-                "radial-gradient(closest-side at 50% 95%, rgba(0,86,210,0.10), transparent 70%)",
+              bgcolor: "background.default",
               filter: "blur(2px)",
             }}
           />
@@ -251,14 +245,14 @@ const RecargaResultado = ({ resultado, onClose, onReiniciar }) => {
                 <Typography
                   sx={{
                     fontWeight: 950,
-                    color: "#0b1220",
+                    color: "text.primary",
                     fontSize: { xs: 18, md: 20 },
                     lineHeight: 1.1,
                   }}
                 >
                   ✅ ¡Recarga exitosa!
                 </Typography>
-                <Typography sx={{ mt: 0.6, color: "rgba(11,18,32,0.62)", fontWeight: 800 }}>
+                <Typography sx={{ mt: 0.6, color: "text.secondary", fontWeight: 800 }}>
                   Tu ticket ya está disponible para imprimir, descargar o enviar por WhatsApp.
                 </Typography>
               </Box>
@@ -291,13 +285,13 @@ const RecargaResultado = ({ resultado, onClose, onReiniciar }) => {
                   p: 1.6,
                   borderRadius: 3,
                   border: "1px solid rgba(15,23,42,0.10)",
-                  background: "rgba(2,6,23,0.02)",
+                  background: "var(--tlr-surface, rgba(2,6,23,0.02))",
                 }}
               >
-                <Typography sx={{ fontSize: 12.5, color: "rgba(11,18,32,0.62)", fontWeight: 900 }}>
+                <Typography sx={{ fontSize: 12.5, color: "text.secondary", fontWeight: 900 }}>
                   ID transacción
                 </Typography>
-                <Typography sx={{ mt: 0.3, fontWeight: 950, color: "#0b1220" }}>
+                <Typography sx={{ mt: 0.3, fontWeight: 950, color: "text.primary" }}>
                   {transID}
                 </Typography>
               </Paper>
@@ -308,13 +302,13 @@ const RecargaResultado = ({ resultado, onClose, onReiniciar }) => {
                   p: 1.6,
                   borderRadius: 3,
                   border: "1px solid rgba(15,23,42,0.10)",
-                  background: "rgba(2,6,23,0.02)",
+                  background: "var(--tlr-surface, rgba(2,6,23,0.02))",
                 }}
               >
-                <Typography sx={{ fontSize: 12.5, color: "rgba(11,18,32,0.62)", fontWeight: 900 }}>
+                <Typography sx={{ fontSize: 12.5, color: "text.secondary", fontWeight: 900 }}>
                   Número recargado
                 </Typography>
-                <Typography sx={{ mt: 0.3, fontWeight: 950, color: "#0b1220" }}>
+                <Typography sx={{ mt: 0.3, fontWeight: 950, color: "text.primary" }}>
                   {numero || "—"}
                 </Typography>
               </Paper>
@@ -339,8 +333,8 @@ const RecargaResultado = ({ resultado, onClose, onReiniciar }) => {
                   fontWeight: 950,
                   borderRadius: 2.5,
                   borderColor: "rgba(15,23,42,0.18)",
-                  color: "#0b1220",
-                  background: "rgba(2,6,23,0.02)",
+                  color: "text.primary",
+                  background: "var(--tlr-surface, rgba(2,6,23,0.02))",
                   "&:hover": { background: "rgba(2,6,23,0.06)" },
                 }}
               >
@@ -357,8 +351,8 @@ const RecargaResultado = ({ resultado, onClose, onReiniciar }) => {
                   fontWeight: 950,
                   borderRadius: 2.5,
                   borderColor: "rgba(15,23,42,0.18)",
-                  color: "#0b1220",
-                  background: "rgba(2,6,23,0.02)",
+                  color: "text.primary",
+                  background: "var(--tlr-surface, rgba(2,6,23,0.02))",
                   "&:hover": { background: "rgba(2,6,23,0.06)" },
                 }}
               >
@@ -374,8 +368,8 @@ const RecargaResultado = ({ resultado, onClose, onReiniciar }) => {
                   fontWeight: 950,
                   borderRadius: 2.5,
                   borderColor: "rgba(15,23,42,0.18)",
-                  color: "#0b1220",
-                  background: "rgba(2,6,23,0.02)",
+                  color: "text.primary",
+                  background: "var(--tlr-surface, rgba(2,6,23,0.02))",
                   "&:hover": { background: "rgba(2,6,23,0.06)" },
                 }}
               >
@@ -391,7 +385,7 @@ const RecargaResultado = ({ resultado, onClose, onReiniciar }) => {
                   textTransform: "none",
                   fontWeight: 950,
                   borderRadius: 2.5,
-                  background: BLUE_GRADIENT,
+                  bgcolor: "primary.main",
                   boxShadow: "0 14px 28px rgba(0,86,210,0.18)",
                   "&:hover": { filter: "brightness(1.05)", transform: "translateY(-1px)" },
                   "&.Mui-disabled": { opacity: 0.7, color: "#fff" },
@@ -421,7 +415,7 @@ const RecargaResultado = ({ resultado, onClose, onReiniciar }) => {
                   textTransform: "none",
                   fontWeight: 950,
                   borderRadius: 999,
-                  background: BLUE_GRADIENT,
+                  bgcolor: "primary.main",
                   boxShadow: "0 14px 28px rgba(0,86,210,0.18)",
                   "&:hover": { filter: "brightness(1.05)", transform: "translateY(-1px)" },
                 }}
@@ -437,7 +431,7 @@ const RecargaResultado = ({ resultado, onClose, onReiniciar }) => {
                   textTransform: "none",
                   fontWeight: 950,
                   borderRadius: 999,
-                  color: "#0b5ed7",
+                  color: "primary.main",
                 }}
               >
                 Hacer otra recarga
@@ -459,15 +453,15 @@ const RecargaResultado = ({ resultado, onClose, onReiniciar }) => {
             border: "1px solid rgba(15,23,42,0.10)",
             boxShadow: "0 26px 70px rgba(2,6,23,0.18)",
             overflow: "hidden",
-            background: "#fff",
+            background: "var(--tlr-surface, #fff)",
           },
         }}
       >
         <DialogTitle sx={{ p: 2.2 }}>
           <Box display="flex" alignItems="center" justifyContent="space-between" gap={1}>
             <Box>
-              <Typography sx={{ fontWeight: 950, color: "#0b1220" }}>Enviar a otro número</Typography>
-              <Typography sx={{ color: "rgba(11,18,32,0.62)", fontWeight: 800, fontSize: 13 }}>
+              <Typography sx={{ fontWeight: 950, color: "text.primary" }}>Enviar a otro número</Typography>
+              <Typography sx={{ color: "text.secondary", fontWeight: 800, fontSize: 13 }}>
                 Ingresa un teléfono de 10 dígitos.
               </Typography>
             </Box>
@@ -477,7 +471,7 @@ const RecargaResultado = ({ resultado, onClose, onReiniciar }) => {
               sx={{
                 borderRadius: 2,
                 border: "1px solid rgba(15,23,42,0.10)",
-                background: "rgba(2,6,23,0.02)",
+                background: "var(--tlr-surface, rgba(2,6,23,0.02))",
                 "&:hover": { background: "rgba(2,6,23,0.06)" },
               }}
             >
@@ -497,10 +491,10 @@ const RecargaResultado = ({ resultado, onClose, onReiniciar }) => {
             type="tel"
             inputProps={{ inputMode: "numeric", pattern: "[0-9]*" }}
             sx={{
-              "& .MuiInputLabel-root": { color: "rgba(11,18,32,0.62)", fontWeight: 800 },
+              "& .MuiInputLabel-root": { color: "text.secondary", fontWeight: 800 },
               "& .MuiOutlinedInput-root": {
                 borderRadius: 2.2,
-                background: "rgba(2,6,23,0.02)",
+                background: "var(--tlr-surface, rgba(2,6,23,0.02))",
                 "& fieldset": { borderColor: "rgba(15,23,42,0.14)" },
                 "&:hover fieldset": { borderColor: "rgba(0,123,255,0.35)" },
                 "&.Mui-focused fieldset": { borderColor: "rgba(0,123,255,0.60)" },
@@ -518,8 +512,8 @@ const RecargaResultado = ({ resultado, onClose, onReiniciar }) => {
               fontWeight: 950,
               borderRadius: 999,
               borderColor: "rgba(15,23,42,0.18)",
-              color: "#0b1220",
-              background: "rgba(2,6,23,0.02)",
+              color: "text.primary",
+              background: "var(--tlr-surface, rgba(2,6,23,0.02))",
               "&:hover": { background: "rgba(2,6,23,0.06)" },
             }}
           >
@@ -535,7 +529,7 @@ const RecargaResultado = ({ resultado, onClose, onReiniciar }) => {
               textTransform: "none",
               fontWeight: 950,
               borderRadius: 999,
-              background: BLUE_GRADIENT,
+              bgcolor: "primary.main",
               boxShadow: "0 14px 28px rgba(0,86,210,0.18)",
               "&:hover": { filter: "brightness(1.05)", transform: "translateY(-1px)" },
               "&.Mui-disabled": { opacity: 0.75, color: "#fff" },
@@ -558,15 +552,15 @@ const RecargaResultado = ({ resultado, onClose, onReiniciar }) => {
             overflow: "hidden",
             border: "1px solid rgba(15,23,42,0.10)",
             boxShadow: "0 26px 70px rgba(2,6,23,0.18)",
-            background: "#fff",
+            background: "var(--tlr-surface, #fff)",
           },
         }}
       >
         <DialogTitle sx={{ p: 2.2 }}>
           <Box display="flex" alignItems="center" justifyContent="space-between" gap={1}>
             <Box>
-              <Typography sx={{ fontWeight: 950, color: "#0b1220" }}>Vista previa del ticket</Typography>
-              <Typography sx={{ color: "rgba(11,18,32,0.62)", fontWeight: 800, fontSize: 13 }}>
+              <Typography sx={{ fontWeight: 950, color: "text.primary" }}>Vista previa del ticket</Typography>
+              <Typography sx={{ color: "text.secondary", fontWeight: 800, fontSize: 13 }}>
                 Puedes imprimir desde aquí.
               </Typography>
             </Box>
@@ -576,7 +570,7 @@ const RecargaResultado = ({ resultado, onClose, onReiniciar }) => {
               sx={{
                 borderRadius: 2,
                 border: "1px solid rgba(15,23,42,0.10)",
-                background: "rgba(2,6,23,0.02)",
+                background: "var(--tlr-surface, rgba(2,6,23,0.02))",
                 "&:hover": { background: "rgba(2,6,23,0.06)" },
               }}
             >
@@ -585,7 +579,7 @@ const RecargaResultado = ({ resultado, onClose, onReiniciar }) => {
           </Box>
         </DialogTitle>
 
-        <DialogContent dividers sx={{ p: 0, background: "#fff" }}>
+        <DialogContent dividers sx={{ p: 0, background: "var(--tlr-surface, #fff)" }}>
           {ticketBlobUrl ? (
             <iframe
               ref={iframeRef}
@@ -597,7 +591,7 @@ const RecargaResultado = ({ resultado, onClose, onReiniciar }) => {
             />
           ) : (
             <Box p={3}>
-              <Typography sx={{ fontWeight: 900, color: "rgba(11,18,32,0.70)" }}>
+              <Typography sx={{ fontWeight: 900, color: "text.secondary" }}>
                 No hay ticket para mostrar.
               </Typography>
             </Box>
@@ -613,8 +607,8 @@ const RecargaResultado = ({ resultado, onClose, onReiniciar }) => {
               fontWeight: 950,
               borderRadius: 999,
               borderColor: "rgba(15,23,42,0.18)",
-              color: "#0b1220",
-              background: "rgba(2,6,23,0.02)",
+              color: "text.primary",
+              background: "var(--tlr-surface, rgba(2,6,23,0.02))",
               "&:hover": { background: "rgba(2,6,23,0.06)" },
             }}
           >
@@ -629,7 +623,7 @@ const RecargaResultado = ({ resultado, onClose, onReiniciar }) => {
               textTransform: "none",
               fontWeight: 950,
               borderRadius: 999,
-              background: BLUE_GRADIENT,
+              bgcolor: "primary.main",
               boxShadow: "0 14px 28px rgba(0,86,210,0.18)",
               "&:hover": { filter: "brightness(1.05)", transform: "translateY(-1px)" },
             }}

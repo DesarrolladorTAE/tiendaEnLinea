@@ -1,3 +1,4 @@
+import Swal from "../../layouts/panelAlert";
 import React, { useEffect, useState } from "react";
 import { Dialog, DialogTitle, DialogContent, DialogActions, Button, CircularProgress } from "@mui/material";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
@@ -57,7 +58,7 @@ const ModalXMLPreview = ({ open, onClose, xmlUrl, nombreArchivo }) => {
 
       window.URL.revokeObjectURL(url);
     } catch (error) {
-      alert("No se pudo descargar el XML");
+      await Swal.fire({ title: "No se pudo descargar el XML", confirmButtonText: "Entendido" });
     }
   };
 

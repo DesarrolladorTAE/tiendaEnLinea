@@ -1,14 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
 import { useSelector } from "react-redux";
 import axios from "../../axiosConfig";
 import withAuth from "../../components/withAuth";
-import LayoutOne from "../../layouts/LayoutOne";
-import Breadcrumb from "../../wrappers/breadcrumb/Breadcrumb";
 import SEO from "../../components/seo";
 import { motion } from "framer-motion";
 import { Container, Box, Typography } from "@mui/material";
-import Swal from "sweetalert2";
+import Swal from "../../layouts/panelAlert";
 
 // COMPONENTES
 import RecargaDepositInfo from "../../components/saldorecarga/RecargaDepositInfo";
@@ -18,7 +15,6 @@ import RecargaHistory from "../../components/saldorecarga/RecargaHistory";
 
 
 const SolicitarRecarga = () => {
-  const { pathname } = useLocation();
   const user = useSelector((state) => state.user.user);
   const referencia = `TLR${user?.id}`;
 
@@ -99,22 +95,15 @@ const SolicitarRecarga = () => {
   });
 
   return (
-    <LayoutOne headerTop="visible">
+    <>
       <SEO titleTemplate="Solicitar Recarga" />
-      <Breadcrumb
-        pages={[
-          { label: "Inicio", path: "/" },
-          { label: "Recarga", path: pathname },
-        ]}
-      />
-
       {/* FONDO BLANCO premium */}
       <Box
         sx={{
           position: "relative",
           overflow: "hidden",
-          py: { xs: 3, md: 5 },
-          background: "#fff",
+          py: 0,
+          bgcolor: "background.default",
         }}
       >
         {/* blobs sutiles */}
@@ -123,28 +112,24 @@ const SolicitarRecarga = () => {
             position: "absolute",
             inset: 0,
             pointerEvents: "none",
-            background:
-              "radial-gradient(700px 340px at 10% 15%, rgba(25,118,210,0.10), transparent 60%)," +
-              "radial-gradient(640px 320px at 90% 25%, rgba(156,39,176,0.08), transparent 60%)," +
-              "radial-gradient(720px 360px at 50% 95%, rgba(0,229,255,0.07), transparent 65%)",
+            bgcolor: "background.default",
           }}
         />
 
-        <Container sx={{ position: "relative", zIndex: 1, px: { xs: 2, md: 0 } }}>
+        <Container maxWidth={false} disableGutters sx={{ position: "relative", zIndex: 1 }}>
           {/* Header */}
-          <Box sx={{ mb: 3 }}>
+          <Box className="tlr-dashboard-brand-card tlr-commission-hero" sx={{ mb: 1.5, p: { xs: 1.5, md: 2 }, borderRadius: "14px" }}>
             <Typography
+              component="h1"
+              variant="h5"
               sx={{
-                color: "#0b1220",
-                fontWeight: 900,
-                letterSpacing: "-0.02em",
-                fontSize: { xs: 22, sm: 28, md: 32 },
+                fontWeight: 800,
               }}
             >
               Recargar saldo
             </Typography>
-            <Typography sx={{ color: "rgba(11,18,32,0.68)", mt: 0.5 }}>
-              Deposita/Transfiere y manda tu solicitud con comprobante.
+            <Typography variant="body2" sx={{ mt: 0.5 }}>
+              Solicita saldo con tu comprobante de depósito o transferencia.
             </Typography>
           </Box>
 
@@ -153,7 +138,7 @@ const SolicitarRecarga = () => {
             sx={{
               display: "grid",
               gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
-              gap: 3,
+              gap: 1.5,
               alignItems: "stretch",
               mb: 3,
             }}
@@ -185,11 +170,11 @@ const SolicitarRecarga = () => {
           {/* Historial dentro de card */}
           <Box
             sx={{
-              borderRadius: 3,
+              borderRadius: "14px",
               overflow: "hidden",
-              background: "#fff",
-              border: "1px solid rgba(15,23,42,0.10)",
-              boxShadow: "0 18px 45px rgba(2, 6, 23, 0.08)",
+              background: "var(--tlr-surface, #fff)",
+              border: 1,
+              borderColor: "divider",
             }}
           >
             <RecargaHistory
@@ -202,7 +187,7 @@ const SolicitarRecarga = () => {
           </Box>
         </Container>
       </Box>
-    </LayoutOne>
+    </>
   );
 };
 

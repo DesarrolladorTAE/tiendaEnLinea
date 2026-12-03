@@ -28,7 +28,7 @@ const RecargaStatus = ({ estado, onRetry }) => {
         flexDirection: "column",
         alignItems: "center",
         textAlign: "center",
-        background: "#fff",
+        background: "var(--tlr-surface, #fff)",
 
         // ✅ centra bien en escritorio (y también móvil)
         flex: 1,
@@ -58,17 +58,17 @@ const RecargaStatus = ({ estado, onRetry }) => {
             <AutorenewRoundedIcon
               sx={{
                 fontSize: 42,
-                color: "#0b5ed7",
+                color: "primary.main",
                 animation: "spin 1s linear infinite",
               }}
             />
             <style>{`@keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }`}</style>
           </Box> */}
 
-          <Typography sx={{ mt: 2, fontWeight: 950, color: "#0b1220" }}>
+          <Typography sx={{ mt: 2, fontWeight: 950, color: "text.primary" }}>
             Procesando recarga...
           </Typography>
-          <Typography sx={{ mt: 0.6, color: "rgba(11,18,32,0.62)", fontWeight: 800 }}>
+          <Typography sx={{ mt: 0.6, color: "text.secondary", fontWeight: 800 }}>
             No cierres esta ventana.
           </Typography>
         </motion.div>
@@ -99,7 +99,7 @@ const RecargaStatus = ({ estado, onRetry }) => {
 
           {/* Si viene tiempo faltante, puedes mostrar un mini detalle extra */}
           {/* {!!meta?.puedes_recargar_en && (
-            <Typography sx={{ mt: 1, color: "rgba(11,18,32,0.55)", fontWeight: 800 }}>
+            <Typography sx={{ mt: 1, color: "text.secondary", fontWeight: 800 }}>
               Podrás recargar después de: {meta.puedes_recargar_en}
             </Typography>
           )} */}
@@ -133,7 +133,7 @@ const RecargaStatus = ({ estado, onRetry }) => {
           <Typography sx={{ mt: 1, fontWeight: 950, color: "#2e7d32", fontSize: 16 }}>
             ¡Recarga exitosa!
           </Typography>
-          <Typography sx={{ mt: 0.6, color: "rgba(11,18,32,0.62)", fontWeight: 800 }}>
+          <Typography sx={{ mt: 0.6, color: "text.secondary", fontWeight: 800 }}>
             Preparando tu comprobante.
           </Typography>
         </motion.div>

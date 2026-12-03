@@ -79,7 +79,7 @@ const ModalCarrier = ({ isOpen, onClose, carrier, productos }) => {
     setEstadoRecarga({ loading: false, error: null, data: null });
   };
 
-  const pasos = ["Ingresar datos", "Procesando recarga", "Recarga completada"];
+  const pasos = ["Datos", "Procesando", "Comprobante"];
 
   return (
     <Dialog
@@ -95,7 +95,7 @@ const ModalCarrier = ({ isOpen, onClose, carrier, productos }) => {
           overflow: "hidden",
           border: "1px solid rgba(15,23,42,0.10)",
           boxShadow: "0 26px 70px rgba(2,6,23,0.18)",
-          background: "#fff",
+          backgroundColor: "background.paper",
           height: fullScreen ? "100dvh" : "auto",
           maxHeight: fullScreen ? "100dvh" : { xs: "92vh", md: "90vh" },
           display: "flex",
@@ -104,17 +104,17 @@ const ModalCarrier = ({ isOpen, onClose, carrier, productos }) => {
       }}
     >
       {/* HEADER */}
-      <DialogTitle sx={{ p: { xs: 2, md: 2.5 }, background: "#fff" }}>
+      <DialogTitle sx={{ p: { xs: 2, md: 2.5 }, bgcolor: "background.paper" }}>
         <Box display="flex" justifyContent="space-between" alignItems="center" gap={1.5} flexWrap="wrap">
           <Box sx={{ minWidth: 0 }}>
-            <Box sx={{ fontWeight: 950, color: "#0b1220", fontSize: { xs: 16, md: 18 } }}>
-              Recarga a{" "}
-              <Box component="span" sx={{ color: "#0b5ed7" }}>
+            <Box sx={{ fontWeight: 950, color: "text.primary", fontSize: { xs: 16, md: 18 } }}>
+              Enviar recarga a{" "}
+              <Box component="span" sx={{ color: "primary.main" }}>
                 {carrier?.Nombre || "Carrier"}
               </Box>
             </Box>
-            <Box sx={{ mt: 0.4, color: "rgba(11,18,32,0.62)", fontSize: 13 }}>
-              Proceso seguro y rápido.
+            <Box sx={{ mt: 0.4, color: "text.secondary", fontSize: 13 }}>
+              Confirma los datos y envía la recarga.
             </Box>
           </Box>
 
@@ -125,7 +125,7 @@ const ModalCarrier = ({ isOpen, onClose, carrier, productos }) => {
                 height: { xs: 44, sm: 50 },
                 borderRadius: 2.2,
                 border: "1px solid rgba(15,23,42,0.10)",
-                background: "rgba(2,6,23,0.02)",
+                background: "var(--tlr-surface, rgba(2,6,23,0.02))",
                 display: "grid",
                 placeItems: "center",
                 overflow: "hidden",
@@ -147,11 +147,12 @@ const ModalCarrier = ({ isOpen, onClose, carrier, productos }) => {
             </Box>
 
             <IconButton
+              aria-label="Cerrar recarga"
               onClick={onClose}
               sx={{
                 borderRadius: 2,
                 border: "1px solid rgba(15,23,42,0.10)",
-                background: "rgba(2,6,23,0.02)",
+                background: "var(--tlr-surface, rgba(2,6,23,0.02))",
                 "&:hover": { background: "rgba(2,6,23,0.06)" },
               }}
             >
@@ -170,9 +171,9 @@ const ModalCarrier = ({ isOpen, onClose, carrier, productos }) => {
               "& .MuiStepLabel-label": {
                 fontWeight: 900,
                 fontSize: 12.5,
-                color: "rgba(11,18,32,0.70)",
+                color: "text.secondary",
               },
-              "& .MuiStepLabel-label.Mui-active": { color: "#0b5ed7" },
+              "& .MuiStepLabel-label.Mui-active": { color: "primary.main" },
               "& .MuiStepLabel-label.Mui-completed": { color: "rgba(11,18,32,0.80)" },
               "& .MuiStepConnector-line": { borderColor: "rgba(0,123,255,0.22)" },
             }}
@@ -195,7 +196,7 @@ const ModalCarrier = ({ isOpen, onClose, carrier, productos }) => {
           WebkitOverflowScrolling: "touch",
           overscrollBehavior: "contain",
           touchAction: "pan-y",
-          background: "#fff",
+          background: "var(--tlr-surface, #fff)",
         }}
       >
         {etapa === 1 && (

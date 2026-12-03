@@ -24,6 +24,7 @@ import PublicOnlyRoute from "./routes/PublicOnlyRoute.jsx";
 import TermsModal from "./components/modals/TermsModal";
 import AdminRoutes from "./routes/AdminRoutes";
 import AdminLayout from "./layouts/AdminLayout";
+import PanelLayout from "./layouts/PanelLayout";
 import Dashboard from "./pages/admin/Dashboard";
 import axios from "../src/axiosConfig.js";
 import SEO from "./components/seo";
@@ -154,7 +155,7 @@ const AppContent = () => {
           onAccept={aceptarTerminos}
         />
       )}
-      <ViewReady key={location.key}><Suspense fallback={<AppLoading />}>
+      <ViewReady><Suspense fallback={<AppLoading />}>
         <Routes>
           {Object.entries(LEGACY_ROUTES).map(([from, to]) => <Route key={from} path={from} element={<Navigate to={{ pathname: to, search: location.search, hash: location.hash }} replace />} />)}
           <Route path="/" element={<LandingPage />} />
@@ -163,23 +164,21 @@ const AppContent = () => {
           <Route path="/paquetes/companias/:companySlug" element={<PublicPackages />} />
           <Route path="/paquetes/recargas/:airtimeSlug" element={<PublicPackages />} />
           <Route path="/paquetes/:slug" element={<PublicPackages />} />
-          <Route path="/inicio" element={<HomeFashionThree />} />
-          <Route
-            path="/recargas"
-            element={<ShopGridRightSidebar />}
-          />
-          <Route path="/ventas/paquetes" element={<ShopGridPaquet />} />
-          <Route path="/product/:id" element={<Product />} />
-          {/* <Route path="/contact" element={<Contact />} /> */}
-          <Route path="/mi-cuenta" element={<MyAccount />} />
-          <Route path="/monedero" element={<Wallet />} />
-          <Route path="/recargar-saldo" element={<SaldoRecarga />} />
-          <Route path="/contactos" element={<MyContacts />} />
-          <Route path="/favoritos" element={<Wishlist />} />
-          <Route path="/comparar" element={<Compare />} />
-          <Route path="/ventas" element={<HistorialRecargas />} />
-          <Route path="/tokens" element={<Integraciones />} />
-          <Route path="/agentes" element={<Agentes />} />
+          <Route element={<PanelLayout />}>
+            <Route path="/inicio" element={<HomeFashionThree />} />
+            <Route path="/recargas" element={<ShopGridRightSidebar />} />
+            <Route path="/ventas/paquetes" element={<ShopGridPaquet />} />
+            <Route path="/product/:id" element={<Product />} />
+            <Route path="/mi-cuenta" element={<MyAccount />} />
+            <Route path="/monedero" element={<Wallet />} />
+            <Route path="/recargar-saldo" element={<SaldoRecarga />} />
+            <Route path="/contactos" element={<MyContacts />} />
+            <Route path="/favoritos" element={<Wishlist />} />
+            <Route path="/comparar" element={<Compare />} />
+            <Route path="/ventas" element={<HistorialRecargas />} />
+            <Route path="/tokens" element={<Integraciones />} />
+            <Route path="/agentes" element={<Agentes />} />
+          </Route>
           <Route path="/landing" element={<Navigate to="/" replace />} />
           <Route path="/terminos-condiciones" element={<LegalTerms />} />
           <Route

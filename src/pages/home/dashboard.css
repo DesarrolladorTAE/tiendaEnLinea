@@ -1,0 +1,106 @@
+.tlr-dashboard-brand-card {
+  background: linear-gradient(125deg, #08385f, #005d9c);
+  color: #fff;
+}
+
+.tlr-dashboard-brand-card .MuiTypography-root,
+.tlr-dashboard-brand-card .MuiButton-root,
+.tlr-dashboard-brand-card .MuiIconButton-root {
+  color: inherit;
+}
+
+.tlr-commission-hero {
+  background:
+    radial-gradient(circle at 83% 3%, transparent 0 166px, #ffffff0b 167px 194px, #ffffff06 195px 225px, transparent 226px),
+    linear-gradient(115deg, #0a304b, #07567f);
+}
+
+.tlr-commission-path {
+  display: flex;
+  overflow-x: auto;
+  list-style: none;
+  padding: 5px 0 6px;
+  margin: 8px 0;
+}
+
+.tlr-commission-path > li {
+  position: relative;
+  flex: 1 0 105px;
+  min-width: 0;
+  text-align: center;
+}
+
+.tlr-commission-path > li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 19px;
+  left: 50%;
+  width: 100%;
+  height: 4px;
+  background-color: #ffffff40;
+}
+
+.tlr-commission-path > li[data-current]::before {
+  background: linear-gradient(to right, #87def8 var(--level-progress), #ffffff40 var(--level-progress));
+}
+
+.tlr-commission-marker {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: 0 auto 6px;
+  border: 2px solid #ffffff40;
+  border-radius: 50%;
+  background-color: #164e6c;
+  color: #e0f4ff;
+}
+
+.tlr-commission-path [data-current] .tlr-commission-marker {
+  background-color: #ebfaff;
+  color: #005d9c;
+  border-color: #fff;
+  box-shadow: 0 0 0 3px #87def84d;
+}
+
+.tlr-commission-path [data-next] .tlr-commission-marker {
+  border-style: dashed;
+  border-color: #8de4ff;
+  color: #8de4ff;
+}
+
+.tlr-dashboard-stage {
+  animation: tlr-dashboard-enter 320ms ease-out both;
+  animation-delay: var(--stage-delay, 0ms);
+  transition: transform 180ms ease, background-color 180ms ease;
+}
+
+.tlr-dashboard-motion {
+  transition: transform 180ms ease;
+}
+
+@media (hover: hover) {
+  .tlr-dashboard-stage:hover,
+  .tlr-dashboard-motion:hover { transform: translateY(-3px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tlr-dashboard-brand-card:focus-within .tlr-dashboard-motion {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes tlr-dashboard-enter {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tlr-dashboard-stage,
+  .tlr-dashboard-brand-card .tlr-dashboard-motion {
+    animation: none;
+    transition: none;
+    transform: none;
+  }
+}

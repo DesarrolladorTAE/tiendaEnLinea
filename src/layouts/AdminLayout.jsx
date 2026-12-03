@@ -33,6 +33,7 @@ const AdminLayout = () => {
 
   return (
     <Box
+      className="tlr-admin"
       sx={{
         display: "flex",
         minHeight: "100vh",
@@ -75,8 +76,9 @@ const AdminLayout = () => {
               // ✅ el alto real disponible tomando el Topbar real
               minHeight: `calc(100vh - ${topbarH + 16}px)`,
               borderRadius: 3,
-              bgcolor: alpha("#ffffff", 0.9),
-              border: `1px solid ${alpha("#ffffff", 0.7)}`,
+              bgcolor: theme.palette.mode === "dark" ? "background.paper" : alpha("#ffffff", 0.9),
+              border: 1,
+              borderColor: theme.palette.mode === "dark" ? "divider" : alpha("#ffffff", 0.7),
               boxShadow: `0 24px 70px ${alpha("#000", 0.22)}`,
               backdropFilter: "blur(10px)",
               overflow: "hidden",

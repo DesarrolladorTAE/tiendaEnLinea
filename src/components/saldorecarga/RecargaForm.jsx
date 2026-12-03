@@ -17,7 +17,7 @@ import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
 import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 import { NumericFormat } from "react-number-format";
-import Swal from "sweetalert2";
+import Swal from "../../layouts/panelAlert";
 import { motion } from "framer-motion";
 
 function isWithinBusinessHours(now = new Date()) {
@@ -70,7 +70,6 @@ const RecargaForm = ({ submitting, onSubmit, receiptFile, setReceiptFile }) => {
         showCancelButton: true,
         confirmButtonText: "Continuar y enviar",
         cancelButtonText: "Cancelar",
-        confirmButtonColor: "#1976d2",
       });
 
       if (!res.isConfirmed) return;
