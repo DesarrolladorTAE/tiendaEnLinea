@@ -51,37 +51,11 @@ Referencia: ${referencia}`.trim();
   const handleTab = (_e, val) => setSelected(val);
 
   return (
-    <Paper
-      elevation={0}
-      sx={{
-        position: "relative",
-        p: { xs: 2.2, sm: 3 },
-        borderRadius: 3,
-        overflow: "hidden",
-        background: "rgba(255,255,255,0.92)",
-        border: "1px solid rgba(15,23,42,0.10)",
-        boxShadow: "0 18px 45px rgba(2, 6, 23, 0.10)",
-        minHeight: 380,
-      }}
-    >
-      {/* Acento suave */}
-      <Box
-        sx={{
-          position: "absolute",
-          inset: -160,
-          pointerEvents: "none",
-          opacity: 0.75,
-          background:
-            "radial-gradient(closest-side at 25% 25%, rgba(25,118,210,0.13), transparent 60%)," +
-            "radial-gradient(closest-side at 80% 35%, rgba(156,39,176,0.10), transparent 60%)",
-          filter: "blur(2px)",
-        }}
-      />
-
-      <Box sx={{ position: "relative", zIndex: 1 }}>
+    <Paper component="section" variant="outlined" sx={{ minWidth: 0, p: { xs: 1.5, sm: 2 } }}>
+      <Box>
         <Stack direction="row" alignItems="center" justifyContent="space-between" mb={1.2}>
-          <Typography sx={{ color: "#0b1220", fontWeight: 900 }}>
-            🏦 Datos de depósito / transferencia
+          <Typography component="h2" variant="subtitle1" fontWeight={800}>
+            Datos de depósito / transferencia
           </Typography>
 
           {bancos.length > 1 ? (
@@ -102,8 +76,8 @@ Referencia: ${referencia}`.trim();
               label="1 banco"
               sx={{
                 fontWeight: 800,
-                background: "rgba(2, 6, 23, 0.06)",
-                border: "1px solid rgba(15,23,42,0.10)",
+                bgcolor: "action.hover",
+                border: 1, borderColor: "divider",
               }}
             />
           )}
@@ -118,7 +92,7 @@ Referencia: ${referencia}`.trim();
             mb: 1.2,
             "& .MuiTabs-indicator": {
               height: 3,
-              background: "linear-gradient(90deg, #1976d2, #9c27b0)",
+              bgcolor: "primary.main",
               borderRadius: 999,
             },
             "& .MuiTab-root": {
@@ -151,7 +125,7 @@ Referencia: ${referencia}`.trim();
           ))}
         </Tabs>
 
-        <Divider sx={{ borderColor: "rgba(15,23,42,0.10)", mb: 2 }} />
+        <Divider sx={{ borderColor: "divider", mb: 2 }} />
 
         <Fade in timeout={240} key={selected}>
           <Box>
@@ -163,46 +137,44 @@ Referencia: ${referencia}`.trim();
                 sx={{
                   p: { xs: 2, sm: 2.4 },
                   borderRadius: 3,
-                  background:
-                    "linear-gradient(180deg, rgba(25,118,210,0.06), rgba(156,39,176,0.04))",
-                  border: "1px solid rgba(15,23,42,0.10)",
-                  boxShadow: "0 14px 30px rgba(2, 6, 23, 0.08)",
+                  bgcolor: "background.default",
+                  border: 1, borderColor: "divider",
                 }}
               >
                 <Stack direction="row" spacing={1} flexWrap="wrap" mb={1.2}>
                   <Chip
                     label={banco.bank}
                     sx={{
-                      color: "#0b1220",
-                      fontWeight: 900,
-                      background: "rgba(255,255,255,0.85)",
-                      border: "1px solid rgba(15,23,42,0.10)",
+                      color: "text.primary",
+                      fontWeight: 800,
+                      bgcolor: "background.paper",
+                      border: 1, borderColor: "divider",
                     }}
                   />
                   <Chip
                     label={`Referencia: ${referencia}`}
                     sx={{
-                      color: "#0b1220",
-                      fontWeight: 900,
-                      background: "rgba(255,255,255,0.85)",
-                      border: "1px solid rgba(15,23,42,0.10)",
+                      color: "text.primary",
+                      fontWeight: 800,
+                      bgcolor: "background.paper",
+                      border: 1, borderColor: "divider",
                     }}
                   />
                 </Stack>
 
                 <Stack spacing={0.85}>
-                  <Typography sx={{ color: "rgba(11,18,32,0.92)" }}>
+                  <Typography sx={{ color: "text.primary" }}>
                     🆔 <b>Cuenta:</b> {banco.accountNumber}
                   </Typography>
-                  <Typography sx={{ color: "rgba(11,18,32,0.92)" }}>
+                  <Typography sx={{ color: "text.primary" }}>
                     🔗 <b>CLABE:</b> {banco.clabe}
                   </Typography>
                   {banco.oxxo && (
-                    <Typography sx={{ color: "rgba(11,18,32,0.92)" }}>
+                    <Typography sx={{ color: "text.primary" }}>
                       🏪 <b>Depósito OXXO:</b> {banco.oxxo}
                     </Typography>
                   )}
-                  <Typography sx={{ color: "rgba(11,18,32,0.88)" }}>
+                  <Typography sx={{ color: "text.primary" }}>
                     👤 <b>Beneficiario:</b> {banco.beneficiary}
                   </Typography>
 
@@ -211,15 +183,15 @@ Referencia: ${referencia}`.trim();
                       mt: 1.3,
                       p: 1.2,
                       borderRadius: 2,
-                      background: "rgba(255,255,255,0.75)",
-                      border: "1px solid rgba(15,23,42,0.10)",
+                      bgcolor: "background.paper",
+                      border: 1, borderColor: "divider",
                       display: "flex",
                       gap: 1,
                       alignItems: "center",
                     }}
                   >
-                    <InfoRounded sx={{ fontSize: 20, color: "rgba(25,118,210,0.95)" }} />
-                    <Typography sx={{ color: "rgba(11,18,32,0.92)", fontWeight: 800 }}>
+                    <InfoRounded sx={{ fontSize: 20, color: "primary.main" }} />
+                    <Typography sx={{ color: "text.primary", fontWeight: 800 }}>
                       Usa la <b>referencia</b> como concepto al depositar/transferir.
                     </Typography>
                   </Box>
@@ -234,12 +206,10 @@ Referencia: ${referencia}`.trim();
                 startIcon={<ContentCopyRounded />}
                 sx={{
                   textTransform: "none",
-                  fontWeight: 950,
+                  fontWeight: 800,
                   borderRadius: 2.2,
                   py: 1.2,
                   flex: 1,
-                  background: "linear-gradient(90deg, #00e5ff, #1976d2)",
-                  boxShadow: "0 12px 28px rgba(2, 6, 23, 0.16)",
                   "&:hover": {
                     filter: "brightness(1.03)",
                     transform: "translateY(-1px)",
@@ -261,14 +231,14 @@ Referencia: ${referencia}`.trim();
                 }
                 sx={{
                   textTransform: "none",
-                  fontWeight: 950,
+                  fontWeight: 800,
                   borderRadius: 2.2,
                   py: 1.2,
                   flex: 1,
-                  color: "#0b1220",
-                  borderColor: "rgba(15,23,42,0.18)",
-                  background: "rgba(2, 6, 23, 0.02)",
-                  "&:hover": { background: "rgba(2, 6, 23, 0.05)" },
+                  color: "text.primary",
+                  borderColor: "divider",
+                  bgcolor: "action.hover",
+                  "&:hover": { bgcolor: "action.hover" },
                 }}
               >
                 Ver referencia

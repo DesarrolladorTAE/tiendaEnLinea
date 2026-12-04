@@ -4,12 +4,15 @@ import axios from "../../axiosConfig";
 import withAuth from "../../components/withAuth";
 import SEO from "../../components/seo";
 import DatePicker from "react-datepicker";
-import { format, isSameDay, isSameWeek, parseISO } from "date-fns";
+import {
+  eachDayOfInterval, eachHourOfInterval, eachMonthOfInterval, format, isSameDay, isSameWeek, parseISO,
+} from "date-fns";
 import { FiDownload, FiPrinter, FiSend } from "react-icons/fi";
 import "react-datepicker/dist/react-datepicker.css";
+import HistoryOutlined from "@mui/icons-material/HistoryOutlined";
+import { ActivityPlot, Panel } from "../home/DashboardChart";
 
 import {
-  Container,
   Typography,
   Box,
   Paper,
@@ -40,38 +43,17 @@ import {
 import { useTheme } from "@mui/material/styles";
 import { motion, AnimatePresence } from "framer-motion";
 
-const thSx = {
-  bgcolor: "primary.main",
-  color: "#fff",
-  fontWeight: 950,
-  borderBottom: "1px solid rgba(255,255,255,0.18)",
-  whiteSpace: "nowrap",
-};
+const thSx = { whiteSpace: "nowrap" };
 
-const fieldSx = {
-  "& .MuiInputLabel-root": { color: "text.secondary" },
-  "& .MuiOutlinedInput-root": {
-    borderRadius: 2.2,
-    background: "var(--tlr-surface, rgba(2,6,23,0.02))",
-    "& fieldset": { borderColor: "rgba(15,23,42,0.14)" },
-    "&:hover fieldset": { borderColor: "rgba(0,123,255,0.35)" },
-    "&.Mui-focused fieldset": { borderColor: "rgba(0,123,255,0.60)" },
-  },
-};
+const fieldSx = { bgcolor: "background.paper" };
 
 const iconBtnSx = {
   borderRadius: 2,
-  border: "1px solid rgba(15,23,42,0.12)",
-  background: "var(--tlr-surface, rgba(2,6,23,0.02))",
-  "&:hover": { background: "rgba(0,123,255,0.08)" },
+  border: 1,
+  borderColor: "divider",
 };
 
-const iconBtnSxPrimary = {
-  ...iconBtnSx,
-  border: "1px solid rgba(0,123,255,0.22)",
-  background: "rgba(0,123,255,0.06)",
-  "&:hover": { background: "rgba(0,123,255,0.12)" },
-};
+const iconBtnSxPrimary = { ...iconBtnSx, color: "primary.main" };
 
 function moneyMXN(n) {
   const num = Number(n || 0);
@@ -79,34 +61,11 @@ function moneyMXN(n) {
 }
 
 function statusChip(status) {
-  const s = (status || "").toLowerCase();
-  if (s.includes("exito") || s.includes("success") || s === "confirmado")
-    return {
-      label: status,
-      bg: "rgba(46,204,113,0.16)",
-      bd: "rgba(46,204,113,0.35)",
-      fg: "rgba(0,90,40,0.95)",
-    };
-  if (s.includes("pend") || s === "pendiente")
-    return {
-      label: status,
-      bg: "rgba(255,193,7,0.18)",
-      bd: "rgba(255,193,7,0.35)",
-      fg: "rgba(120,80,0,0.95)",
-    };
-  if (s.includes("rech") || s === "rechazada")
-    return {
-      label: status,
-      bg: "rgba(244,67,54,0.14)",
-      bd: "rgba(244,67,54,0.35)",
-      fg: "rgba(140,0,0,0.95)",
-    };
-  return {
-    label: status || "—",
-    bg: "rgba(2,6,23,0.06)",
-    bd: "rgba(15,23,42,0.12)",
-    fg: "rgba(11,18,32,0.85)",
-  };
+  const normalized = (status ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (normalized.includes("exito") || normalized.includes("success") || normalized === "confirmado") return "success";
+  if (normalized.includes("pend")) return "warning";
+  if (normalized.includes("rech")) return "error";
+  return "default";
 }
 
 function buildYearsFrom2024ToNow() {
@@ -140,11 +99,48 @@ const ranges = [
   { value: "anio", label: "Por año" },
 ];
 
+const countFormat = new Intl.NumberFormat("es-MX");
+
+function salesActivity(sales, range) {
+  const byHour = range === "hoy" || range === "dia";
+  const byMonth = range === "anio";
+  const keyFormat = byHour ? "yyyy-MM-dd HH" : byMonth ? "yyyy-MM" : "yyyy-MM-dd";
+  const totals = new Map();
+  let start = Infinity;
+  let end = -Infinity;
+
+  for (const sale of sales) {
+    const date = parseISO(sale.created_at ?? "");
+    const timestamp = date.getTime();
+    if (!Number.isFinite(timestamp)) continue;
+    start = Math.min(start, timestamp);
+    end = Math.max(end, timestamp);
+    const key = format(date, keyFormat);
+    const bucket = totals.get(key) ?? { operaciones: 0, monto: 0 };
+    const amount = Number(sale.monto);
+    bucket.operaciones += 1;
+    if (Number.isFinite(amount)) bucket.monto += amount;
+    totals.set(key, bucket);
+  }
+
+  if (!totals.size) return [];
+  const interval = { start: new Date(start), end: new Date(end) };
+  const dates = byHour ? eachHourOfInterval(interval) : byMonth ? eachMonthOfInterval(interval) : eachDayOfInterval(interval);
+  const label = new Intl.DateTimeFormat("es-MX", byHour
+    ? { hour: "2-digit", minute: "2-digit", hour12: false }
+    : byMonth ? { month: "short" } : { day: "numeric", month: "short" });
+  return dates.map((date) => ({
+    label: label.format(date),
+    ...(totals.get(format(date, keyFormat)) ?? { operaciones: 0, monto: 0 }),
+  }));
+}
+
 const HistorialRecargas = () => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
 
   const [recargas, setRecargas] = useState([]);
+  const [historyStatus, setHistoryStatus] = useState("loading");
 
   // ✅ Nuevo filtro: rango + controles
   const [rango, setRango] = useState("hoy");
@@ -168,13 +164,22 @@ const HistorialRecargas = () => {
   const [ticketBlobUrl, setTicketBlobUrl] = useState("");
 
   useEffect(() => {
-    axios.get("/ver-recargas").then((res) => setRecargas(res.data));
+    const controller = new AbortController();
+    axios.get("/ver-recargas", { signal: controller.signal }).then(({ data }) => {
+      if (controller.signal.aborted) return;
+      if (!Array.isArray(data)) throw new Error("Respuesta de historial inválida.");
+      setRecargas(data);
+      setHistoryStatus("ready");
+    }).catch(() => {
+      if (!controller.signal.aborted) setHistoryStatus("error");
+    });
+    return () => controller.abort();
   }, []);
 
   const recargasFiltradas = useMemo(() => {
     const hoy = new Date();
     return recargas.filter((r) => {
-      const fecha = parseISO(r.created_at);
+      const fecha = parseISO(r.created_at ?? "");
       switch (rango) {
         case "hoy":
           return isSameDay(fecha, hoy);
@@ -191,6 +196,10 @@ const HistorialRecargas = () => {
       }
     });
   }, [recargas, rango, fechaSeleccionada, mesSeleccionado, anioSeleccionado]);
+
+  const activity = useMemo(() => salesActivity(recargasFiltradas, rango), [recargasFiltradas, rango]);
+  const totalAmount = activity.reduce((total, row) => total + row.monto, 0);
+  const granularity = rango === "hoy" || rango === "dia" ? "por hora" : rango === "anio" ? "por mes" : "por día";
 
   const abrirModalEnvio = (recarga) => {
     setRecargaSeleccionada(recarga);
@@ -267,214 +276,178 @@ const HistorialRecargas = () => {
     <>
       <SEO titleTemplate="Ventas" />
 
-      <Box sx={{ bgcolor: "background.default", position: "relative" }}>
-        <Box
-          sx={{
-            position: "absolute",
-            inset: 0,
-            pointerEvents: "none",
-            bgcolor: "background.default",
-          }}
-        />
+      <Stack spacing={1.5}>
+        <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1}>
+          <Typography component="h1" variant="h4">Historial de ventas</Typography>
+          <Button component={Link} to="/tokens" variant="outlined" size="small">Tokens</Button>
+        </Stack>
 
-        <Container maxWidth={false} disableGutters sx={{ position: "relative", pb: 2 }}>
-          <Button component={Link} to="/tokens" variant="outlined" sx={{ mb: 2 }}>
-            Tokens
-          </Button>
-          <Box sx={{ mb: 2 }}>
-            <Typography
-              component="h1"
-              variant="h5"
-              sx={{
-                fontWeight: 800,
-              }}
-            >
-              Historial de ventas
-            </Typography>
-            <Typography sx={{ color: "text.secondary", mt: 0.4 }}>
-              Consulta tus recargas y filtra por fecha.
-            </Typography>
-          </Box>
+        {historyStatus === "error" && <Alert severity="error">No se pudo cargar el historial de ventas.</Alert>}
 
-          {/* FILTROS: “otra manera” */}
-          <Paper
-            elevation={0}
-            sx={{
-              p: 2,
-              borderRadius: 3,
-              background: "var(--tlr-surface, #fff)",
-              border: "1px solid rgba(15,23,42,0.10)",
-              boxShadow: "0 18px 45px rgba(2,6,23,0.06)",
-              mb: 2,
-              position: "relative",
-              overflow: "visible", // ✅ para que NO se recorte el DatePicker
-            }}
-          >
-            <Box
-              sx={{
-                position: "absolute",
-                inset: -220,
-                pointerEvents: "none",
-                opacity: 0.7,
-                bgcolor: "background.default",
-                filter: "blur(2px)",
-              }}
-            />
+        <Panel title="Periodo">
+          <Stack direction={{ xs: "column", md: "row" }} spacing={1.5} alignItems={{ xs: "stretch", md: "center" }}>
+            {/* Rango */}
+            <Box sx={{ flex: 1 }}>
+              <Typography sx={{ fontWeight: 950, color: "text.primary", mb: 0.8 }}>
+                Rango
+              </Typography>
+              <Select
+                value={rango}
+                onChange={(e) => handleChangeRango(e.target.value)}
+                fullWidth
+                size="small"
+                sx={fieldSx}
+                inputProps={{ "aria-label": "Rango" }}
+              >
+                {ranges.map((r) => (
+                  <MenuItem key={r.value} value={r.value}>
+                    {r.label}
+                  </MenuItem>
+                ))}
+              </Select>
+            </Box>
 
-            <Box sx={{ position: "relative", zIndex: 1 }}>
-              <Stack direction={{ xs: "column", md: "row" }} spacing={1.5} alignItems={{ xs: "stretch", md: "center" }}>
-                {/* Rango */}
-                <Box sx={{ flex: 1 }}>
-                  <Typography sx={{ fontWeight: 950, color: "text.primary", mb: 0.8 }}>
-                    Rango
-                  </Typography>
+            {/* Controles dinámicos */}
+            <Box sx={{ flex: 1 }}>
+              <Typography sx={{ fontWeight: 950, color: "text.primary", mb: 0.8 }}>
+                Ajustes
+              </Typography>
+
+              {rango === "dia" && (
+                <Box sx={{ width: "100%" }}>
+                  <DatePicker
+                    selected={fechaSeleccionada}
+                    onChange={(date) => date && setFechaSeleccionada(date)}
+                    withPortal={isMobile} // ✅ mejor UX móvil
+                    popperPlacement="bottom-start"
+                    popperProps={{ strategy: "fixed" }}
+                    customInput={
+                      <Button
+                        variant="outlined"
+                        fullWidth
+                        sx={{
+                          textTransform: "none",
+                          fontWeight: 950,
+                          borderRadius: 2.6,
+                          py: 1,
+                          borderColor: "rgba(0,123,255,0.25)",
+                          color: "text.primary",
+                          background: "rgba(0,123,255,0.05)",
+                          "&:hover": { background: "rgba(0,123,255,0.09)" },
+                        }}
+                      >
+                        📅 Elegir día: {format(fechaSeleccionada, "yyyy-MM-dd")}
+                      </Button>
+                    }
+                  />
+                </Box>
+              )}
+
+              {rango === "mes" && (
+                <Stack direction={{ xs: "column", sm: "row" }} spacing={1.2}>
                   <Select
-                    value={rango}
-                    onChange={(e) => handleChangeRango(e.target.value)}
-                    fullWidth
+                    value={mesSeleccionado}
+                    onChange={(e) => setMesSeleccionado(Number(e.target.value))}
                     size="small"
-                    sx={{
-                      ...fieldSx,
-                      "& .MuiOutlinedInput-root": { ...fieldSx["& .MuiOutlinedInput-root"], borderRadius: 2.6 },
-                    }}
+                    fullWidth
+                    sx={fieldSx}
                   >
-                    {ranges.map((r) => (
-                      <MenuItem key={r.value} value={r.value}>
-                        {r.label}
+                    {meses.map((m) => (
+                      <MenuItem key={m.value} value={m.value}>
+                        {m.label}
                       </MenuItem>
                     ))}
                   </Select>
+
+                  <Select
+                    value={anioSeleccionado}
+                    onChange={(e) => setAnioSeleccionado(Number(e.target.value))}
+                    size="small"
+                    fullWidth
+                    sx={fieldSx}
+                  >
+                    {years.map((y) => (
+                      <MenuItem key={y} value={y}>
+                        {y}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </Stack>
+              )}
+
+              {rango === "anio" && (
+                <Select
+                  value={anioSeleccionado}
+                  onChange={(e) => setAnioSeleccionado(Number(e.target.value))}
+                  size="small"
+                  fullWidth
+                  sx={fieldSx}
+                >
+                  {years.map((y) => (
+                    <MenuItem key={y} value={y}>
+                      {y}
+                    </MenuItem>
+                  ))}
+                </Select>
+              )}
+
+              {(rango === "hoy" || rango === "semana") && (
+                <Box
+                  sx={{
+                    p: 1.4,
+                    borderRadius: 2.6,
+                    border: "1px solid rgba(0,123,255,0.20)",
+                    background: "rgba(0,123,255,0.05)",
+                    color: "text.secondary",
+                    fontWeight: 800,
+                  }}
+                >
+                  {rango === "hoy" ? "Mostrando ventas de hoy." : "Mostrando ventas de esta semana."}
                 </Box>
-
-                {/* Controles dinámicos */}
-                <Box sx={{ flex: 1 }}>
-                  <Typography sx={{ fontWeight: 950, color: "text.primary", mb: 0.8 }}>
-                    Ajustes
-                  </Typography>
-
-                  {rango === "dia" && (
-                    <Box sx={{ width: "100%" }}>
-                      <DatePicker
-                        selected={fechaSeleccionada}
-                        onChange={(date) => setFechaSeleccionada(date)}
-                        withPortal={isMobile} // ✅ mejor UX móvil
-                        popperPlacement="bottom-start"
-                        popperProps={{ strategy: "fixed" }}
-                        customInput={
-                          <Button
-                            variant="outlined"
-                            fullWidth
-                            sx={{
-                              textTransform: "none",
-                              fontWeight: 950,
-                              borderRadius: 2.6,
-                              py: 1,
-                              borderColor: "rgba(0,123,255,0.25)",
-                              color: "text.primary",
-                              background: "rgba(0,123,255,0.05)",
-                              "&:hover": { background: "rgba(0,123,255,0.09)" },
-                            }}
-                          >
-                            📅 Elegir día: {format(fechaSeleccionada, "yyyy-MM-dd")}
-                          </Button>
-                        }
-                      />
-                    </Box>
-                  )}
-
-                  {rango === "mes" && (
-                    <Stack direction={{ xs: "column", sm: "row" }} spacing={1.2}>
-                      <Select
-                        value={mesSeleccionado}
-                        onChange={(e) => setMesSeleccionado(Number(e.target.value))}
-                        size="small"
-                        fullWidth
-                        sx={fieldSx}
-                      >
-                        {meses.map((m) => (
-                          <MenuItem key={m.value} value={m.value}>
-                            {m.label}
-                          </MenuItem>
-                        ))}
-                      </Select>
-
-                      <Select
-                        value={anioSeleccionado}
-                        onChange={(e) => setAnioSeleccionado(Number(e.target.value))}
-                        size="small"
-                        fullWidth
-                        sx={fieldSx}
-                      >
-                        {years.map((y) => (
-                          <MenuItem key={y} value={y}>
-                            {y}
-                          </MenuItem>
-                        ))}
-                      </Select>
-                    </Stack>
-                  )}
-
-                  {rango === "anio" && (
-                    <Select
-                      value={anioSeleccionado}
-                      onChange={(e) => setAnioSeleccionado(Number(e.target.value))}
-                      size="small"
-                      fullWidth
-                      sx={fieldSx}
-                    >
-                      {years.map((y) => (
-                        <MenuItem key={y} value={y}>
-                          {y}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  )}
-
-                  {(rango === "hoy" || rango === "semana") && (
-                    <Box
-                      sx={{
-                        p: 1.4,
-                        borderRadius: 2.6,
-                        border: "1px solid rgba(0,123,255,0.20)",
-                        background: "rgba(0,123,255,0.05)",
-                        color: "rgba(11,18,32,0.80)",
-                        fontWeight: 800,
-                      }}
-                    >
-                      {rango === "hoy" ? "Mostrando ventas de hoy." : "Mostrando ventas de esta semana."}
-                    </Box>
-                  )}
-                </Box>
-
-                <Box sx={{ alignSelf: { xs: "stretch", md: "flex-end" } }}>
-                  <Chip
-                    label={`${recargasFiltradas.length} venta(s)`}
-                    sx={{
-                      fontWeight: 950,
-                      borderRadius: 2.2,
-                      background: "rgba(2,6,23,0.06)",
-                      border: "1px solid rgba(15,23,42,0.10)",
-                      height: 40,
-                      width: { xs: "100%", md: "auto" },
-                      justifyContent: "center",
-                    }}
-                  />
-                </Box>
-              </Stack>
+              )}
             </Box>
-          </Paper>
 
-          {/* LISTADO */}
-          <Paper
-            elevation={0}
-            sx={{
-              borderRadius: 3,
-              overflow: "hidden",
-              background: "var(--tlr-surface, #fff)",
-              border: "1px solid rgba(15,23,42,0.10)",
-              boxShadow: "0 18px 45px rgba(2,6,23,0.06)",
-            }}
-          >
+          </Stack>
+        </Panel>
+
+        {historyStatus === "loading" && <CircularProgress size={24} aria-label="Cargando historial de ventas" />}
+
+        {historyStatus === "ready" && (
+          <>
+            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))" }, gap: 1.5 }}>
+              <Stack component="section" className="tlr-dashboard-brand-card tlr-commission-hero" spacing={0.75} sx={{ p: 2, borderRadius: "16px" }}>
+                <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1}>
+                  <Typography component="h2" variant="body2" fontWeight={800}>Operaciones del periodo</Typography>
+                  <Box aria-hidden="true" sx={{ display: "grid", placeItems: "center", bgcolor: "#ffffff19", borderRadius: "8px", width: 30, height: 30 }}>
+                    <HistoryOutlined fontSize="small" />
+                  </Box>
+                </Stack>
+                <Typography className="tlr-panel-number" fontWeight={800} fontSize={24}>
+                  {countFormat.format(recargasFiltradas.length)}
+                </Typography>
+              </Stack>
+              <Panel title="Monto registrado" description="Incluye todos los estados">
+                <Typography className="tlr-panel-number" fontWeight={800} fontSize={24}>
+                  {moneyMXN(totalAmount)} MXN
+                </Typography>
+              </Panel>
+            </Box>
+
+            {activity.length > 0 && (
+              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" }, gap: 1.5 }}>
+                <Panel title={`Operaciones ${granularity}`}>
+                  <ActivityPlot title="Operaciones del periodo" rows={activity} measure="operaciones" operationsLabel="Operaciones" />
+                </Panel>
+                <Panel title={`Monto ${granularity}`} description="Incluye todos los estados">
+                  <ActivityPlot title="Monto del periodo" rows={activity} measure="monto" amountLabel="Monto registrado" />
+                </Panel>
+              </Box>
+            )}
+          </>
+        )}
+
+        {historyStatus === "ready" && (
+          <Paper component="section" aria-label="Detalle de ventas" variant="outlined" sx={{ minWidth: 0, overflow: "hidden" }}>
             {isMobile ? (
               <Box sx={{ p: 2 }}>
                 <AnimatePresence>
@@ -517,24 +490,20 @@ const HistorialRecargas = () => {
                                   </Typography>
                                 </Box>
                                 <Chip
-                                  label={chip.label || "—"}
-                                  sx={{
-                                    fontWeight: 950,
-                                    borderRadius: 2,
-                                    background: chip.bg,
-                                    border: `1px solid ${chip.bd}`,
-                                    color: chip.fg,
-                                  }}
+                                  label={r.status || "—"}
+$3size="small"
+$3variant="outlined"
+$3color={chip}
                                 />
                               </Stack>
 
                               <Divider sx={{ my: 1.3, borderColor: "rgba(15,23,42,0.10)" }} />
 
                               <Stack spacing={0.7}>
-                                <Typography sx={{ color: "rgba(11,18,32,0.84)" }}>
+                                <Typography sx={{ color: "text.secondary" }}>
                                   <b>Producto:</b> {codigo}
                                 </Typography>
-                                <Typography sx={{ color: "rgba(11,18,32,0.84)" }}>
+                                <Typography sx={{ color: "text.secondary" }}>
                                   <b>Referencia:</b> {r.referencia || "—"}
                                 </Typography>
 
@@ -542,12 +511,12 @@ const HistorialRecargas = () => {
                                   {carrierLogo && (
                                     <img src={carrierLogo} alt={carrierName} style={{ height: 20, width: "auto" }} />
                                   )}
-                                  <Typography sx={{ color: "rgba(11,18,32,0.78)" }}>
+                                  <Typography sx={{ color: "text.secondary" }}>
                                     <b>Compañía:</b> {carrierName}
                                   </Typography>
                                 </Stack>
 
-                                <Typography sx={{ color: "rgba(11,18,32,0.78)" }}>
+                                <Typography sx={{ color: "text.secondary" }}>
                                   <b>Tipo:</b> {tipo}
                                 </Typography>
                               </Stack>
@@ -600,6 +569,9 @@ const HistorialRecargas = () => {
                   </TableHead>
 
                   <TableBody>
+                    {!recargasFiltradas.length && (
+                      <TableRow><TableCell colSpan={8} align="center">No hay recargas para este filtro.</TableCell></TableRow>
+                    )}
                     {recargasFiltradas.map((r) => {
                       const chip = statusChip(r.status);
                       const carrierName = r.producto?.carrier?.Nombre || "Sin compañía";
@@ -634,15 +606,10 @@ const HistorialRecargas = () => {
                           <TableCell>{tipo}</TableCell>
                           <TableCell>
                             <Chip
-                              label={chip.label || "—"}
-                              size="small"
-                              sx={{
-                                fontWeight: 950,
-                                borderRadius: 2,
-                                background: chip.bg,
-                                border: `1px solid ${chip.bd}`,
-                                color: chip.fg,
-                              }}
+                              label={r.status || "—"}
+$3size="small"
+$3variant="outlined"
+$3color={chip}
                             />
                           </TableCell>
                           <TableCell>
@@ -672,6 +639,7 @@ const HistorialRecargas = () => {
               </TableContainer>
             )}
           </Paper>
+        )}
 
           {/* Modal WhatsApp */}
           <Dialog open={modalOpen} onClose={() => setModalOpen(false)} maxWidth="xs" fullWidth>
@@ -760,8 +728,7 @@ const HistorialRecargas = () => {
               {snackbar.message}
             </Alert>
           </Snackbar>
-        </Container>
-      </Box>
+      </Stack>
     </>
   );
 };

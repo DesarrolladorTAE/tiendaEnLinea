@@ -49,11 +49,11 @@ const ProductGridSingle = ({
           {product.discount || product.new ? (
             <div className="product-img-badges">
               {product.discount ? (
-                <span className="pink">-{product.discount}%</span>
+                <span className="product-badge-discount">-{product.discount}%</span>
               ) : (
                 ""
               )}
-              {product.new ? <span className="purple">New</span> : ""}
+              {product.new ? <span className="product-badge-new">New</span> : ""}
             </div>
           ) : (
             ""

@@ -1,52 +1,31 @@
-import React, { useEffect } from 'react';
-import Modal from 'react-modal';
-import { motion } from 'framer-motion';
-import { FaSmileWink, FaRegSmileBeam } from 'react-icons/fa';
-import confetti from 'canvas-confetti';
+import React, { useEffect, useId } from "react";
+import { Box, Button, Dialog, DialogActions, DialogTitle } from "@mui/material";
+import { FaRegSmileBeam, FaSmileWink } from "react-icons/fa";
+import confetti from "canvas-confetti";
 
-Modal.setAppElement('#root');
+export default function AnimatedModal({ isOpen, onRequestClose, message = "¡Hasta luego!", tipo = "bye" }) {
+  const titleId = useId();
+  useEffect(() => {
+    if (!isOpen) return;
+    confetti({
+      particleCount: 100,
+      spread: 70,
+      origin: { y: 0.6 },
+      colors: ["#005d9c", "#38b6ff", "#e6f4ff"],
+      disableForReducedMotion: true,
+    });
+  }, [isOpen]);
 
-const AnimatedModal = ({ isOpen, onRequestClose, message = "¡Hasta luego!", tipo = "bye" }) => {
-    useEffect(() => {
-        if (isOpen) {
-            confetti({
-                particleCount: 100,
-                spread: 70,
-                origin: { y: 0.6 },
-            });
-        }
-    }, [isOpen]);
-
-    return (
-        <Modal
-            isOpen={isOpen}
-            onRequestClose={onRequestClose}
-            contentLabel="Mensaje de sesión"
-            className="modaaal-content"
-            overlayClassName="modal-overlaaay"
-        >
-            <motion.div
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.3 }}
-                className="text-center"
-            >
-                {tipo === 'bye' ? (
-                    <FaSmileWink size={60} color="#be4bdb" />
-                ) : (
-                    <FaRegSmileBeam size={60} color="#4dabf7" />
-                )}
-                <h2 className="mt-4 text-xl font-bold text-gray-800">{message}</h2>
-                <button
-                    onClick={onRequestClose}
-                    className="mt-6 px-4 py-2 bg-purple-500 text-white rounded hover:bg-purple-600"
-                >
-                    Cerrar
-                </button>
-            </motion.div>
-        </Modal>
-    );
-};
-
-export default AnimatedModal;
+  const Icon = tipo === "bye" ? FaSmileWink : FaRegSmileBeam;
+  return (
+    <Dialog open={isOpen} onClose={onRequestClose} aria-labelledby={titleId} maxWidth="xs" fullWidth>
+      <DialogTitle id={titleId} sx={{ textAlign: "center" }}>
+        <Box sx={{ color: "primary.main", mb: 1.5 }}><Icon size={48} aria-hidden="true" /></Box>
+        {message}
+      </DialogTitle>
+      <DialogActions sx={{ justifyContent: "center" }}>
+        <Button onClick={onRequestClose} variant="contained">Cerrar</Button>
+      </DialogActions>
+    </Dialog>
+  );
+}

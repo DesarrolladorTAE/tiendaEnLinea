@@ -19,7 +19,6 @@ import { ThemeProvider } from "@mui/material/styles";
 import ThemeToggle, { useColorMode } from "./components/ThemeToggle";
 import { panelTheme, darkPanelTheme } from "./layouts/panelTheme";
 import { HelmetProvider } from "react-helmet-async";
-import NavidadToggle from "./components/NavidadToggle";
 
 // 🧩 Inicializa los productos en Redux
 store.dispatch(setProducts(products));
@@ -42,8 +41,6 @@ function ThemedApp() {
 root.render(
   <Provider store={store}>
     <PersistProvider>
-          {/* 🎄 Botón y nieve global */}
-      {/* <NavidadToggle /> */}
       <ThemedApp />
     </PersistProvider>
   </Provider>

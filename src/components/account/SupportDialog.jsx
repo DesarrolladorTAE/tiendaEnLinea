@@ -34,7 +34,7 @@ export default function SupportDialog({ open, onClose, name }) {
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose}>Cancelar</Button>
-          <Button type="submit" variant="contained" startIcon={<WhatsAppIcon />} disabled={!problem.trim()}>Abrir WhatsApp</Button>
+          <Button type="submit" variant="contained" startIcon={<WhatsAppIcon />} disabled={!problem.trim()}>Enviar</Button>
         </DialogActions>
       </form>
     </Dialog>

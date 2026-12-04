@@ -1,62 +1,55 @@
-import React from "react";
-import { Fragment } from "react";
-import { Link, useLocation } from "react-router-dom"; 
+import React, { useEffect } from "react";
+import { Box, Button, Paper, Stack, Typography } from "@mui/material";
+import ArrowBack from "@mui/icons-material/ArrowBack";
+import ErrorOutline from "@mui/icons-material/ErrorOutline";
+import LinkOffOutlined from "@mui/icons-material/LinkOffOutlined";
+import Refresh from "@mui/icons-material/Refresh";
+import { Link } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
 import SEO from "../../components/seo";
- import LayoutOne from "../../layouts/LayoutOne";
- import Breadcrumb from "../../wrappers/breadcrumb/Breadcrumb";
+import { loadUserFromStorage } from "../../store/slices/userSlice";
 
-const NotFound = () => {
-  let { pathname } = useLocation();
+export default function NotFound({ systemError = false }) {
+  const dispatch = useDispatch();
+  const { isAuthenticated, sessionLoaded } = useSelector((state) => state.user);
+  const destination = isAuthenticated ? "/inicio" : "/";
+  const title = systemError ? "Algo salió mal" : "Página no encontrada";
+  const description = systemError
+    ? "No pudimos cargar esta pantalla. Puedes reintentar o volver al inicio."
+    : "La página que buscas ya no está disponible o la dirección cambió.";
+  const StatusIcon = systemError ? ErrorOutline : LinkOffOutlined;
+
+  useEffect(() => {
+    if (!sessionLoaded) dispatch(loadUserFromStorage());
+  }, [dispatch, sessionLoaded]);
 
   return (
-    <Fragment>
-      <SEO
-        titleTemplate="Página no encontrada"
-        description="Esta página no está disponible. Consulta el catálogo de paquetes de TeLoRecargo."
-        noindex
-      />
-      <LayoutOne headerTop="visible">
-        {/* breadcrumb */}
-        <Breadcrumb 
-          pages={[
-            {label: "Home", path: "/" },
-            {label: "404 page", path: pathname }
-          ]} 
-        />
-        <div className="error-area pt-40 pb-100">
-          <div className="container">
-            <div className="row justify-content-center">
-              <div className="col-xl-7 col-lg-8 text-center">
-                <div className="error">
-                  <h1>404</h1>
-                  <h2>OPPS! PAGE NOT FOUND</h2>
-                  <p>
-                    Sorry but the page you are looking for does not exist, have
-                    been removed, name changed or is temporarity unavailable.
-                  </p>
-                  <form className="searchform mb-50">
-                    <input
-                      type="text"
-                      name="search"
-                      id="error_search"
-                      placeholder="Search..."
-                      className="searchform__input"
-                    />
-                    <button type="submit" className="searchform__submit">
-                      <i className="fa fa-search" />
-                    </button>
-                  </form>
-                  <Link to={"/"} className="error-btn">
-                    Back to home page
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </LayoutOne>
-    </Fragment>
+    <>
+      <SEO titleTemplate={title} description={description} noindex />
+      <Box component="main" sx={{ minHeight: "100dvh", display: "grid", placeItems: "center", px: 2, py: 4, bgcolor: "background.default" }}>
+        <Paper variant="outlined" sx={{ width: "100%", maxWidth: 520, p: { xs: 2.5, sm: 4 } }}>
+          <Stack spacing={2}>
+            <Box component="svg" role="img" aria-label="TeLoRecargo" viewBox="15 110 482 295"
+              sx={{ width: 132, borderRadius: 1, bgcolor: "common.white", p: 0.5 }}>
+              <image href="/assets/img/logo3.png" width="512" height="512" />
+            </Box>
+            <Box sx={{ display: "grid", placeItems: "center", width: 44, height: 44, borderRadius: 2, bgcolor: "action.selected", color: "primary.main" }}>
+              <StatusIcon aria-hidden="true" />
+            </Box>
+            <Box>
+              <Typography variant="body2" color="primary.main" fontWeight={800}>{systemError ? "Error del sistema" : "Error 404"}</Typography>
+              <Typography component="h1" variant="h4" sx={{ mt: 0.5 }}>{title}</Typography>
+              <Typography color="text.secondary" sx={{ mt: 1 }}>{description}</Typography>
+            </Box>
+            <Stack direction={{ xs: "column", sm: "row" }} gap={1}>
+              <Button component={Link} to={destination} replace disabled={!sessionLoaded} variant="contained" startIcon={<ArrowBack />}>
+                {isAuthenticated ? "Volver al inicio" : "Ir a la página principal"}
+              </Button>
+              {systemError && <Button variant="outlined" startIcon={<Refresh />} onClick={() => window.location.reload()}>Reintentar</Button>}
+            </Stack>
+          </Stack>
+        </Paper>
+      </Box>
+    </>
   );
-};
-
-export default NotFound;
+}

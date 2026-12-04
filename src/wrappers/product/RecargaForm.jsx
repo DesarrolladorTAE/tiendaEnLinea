@@ -32,7 +32,6 @@ import { getAllContacts } from "../../services/contacts";
 import { motion } from "framer-motion";
 import ProductListActions from "../../components/account/ProductListActions";
 import PackageShare from "../../components/packages/PackageShare";
-import PackageChoices from "../../components/packages/PackageChoices";
 import { moneyMXN } from "../../layouts/panelTheme";
 
 const fieldSx = {
@@ -67,7 +66,13 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
   const dispatch = useDispatch();
   const user = useSelector((state) => state.user.user);
   const saldo = Number(user?.saldo || 0);
-  const showsPackageCards = carrier?.Categoria?.toLowerCase() === "paquetes";
+  const isPackage = carrier?.Categoria?.toLowerCase() === "paquetes";
+  const amountPrompt = isPackage ? "Selecciona un paquete" : "Selecciona un monto";
+
+  function productLabel(product) {
+    const name = product.Nombre && product.Nombre !== "EMPTY" ? product.Nombre : "";
+    return isPackage && name ? `${name} · ${moneyMXN(product.Monto)}` : name || moneyMXN(product.Monto);
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -172,65 +177,56 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
         <Grid container spacing={2.2}>
           {/* Columna 1 */}
           <Grid item xs={12} md={6}>
-            {/* ✅ SELECT MONTO FIX + PLACEHOLDER + value=" " */}
-            {showsPackageCards ? (
-              <PackageChoices
-                products={productosFiltrados}
-                selected={productoSeleccionado}
-                onSelect={setProductoSeleccionado}
-              />
-            ) : (
-              <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-                <TextField
-                  select
-                  fullWidth
-                  label="Monto o Paquete"
-                  value={productoSeleccionado}
-                  onChange={(e) => setProductoSeleccionado(e.target.value)}
-                  variant="outlined"
-                  sx={{
-                    ...fieldSx,
-                    "& .MuiOutlinedInput-root": {
-                      ...fieldSx["& .MuiOutlinedInput-root"],
-                      height: 56,
-                      alignItems: "center",
-                    },
-                  }}
-                  SelectProps={{
-                    displayEmpty: true,
-                    renderValue: (selected) => {
-                      if (!selected || selected === " ") {
-                        return (
-                          <span style={{ color: "rgba(11,18,32,0.45)", fontWeight: 800 }}>
-                            Selecciona un monto
-                          </span>
-                        );
-                      }
-                      const p = productosFiltrados.find((x) => String(x.proID) === String(selected));
-                      return p?.Nombre && p?.Nombre !== "EMPTY" ? p.Nombre : `$${p?.Monto ?? ""}`;
-                    },
-                  }}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <PaymentIcon sx={{ color: "text.secondary" }} />
-                      </InputAdornment>
-                    ),
-                  }}
-                >
-                  <MenuItem value=" ">
-                    <em>Selecciona un monto</em>
-                  </MenuItem>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+              <TextField
+                select
+                fullWidth
+                label={isPackage ? "Monto del paquete" : "Monto"}
+                helperText={isPackage && !productosFiltrados.length ? "No hay paquetes disponibles." : undefined}
+                value={productoSeleccionado}
+                onChange={(e) => setProductoSeleccionado(e.target.value)}
+                variant="outlined"
+                sx={{
+                  ...fieldSx,
+                  "& .MuiOutlinedInput-root": {
+                    ...fieldSx["& .MuiOutlinedInput-root"],
+                    height: 56,
+                    alignItems: "center",
+                  },
+                }}
+                SelectProps={{
+                  displayEmpty: true,
+                  renderValue: (selected) => {
+                    if (!selected || selected === " ") {
+                      return (
+                        <span style={{ color: "rgba(11,18,32,0.45)", fontWeight: 800 }}>
+                          {amountPrompt}
+                        </span>
+                      );
+                    }
+                    return producto ? productLabel(producto) : amountPrompt;
+                  },
+                }}
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <PaymentIcon sx={{ color: "text.secondary" }} />
+                    </InputAdornment>
+                  ),
+                }}
+              >
+                <MenuItem value=" ">
+                  <em>{amountPrompt}</em>
+                </MenuItem>
 
-                  {productosFiltrados.map((p) => (
-                    <MenuItem key={p.proID} value={p.proID}>
-                      {p.Nombre && p.Nombre !== "EMPTY" ? p.Nombre : `$${p.Monto}`}
-                    </MenuItem>
-                  ))}
-                </TextField>
-                {producto && <ProductListActions productId={producto.Codigo} compact />}
-              </Box>
-            )}
+                {productosFiltrados.map((p) => (
+                  <MenuItem key={p.proID} value={p.proID}>
+                    {productLabel(p)}
+                  </MenuItem>
+                ))}
+              </TextField>
+              {producto && <ProductListActions productId={producto.Codigo} compact />}
+            </Box>
 
             {/* ✅ SELECT CONTACTO FIX + PLACEHOLDER + value=" " */}
             <Box mt={2}>
@@ -467,7 +463,6 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
                     </Typography>
                   </Grid>
                 </Grid>
-                {showsPackageCards && <ProductListActions productId={producto.Codigo} compact />}
                 {String(producto.Categoria || carrier?.Categoria).toLowerCase() === "paquetes" && <PackageShare product={producto} />}
               </Paper>
             </motion.div>

@@ -28,6 +28,7 @@ import PanelLayout from "./layouts/PanelLayout";
 import Dashboard from "./pages/admin/Dashboard";
 import axios from "../src/axiosConfig.js";
 import SEO from "./components/seo";
+import NotFound from "./pages/other/NotFound";
 import { LEGACY_ROUTES } from "./utils/publicSeo.mjs";
 import { MARKETING_PAGES } from "./content/marketing.mjs";
 
@@ -46,17 +47,11 @@ const ShopGridPaquet = lazy(() => import("./pages/shop/ShopGridPaquet.jsx"));
 const Product = lazy(() => import("./pages/shop-product/Product.jsx"));
 
 // Other pages
-const About = lazy(() => import("./pages/other/About.jsx"));
 const MyContacts = lazy(() => import("./pages/other/MyContacts.jsx"));
 const MyAccount = lazy(() => import("./pages/other/MyAccount.jsx"));
 const Wallet = lazy(() => import("./pages/other/Wallet.jsx"));
-const Contact = lazy(() => import("./pages/other/Contact.jsx"));
-const Cart = lazy(() => import("./pages/other/Cart.jsx"));
 const Wishlist = lazy(() => import("./pages/other/Wishlist.jsx"));
 const Compare = lazy(() => import("./pages/other/Compare.jsx"));
-const Checkout = lazy(() => import("./pages/other/Checkout.jsx"));
-const NotFound = lazy(() => import("./pages/other/NotFound.jsx"));
-const RecargarSaldo = lazy(() => import("./pages/other/RecargarSaldo.jsx"));
 const HistorialRecargas = lazy(() =>
   import("./pages/other/HistorialRecargas.jsx")
 );
@@ -64,7 +59,6 @@ const Integraciones = lazy(() => import("./pages/other/Integraciones.jsx"));
 const PublicPackages = lazy(() => import("./pages/other/PublicPackages.jsx"));
 const Agentes = lazy(() => import("./pages/other/Agentes.jsx"));
 const Loginmui = lazy(() => import("./pages/other/loginmui.jsx"));
-const InicioAgente = lazy(() => import("./pages/home/InicioAgente.jsx"));
 const SaldoRecarga = lazy(() => import("./pages/other/SaldoRecarga.jsx"));
 const LegalTerms = lazy(() => import("./pages/other/LegalTerms.jsx"));
 const LandingPage = lazy(() => import("./pages/landing/LandingPage.jsx"));
@@ -206,11 +200,38 @@ const AppContent = () => {
   );
 };
 
+class ScreenErrorBoundary extends React.Component {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidUpdate(previous) {
+    if (this.state.failed && previous.locationKey !== this.props.locationKey) {
+      this.setState({ failed: false });
+    }
+  }
+
+  render() {
+    return this.state.failed ? <NotFound systemError /> : this.props.children;
+  }
+}
+
+function RoutedApp() {
+  const { key } = useLocation();
+  return (
+    <ScreenErrorBoundary locationKey={key}>
+      <AccountProductsProvider>
+        <AppContent />
+      </AccountProductsProvider>
+    </ScreenErrorBoundary>
+  );
+}
+
 const App = () => (
   <Router>
-    <AccountProductsProvider>
-      <AppContent />
-    </AccountProductsProvider>
+    <RoutedApp />
   </Router>
 );
 

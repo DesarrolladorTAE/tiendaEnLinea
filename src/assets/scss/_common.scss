@@ -108,15 +108,9 @@ span {
   transition: all 0.3s ease 0s;
 }
 
-*:focus {
-  outline: none !important;
-}
-
-a:focus {
-  text-decoration: none;
-
-  color: inherit;
-  outline: none;
+::selection {
+  background-color: #c8eaff;
+  color: #08385f;
 }
 
 a:hover {
@@ -1650,12 +1644,6 @@ textarea:focus {
     - Background Color
 ------------------------------------------*/
 
-.bg-purple {
-  background-color: #f0e0ff;
-}
-.bg-purple-2 {
-  background-color: #cea1f8;
-}
 .bg-gray {
   background-color: #f6f6f8;
 }

@@ -79,49 +79,23 @@ const RecargaForm = ({ submitting, onSubmit, receiptFile, setReceiptFile }) => {
   };
 
   return (
-    <Paper
-      elevation={0}
-      sx={{
-        position: "relative",
-        p: { xs: 2.2, sm: 3 },
-        borderRadius: 3,
-        overflow: "hidden",
-        background: "rgba(255,255,255,0.92)",
-        border: "1px solid rgba(15,23,42,0.10)",
-        boxShadow: "0 18px 45px rgba(2, 6, 23, 0.10)",
-        minHeight: 380,
-      }}
-    >
-      {/* Acento suave */}
-      <Box
-        sx={{
-          position: "absolute",
-          inset: -160,
-          pointerEvents: "none",
-          opacity: 0.8,
-          background:
-            "radial-gradient(closest-side at 20% 20%, rgba(0,229,255,0.10), transparent 60%)," +
-            "radial-gradient(closest-side at 75% 35%, rgba(25,118,210,0.12), transparent 60%)",
-          filter: "blur(2px)",
-        }}
-      />
-
-      <Box sx={{ position: "relative", zIndex: 1 }}>
-        <Stack direction="row" alignItems="center" justifyContent="space-between" mb={1}>
-          <Typography sx={{ color: "#0b1220", fontWeight: 900 }}>
-            📝 Solicitud de recarga
+    <Paper component="section" variant="outlined" sx={{ minWidth: 0, p: { xs: 1.5, sm: 2 } }}>
+      <Box>
+        <Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={1} mb={1}>
+          <Typography component="h2" variant="subtitle1" fontWeight={800}>
+            Solicitud de recarga
           </Typography>
 
           <Chip
             icon={inHoursInitial ? <CheckCircleRoundedIcon /> : <WarningAmberRoundedIcon />}
             label={inHoursInitial ? "En horario" : "Fuera de horario"}
             sx={{
-              fontWeight: 900,
+              fontWeight: 800,
               background: inHoursInitial
                 ? "rgba(46, 204, 113, 0.12)"
                 : "rgba(255, 193, 7, 0.16)",
-              border: "1px solid rgba(15,23,42,0.10)",
-              "& .MuiChip-icon": { color: "rgba(11,18,32,0.85)" },
+              border: 1, borderColor: "divider",
+              "& .MuiChip-icon": { color: "text.primary" },
             }}
           />
         </Stack>
@@ -131,33 +105,32 @@ const RecargaForm = ({ submitting, onSubmit, receiptFile, setReceiptFile }) => {
           sx={{
             p: 1.6,
             borderRadius: 2.4,
-            background:
-              "linear-gradient(90deg, rgba(25,118,210,0.08), rgba(156,39,176,0.06))",
-            border: "1px solid rgba(15,23,42,0.10)",
+            bgcolor: "background.default",
+            border: 1, borderColor: "divider",
             mb: 2,
           }}
         >
           <Stack direction="row" alignItems="flex-start" spacing={1}>
-            <AccessTimeRoundedIcon sx={{ color: "rgba(25,118,210,0.95)", mt: "2px" }} />
+            <AccessTimeRoundedIcon sx={{ color: "primary.main", mt: "2px" }} />
             <Box>
-              <Typography sx={{ color: "#0b1220", fontWeight: 950 }}>
+              <Typography sx={{ color: "text.primary", fontWeight: 800 }}>
                 Horarios de atención
               </Typography>
-              <Typography sx={{ color: "rgba(11,18,32,0.80)" }}>
+              <Typography sx={{ color: "text.primary" }}>
                 • Lunes a viernes: <b>8:00 am – 5:00 pm</b>
                 <br />
                 • Sábado: <b>8:30 am – 2:00 pm</b>
                 <br />
                 • Domingo: <b>descanso</b>
               </Typography>
-              <Typography sx={{ color: "rgba(11,18,32,0.70)", mt: 0.8 }}>
+              <Typography sx={{ color: "text.secondary", mt: 0.8 }}>
                 Si envías fuera de horario, tu solicitud se registrará y se aplicará en el siguiente horario hábil.
               </Typography>
             </Box>
           </Stack>
         </Box>
 
-        <Divider sx={{ borderColor: "rgba(15,23,42,0.10)", mb: 2 }} />
+        <Divider sx={{ borderColor: "divider", mb: 2 }} />
 
         <Box
           component="form"
@@ -183,18 +156,7 @@ const RecargaForm = ({ submitting, onSubmit, receiptFile, setReceiptFile }) => {
                 error={!!fieldState.error}
                 helperText={fieldState.error?.message}
                 fullWidth
-                sx={{
-                  "& .MuiInputLabel-root": { color: "rgba(11,18,32,0.62)" },
-                  "& .MuiOutlinedInput-root": {
-                    color: "#0b1220",
-                    borderRadius: 2.2,
-                    background: "rgba(2, 6, 23, 0.02)",
-                    "& fieldset": { borderColor: "rgba(15,23,42,0.14)" },
-                    "&:hover fieldset": { borderColor: "rgba(25,118,210,0.35)" },
-                    "&.Mui-focused fieldset": { borderColor: "rgba(25,118,210,0.65)" },
-                  },
-                  "& .MuiFormHelperText-root": { color: "rgba(11,18,32,0.70)" },
-                }}
+                size="small"
               />
             )}
           />
@@ -204,8 +166,8 @@ const RecargaForm = ({ submitting, onSubmit, receiptFile, setReceiptFile }) => {
             sx={{
               p: 1.6,
               borderRadius: 2.4,
-              background: "rgba(2, 6, 23, 0.02)",
-              border: "1px dashed rgba(15,23,42,0.18)",
+              bgcolor: "action.hover",
+              border: 1, borderStyle: "dashed", borderColor: "divider",
             }}
           >
             <Stack
@@ -215,10 +177,10 @@ const RecargaForm = ({ submitting, onSubmit, receiptFile, setReceiptFile }) => {
               gap={1.2}
             >
               <Box>
-                <Typography sx={{ color: "#0b1220", fontWeight: 950 }}>
+                <Typography sx={{ color: "text.primary", fontWeight: 800 }}>
                   Comprobante (opcional)
                 </Typography>
-                <Typography sx={{ color: "rgba(11,18,32,0.70)" }}>
+                <Typography sx={{ color: "text.secondary" }}>
                   Acepta imagen o PDF.
                 </Typography>
               </Box>
@@ -230,13 +192,10 @@ const RecargaForm = ({ submitting, onSubmit, receiptFile, setReceiptFile }) => {
                   startIcon={<UploadFileRoundedIcon />}
                   sx={{
                     textTransform: "none",
-                    fontWeight: 950,
+                    fontWeight: 800,
                     borderRadius: 2.2,
                     py: 1.1,
                     px: 2.2,
-                    background: "linear-gradient(90deg, #ff4081, #9c27b0)",
-                    boxShadow: "0 12px 28px rgba(2, 6, 23, 0.12)",
-                    "&:hover": { filter: "brightness(1.03)", transform: "translateY(-1px)" },
                   }}
                 >
                   Subir archivo
@@ -255,14 +214,14 @@ const RecargaForm = ({ submitting, onSubmit, receiptFile, setReceiptFile }) => {
                     onClick={() => setReceiptFile(null)}
                     sx={{
                       textTransform: "none",
-                      fontWeight: 950,
+                      fontWeight: 800,
                       borderRadius: 2.2,
                       py: 1.1,
                       px: 2.2,
-                      color: "#0b1220",
-                      borderColor: "rgba(15,23,42,0.20)",
-                      background: "rgba(2, 6, 23, 0.02)",
-                      "&:hover": { background: "rgba(2, 6, 23, 0.05)" },
+                      color: "text.primary",
+                      borderColor: "divider",
+                      bgcolor: "action.hover",
+                      "&:hover": { bgcolor: "action.hover" },
                     }}
                   >
                     Quitar
@@ -273,7 +232,7 @@ const RecargaForm = ({ submitting, onSubmit, receiptFile, setReceiptFile }) => {
 
             {receiptFile && (
               <Box mt={1.6}>
-                <Typography sx={{ color: "rgba(11,18,32,0.86)" }}>
+                <Typography sx={{ color: "text.primary" }}>
                   Archivo seleccionado: <b>{receiptFile.name}</b>
                 </Typography>
 
@@ -288,8 +247,8 @@ const RecargaForm = ({ submitting, onSubmit, receiptFile, setReceiptFile }) => {
                         mt: 1.2,
                         borderRadius: 2.2,
                         overflow: "hidden",
-                        border: "1px solid rgba(15,23,42,0.10)",
-                        background: "rgba(2, 6, 23, 0.02)",
+                        border: 1, borderColor: "divider",
+                        bgcolor: "action.hover",
                       }}
                     >
                       <img
@@ -317,16 +276,9 @@ const RecargaForm = ({ submitting, onSubmit, receiptFile, setReceiptFile }) => {
             sx={{
               mt: 0.5,
               textTransform: "none",
-              fontWeight: 1000,
+              fontWeight: 800,
               borderRadius: 2.4,
               py: 1.4,
-              background: "linear-gradient(90deg, #00e5ff, #1976d2)",
-              boxShadow: "0 14px 34px rgba(2, 6, 23, 0.14)",
-              "&:hover": { filter: "brightness(1.03)", transform: "translateY(-1px)" },
-              "&.Mui-disabled": {
-                background: "rgba(2, 6, 23, 0.10)",
-                color: "rgba(11,18,32,0.55)",
-              },
             }}
           >
             {submitting ? <CircularProgress size={24} /> : "🚀 Enviar solicitud"}

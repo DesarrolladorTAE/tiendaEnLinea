@@ -10,12 +10,13 @@ import {
 import { useTheme } from "@mui/material/styles";
 import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import SEO from "../../components/seo";
 import withAuth from "../../components/withAuth";
 import axios from "../../axiosConfig";
 import { moneyMXN } from "../../layouts/panelTheme";
 import CommissionCard from "./CommissionCard";
+import { ActivityPlot, Panel } from "./DashboardChart";
 import "./dashboard.css";
 
 const shortcuts = [
@@ -80,23 +81,7 @@ function shortPeriod(value, monthly) {
   return Number.isNaN(date.valueOf()) ? String(value) : (monthly ? shortMonth : shortDay).format(date);
 }
 
-function Panel({ title, children, action, description }) {
-  return (
-    <Paper component="section" variant="outlined" sx={{ minWidth: 0, p: { xs: 1.5, sm: 2 }, borderRadius: "14px" }}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1} mb={1}>
-        <Box>
-          <Typography component="h2" variant="subtitle1" fontWeight={800}>{title}</Typography>
-          {description && <Typography variant="caption" color="text.secondary">{description}</Typography>}
-        </Box>
-        {action}
-      </Stack>
-      {children}
-    </Paper>
-  );
-}
-
 function ActivityChart({ points, monthly = false, measure, action }) {
-  const { palette } = useTheme();
   const rows = (points ?? []).map((point) => {
     const period = point.fecha ?? point.dia ?? point.mes ?? point.periodo ?? point.etiqueta;
     return {
@@ -112,22 +97,7 @@ function ActivityChart({ points, monthly = false, measure, action }) {
     <Panel title={title} description={monthly ? "Últimos seis meses" : "Evolución de tus ventas confirmadas"} action={action}>
       {!rows.some((row) => row[measure] != null) ? <Typography color="text.secondary">Sin datos para graficar.</Typography> : (
         <>
-          <Box role="img" aria-label={`${title} · ${measure === "monto" ? "Monto nominal" : "Operaciones exitosas"}`} sx={{ height: { xs: 158, sm: 188 } }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={rows} margin={{ top: 12, right: 12, bottom: 0, left: 0 }}>
-                <CartesianGrid vertical={false} stroke={palette.divider} strokeDasharray="4 4" />
-                <XAxis dataKey="label" tick={{ fill: palette.text.secondary, fontSize: 11 }} tickLine={false} minTickGap={22} />
-                <YAxis width={measure === "monto" ? 60 : 38} allowDecimals={measure === "monto"}
-                  tick={{ fill: palette.text.secondary, fontSize: 11 }} tickLine={false}
-                  tickFormatter={(value) => measure === "monto" ? `$${number.format(value)}` : number.format(value)} />
-                <Tooltip labelFormatter={(label, entries) => entries[0]?.payload?.detail || label}
-                  contentStyle={{ background: palette.background.paper, color: palette.text.primary, borderColor: palette.divider, borderRadius: 10 }}
-                  labelStyle={{ color: palette.text.secondary }}
-                  formatter={(value) => measure === "monto" ? [moneyMXN(value), "Monto nominal"] : [number.format(value), "Operaciones"]} />
-                <Area type="monotone" dataKey={measure} stroke={palette.primary.main} strokeWidth={2} fill={palette.primary.main} fillOpacity={0.12} dot={rows.length <= 10 ? { r: 2.5, fill: palette.background.paper } : false} isAnimationActive={false} />
-              </AreaChart>
-            </ResponsiveContainer>
-          </Box>
+          <ActivityPlot title={title} rows={rows} measure={measure} />
           {rows.every((row) => row[measure] === 0) && <Typography variant="body2" color="text.secondary">Sin actividad en este periodo.</Typography>}
         </>
       )}

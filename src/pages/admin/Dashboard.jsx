@@ -77,7 +77,7 @@ const glowBorder = (theme) => ({
       0.22
     )}, transparent 55%),
                  radial-gradient(650px 280px at 85% 0%, ${alpha(
-                   "#8b5cf6",
+                   theme.palette.primary.light,
                    0.18
                  )}, transparent 55%)`,
     filter: "blur(18px)",

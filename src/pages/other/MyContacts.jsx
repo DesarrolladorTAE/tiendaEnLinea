@@ -9,12 +9,18 @@ import { useSelector } from "react-redux";
 import axios from "../../axiosConfig";
 import SEO from "../../components/seo";
 import withAuth from "../../components/withAuth";
-import AvatarEditor from "../../components/account/AvatarEditor";
+import AvatarEditor, { uploadAvatar } from "../../components/account/AvatarEditor";
 import { avatarSrc, readAvatar } from "../../components/account/avatar.mjs";
 import { getAllContacts, getContactsPage } from "../../services/contacts";
 
 const pageSize = 10;
 const contactPath = (id) => `/contacts/${encodeURIComponent(id)}`;
+const contactAvatarPath = (id) => `${contactPath(id)}/avatar`;
+
+async function readContactAvatar(contact) {
+  const contacts = await getAllContacts({ query: String(contact.phone ?? "") });
+  return readAvatar(contacts.find((item) => String(item.id) === String(contact.id)));
+}
 
 function errorMessage(error, fallback) {
   const data = error.response?.data;
@@ -28,11 +34,24 @@ function ContactEditor({ contact, onClose, onSave, onReload }) {
   const [edited, setEdited] = useState(false);
   const [saving, setSaving] = useState(false);
   const [avatarBusy, setAvatarBusy] = useState(false);
+  const [avatarFile, setAvatarFile] = useState(null);
+  const [avatarPreview, setAvatarPreview] = useState(null);
   const [notice, setNotice] = useState(null);
   const [validation, setValidation] = useState({});
   const inFlight = useRef(false);
   const busy = saving || avatarBusy;
   const isSaved = saved?.id != null;
+  const canSave = saved == null || (isSaved && edited);
+
+  useEffect(() => {
+    if (!avatarFile) {
+      setAvatarPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(avatarFile);
+    setAvatarPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [avatarFile]);
 
   const change = (field, value) => {
     setEdited(true);
@@ -43,7 +62,7 @@ function ContactEditor({ contact, onClose, onSave, onReload }) {
 
   async function save(event) {
     event.preventDefault();
-    if (inFlight.current || busy || (isSaved && !edited)) return;
+    if (inFlight.current || busy || !canSave) return;
     const payload = { name: draft.name.trim(), phone: draft.phone.trim() };
     const issues = {
       name: payload.name ? undefined : "Escribe el nombre.",
@@ -61,14 +80,34 @@ function ContactEditor({ contact, onClose, onSave, onReload }) {
       const next = { ...saved, ...payload, ...result };
       if (next.id == null) {
         onReload();
+        if (avatarFile) {
+          setSaved(next);
+          setAvatarFile(null);
+          setNotice({ severity: "warning", text: "Contacto creado. Abre el contacto desde la lista para subir su foto." });
+          return;
+        }
         onClose();
         return;
       }
       setSaved(next);
       setDraft({ name: next.name, phone: String(next.phone) });
       setEdited(false);
-      setNotice({ severity: "success", text: isSaved ? "Cambios guardados." : "Contacto creado. Ya puedes agregar su foto." });
       onSave(next);
+      if (!isSaved && avatarFile) {
+        try {
+          const url = await uploadAvatar(contactAvatarPath(next.id), avatarFile, () => readContactAvatar(next));
+          const withAvatar = { ...next, avatar_url: url };
+          setSaved(withAvatar);
+          onSave(withAvatar);
+        } catch (error) {
+          const detail = errorMessage(error, "Intenta subir la foto de nuevo.");
+          setNotice({ severity: "warning", text: `Contacto creado. No se pudo guardar la foto. ${detail}` });
+          return;
+        } finally {
+          setAvatarFile(null);
+        }
+      }
+      setNotice({ severity: "success", text: isSaved ? "Cambios guardados." : "Contacto creado." });
     } catch (error) {
       setNotice({ severity: "error", text: errorMessage(error, "No se pudo guardar el contacto.") });
     } finally {
@@ -84,20 +123,24 @@ function ContactEditor({ contact, onClose, onSave, onReload }) {
         <Stack spacing={1.5}>
           {notice && <Alert severity={notice.severity}>{notice.text}</Alert>}
           <Stack component="form" id="contact-details-form" spacing={1.5} noValidate onSubmit={save}>
-            <TextField label="Nombre" value={draft.name} autoFocus={!isSaved} fullWidth size="small" disabled={busy}
+            <TextField label="Nombre" value={draft.name} autoFocus={!isSaved} fullWidth size="small" disabled={busy || (saved != null && !isSaved)}
               onChange={(event) => change("name", event.target.value)}
               error={Boolean(validation.name)} helperText={validation.name} />
-            <TextField label="Teléfono" type="tel" value={draft.phone} fullWidth size="small" disabled={busy}
+            <TextField label="Teléfono" type="tel" value={draft.phone} fullWidth size="small" disabled={busy || (saved != null && !isSaved)}
               slotProps={{ htmlInput: { inputMode: "numeric", maxLength: 10 } }}
               onChange={(event) => change("phone", event.target.value.replace(/\D/g, "").slice(0, 10))}
               error={Boolean(validation.phone)} helperText={validation.phone ?? "10 dígitos."} />
           </Stack>
-          {isSaved && (
+          {(isSaved || saved == null) && (
             <>
               <Divider />
               <Typography component="h3" fontWeight={800} variant="subtitle2">Foto del contacto</Typography>
-              <AvatarEditor name={saved.name} avatarUrl={saved.avatar_url} endpoint={`${contactPath(saved.id)}/avatar`}
-                readCurrent={async () => readAvatar((await getAllContacts({ query: String(saved.phone ?? "") })).find((item) => item.id === saved.id))}
+              <AvatarEditor key={isSaved ? "saved" : "new"} name={draft.name || "Foto del contacto"}
+                avatarUrl={isSaved ? saved.avatar_url : avatarPreview}
+                endpoint={isSaved ? contactAvatarPath(saved.id) : undefined}
+                readCurrent={() => readContactAvatar(saved)}
+                onSelect={isSaved ? undefined : setAvatarFile}
+                disabled={saving}
                 onBusy={setAvatarBusy}
                 onChange={(url) => {
                   const next = { ...saved, avatar_url: url };
@@ -109,8 +152,8 @@ function ContactEditor({ contact, onClose, onSave, onReload }) {
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button type="button" onClick={onClose} disabled={busy}>{isSaved && !edited ? "Cerrar" : "Cancelar"}</Button>
-        <Button type="submit" form="contact-details-form" variant="contained" disabled={busy || (isSaved && !edited)}>
+        <Button type="button" onClick={onClose} disabled={busy}>{saved != null && !edited ? "Cerrar" : "Cancelar"}</Button>
+        <Button type="submit" form="contact-details-form" variant="contained" disabled={busy || !canSave}>
           {saving ? "Guardando…" : isSaved ? "Guardar cambios" : "Crear contacto"}
         </Button>
       </DialogActions>

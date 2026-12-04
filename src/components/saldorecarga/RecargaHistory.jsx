@@ -98,15 +98,11 @@ function formatMoneyMXN(n) {
 
 function statusMeta(status) {
   const s = (status || "").toLowerCase();
-  if (s === "pendiente")
-    return { label: "Pendiente", bg: "rgba(255,193,7,0.16)", bd: "rgba(255,193,7,0.35)", fg: "rgba(120,80,0,0.95)" };
-  if (s === "confirmado")
-    return { label: "Confirmado", bg: "rgba(46,204,113,0.16)", bd: "rgba(46,204,113,0.35)", fg: "rgba(0,90,40,0.95)" };
-  if (s === "rechazada" || s === "rechazado")
-    return { label: "Rechazada", bg: "rgba(244,67,54,0.14)", bd: "rgba(244,67,54,0.35)", fg: "rgba(140,0,0,0.95)" };
-  if (s === "facturada")
-    return { label: "Facturada", bg: "rgba(25,118,210,0.14)", bd: "rgba(25,118,210,0.30)", fg: "rgba(10,60,140,0.95)" };
-  return { label: status || "—", bg: "rgba(2,6,23,0.06)", bd: "rgba(15,23,42,0.12)", fg: "rgba(11,18,32,0.85)" };
+  if (s === "pendiente") return { label: "Pendiente", color: "warning" };
+  if (s === "confirmado") return { label: "Confirmado", color: "success" };
+  if (s === "rechazada" || s === "rechazado") return { label: "Rechazada", color: "error" };
+  if (s === "facturada") return { label: "Facturada", color: "primary" };
+  return { label: status || "—", color: "default" };
 }
 
 const RecargaHistory = ({ historyFiltrada, fetchHistory }) => {
@@ -189,7 +185,9 @@ const RecargaHistory = ({ historyFiltrada, fetchHistory }) => {
   };
 
   const renderFacturaActions = (r) => {
-    const yaFacturada = r.folio_factura && r.timbrado_json;
+    const pdfUrl = r.pdf_url?.trim();
+    const xmlUrl = r.xml_url?.trim();
+    const yaFacturada = pdfUrl || xmlUrl || r.folio_factura || r.status === "facturada";
     const fechaCompra = new Date(r.created_at);
     const now = new Date();
 
@@ -205,53 +203,24 @@ const RecargaHistory = ({ historyFiltrada, fetchHistory }) => {
     const sePuedeTimbrar = r.status === "confirmado" && !yaFacturada && dentroDeTiempo;
 
     if (yaFacturada) {
+      if (!pdfUrl && !xmlUrl) {
+        return <Typography variant="caption" color="text.secondary">Archivos no disponibles</Typography>;
+      }
       return (
-        <Stack direction="row" spacing={1} flexWrap="wrap">
-          <Button
-            variant="contained"
-            size="small"
-            startIcon={<PictureAsPdfRoundedIcon />}
-            sx={{
-              textTransform: "none",
-              fontWeight: 900,
-              borderRadius: 2,
-              background: "linear-gradient(90deg, rgba(244,67,54,0.95), rgba(244,67,54,0.80))",
-              boxShadow: "0 10px 18px rgba(2,6,23,0.10)",
-              "&:hover": { filter: "brightness(1.03)" },
-            }}
-            onClick={() => {
-              setModalPDF({
+        <Stack direction="row" gap={1} flexWrap="wrap">
+          {[
+            ["PDF", pdfUrl, PictureAsPdfRoundedIcon, setModalPDF],
+            ["XML", xmlUrl, DescriptionRoundedIcon, setModalXML],
+          ].map(([label, url, Icon, setPreview]) => url && (
+            <Button key={label} variant="outlined" size="small" startIcon={<Icon />}
+              onClick={() => setPreview({
                 open: true,
-                url: r.pdf_url,
-                nombre: extraerNombreArchivoDesdeUrl(r.pdf_url, "factura.pdf"),
-              });
-            }}
-          >
-            PDF
-          </Button>
-
-          <Button
-            variant="contained"
-            size="small"
-            startIcon={<DescriptionRoundedIcon />}
-            sx={{
-              textTransform: "none",
-              fontWeight: 900,
-              borderRadius: 2,
-              background: "linear-gradient(90deg, rgba(46,204,113,0.95), rgba(46,204,113,0.78))",
-              boxShadow: "0 10px 18px rgba(2,6,23,0.10)",
-              "&:hover": { filter: "brightness(1.03)" },
-            }}
-            onClick={() =>
-              setModalXML({
-                open: true,
-                url: r.xml_url,
-                nombre: extraerNombreArchivoDesdeUrl(r.xml_url, "factura.xml"),
-              })
-            }
-          >
-            XML
-          </Button>
+                url,
+                nombre: extraerNombreArchivoDesdeUrl(url, `factura.${label.toLowerCase()}`),
+              })}>
+              {label}
+            </Button>
+          ))}
         </Stack>
       );
     }
@@ -259,9 +228,7 @@ const RecargaHistory = ({ historyFiltrada, fetchHistory }) => {
     return (
       <Tooltip
         title={
-          yaFacturada
-            ? "Ya facturada"
-            : !dentroDeTiempo
+          !dentroDeTiempo
             ? "Fuera del periodo permitido"
             : r.status !== "confirmado"
             ? "Solo disponible para recargas confirmadas"
@@ -277,15 +244,13 @@ const RecargaHistory = ({ historyFiltrada, fetchHistory }) => {
             disabled={!sePuedeTimbrar}
             sx={{
               textTransform: "none",
-              fontWeight: 950,
+              fontWeight: 800,
               borderRadius: 2,
               minWidth: 0,
-              background: "linear-gradient(90deg, #00e5ff, #1976d2)",
               boxShadow: "0 10px 18px rgba(2,6,23,0.10)",
-              "&:hover": { filter: "brightness(1.03)", transform: "translateY(-1px)" },
               "&.Mui-disabled": {
-                background: "rgba(2,6,23,0.10)",
-                color: "rgba(11,18,32,0.55)",
+                bgcolor: "action.hover",
+                color: "text.secondary",
               },
             }}
           >
@@ -303,15 +268,15 @@ const RecargaHistory = ({ historyFiltrada, fetchHistory }) => {
         direction={{ xs: "column", md: "row" }}
         alignItems={{ xs: "flex-start", md: "center" }}
         justifyContent="space-between"
-        sx={{ px: { xs: 2, md: 2.5 }, pt: 2.5, pb: 1 }}
+        sx={{ mb: 1 }}
         gap={1.5}
       >
         <Box>
-          <Typography sx={{ fontWeight: 950, color: "#0b1220", fontSize: { xs: 18, md: 22 } }}>
-            📜 Historial de compras de saldo
+          <Typography component="h2" variant="subtitle1" fontWeight={800}>
+            Historial de compras de saldo
           </Typography>
-          <Typography sx={{ color: "rgba(11,18,32,0.62)", mt: 0.3 }}>
-            Filtra por estado, monto o fecha. En móvil se muestra como tarjetas.
+          <Typography sx={{ color: "text.secondary", mt: 0.3 }}>
+            Filtra por estado, monto o fecha.
           </Typography>
         </Box>
 
@@ -334,38 +299,11 @@ const RecargaHistory = ({ historyFiltrada, fetchHistory }) => {
       </Stack>
 
       {/* FILTROS */}
-      <Paper
-        elevation={0}
-        sx={{
-          mx: { xs: 2, md: 2.5 },
-          mb: 2,
-          p: 2,
-          borderRadius: 3,
-          background: "#fff",
-          border: "1px solid rgba(15,23,42,0.10)",
-          boxShadow: "0 18px 45px rgba(2,6,23,0.06)",
-          position: "relative",
-          overflow: "hidden",
-        }}
-      >
-        {/* acento suave */}
-        <Box
-          sx={{
-            position: "absolute",
-            inset: -180,
-            pointerEvents: "none",
-            opacity: 0.75,
-            background:
-              "radial-gradient(closest-side at 15% 25%, rgba(25,118,210,0.10), transparent 60%)," +
-              "radial-gradient(closest-side at 85% 35%, rgba(156,39,176,0.08), transparent 60%)",
-            filter: "blur(2px)",
-          }}
-        />
-
-        <Box sx={{ position: "relative", zIndex: 1 }}>
+      <Paper variant="outlined" sx={{ p: 1.5, mb: 1.5 }}>
+        <Box>
           <Stack direction="row" alignItems="center" spacing={1} mb={1.4}>
-            <FilterAltRoundedIcon sx={{ color: "rgba(11,18,32,0.70)" }} />
-            <Typography sx={{ fontWeight: 950, color: "#0b1220" }}>
+            <FilterAltRoundedIcon sx={{ color: "text.secondary" }} />
+            <Typography sx={{ fontWeight: 800, color: "text.primary" }}>
               Filtros
             </Typography>
 
@@ -373,9 +311,9 @@ const RecargaHistory = ({ historyFiltrada, fetchHistory }) => {
               label={`${comprasFiltradas.length} resultado(s)`}
               sx={{
                 ml: "auto",
-                fontWeight: 900,
-                background: "rgba(2,6,23,0.06)",
-                border: "1px solid rgba(15,23,42,0.10)",
+                fontWeight: 800,
+                bgcolor: "action.hover",
+                border: 1, borderColor: "divider",
               }}
             />
           </Stack>
@@ -389,7 +327,6 @@ const RecargaHistory = ({ historyFiltrada, fetchHistory }) => {
               onChange={handleFiltro}
               fullWidth
               size="small"
-              sx={fieldSx}
             >
               {estados.map((op) => (
                 <MenuItem key={op.value} value={op.value}>
@@ -406,9 +343,8 @@ const RecargaHistory = ({ historyFiltrada, fetchHistory }) => {
               onChange={handleFiltro}
               fullWidth
               size="small"
-              sx={fieldSx}
               InputProps={{
-                startAdornment: <PaidRoundedIcon sx={{ mr: 1, color: "rgba(11,18,32,0.55)" }} />,
+                startAdornment: <PaidRoundedIcon sx={{ mr: 1, color: "text.secondary" }} />,
               }}
             />
 
@@ -420,9 +356,8 @@ const RecargaHistory = ({ historyFiltrada, fetchHistory }) => {
               onChange={handleFiltro}
               fullWidth
               size="small"
-              sx={fieldSx}
               InputProps={{
-                startAdornment: <CalendarMonthRoundedIcon sx={{ mr: 1, color: "rgba(11,18,32,0.55)" }} />,
+                startAdornment: <CalendarMonthRoundedIcon sx={{ mr: 1, color: "text.secondary" }} />,
               }}
             >
               {meses.map((op) => (
@@ -440,7 +375,6 @@ const RecargaHistory = ({ historyFiltrada, fetchHistory }) => {
               onChange={handleFiltro}
               fullWidth
               size="small"
-              sx={fieldSx}
             >
               {anios.map((op) => (
                 <MenuItem key={op.value} value={op.value}>
@@ -453,36 +387,29 @@ const RecargaHistory = ({ historyFiltrada, fetchHistory }) => {
               variant="outlined"
               onClick={handleLimpiarFiltros}
               startIcon={<RestartAltRoundedIcon />}
+              aria-label="Limpiar filtros"
               sx={{
                 textTransform: "none",
-                fontWeight: 950,
+                fontWeight: 800,
                 borderRadius: 2.2,
-                borderColor: "rgba(15,23,42,0.18)",
-                color: "#0b1220",
-                background: "rgba(2,6,23,0.02)",
-                "&:hover": { background: "rgba(2,6,23,0.05)" },
+                borderColor: "divider",
+                color: "text.primary",
+                bgcolor: "action.hover",
+                "&:hover": { bgcolor: "action.hover" },
                 alignSelf: { xs: "stretch", md: "center" },
                 height: { xs: 42, md: 40 },
                 whiteSpace: "nowrap",
               }}
             >
+              Limpiar
             </Button>
           </Stack>
         </Box>
       </Paper>
 
       {/* CONTENIDO: MOBILE CARDS / DESKTOP TABLE */}
-      <Box sx={{ px: { xs: 2, md: 2.5 }, pb: 2.5 }}>
-        <Paper
-          elevation={0}
-          sx={{
-            borderRadius: 3,
-            overflow: "hidden",
-            background: "#fff",
-            border: "1px solid rgba(15,23,42,0.10)",
-            boxShadow: "0 18px 45px rgba(2,6,23,0.06)",
-          }}
-        >
+      <Box>
+        <Paper variant="outlined" sx={{ overflow: "hidden" }}>
           {isMobile ? (
             <Box sx={{ p: 2 }}>
               <AnimatePresence>
@@ -501,42 +428,35 @@ const RecargaHistory = ({ historyFiltrada, fetchHistory }) => {
                           <Box
                             sx={{
                               borderRadius: 3,
-                              border: "1px solid rgba(15,23,42,0.10)",
-                              background:
-                                "linear-gradient(180deg, rgba(25,118,210,0.05), rgba(156,39,176,0.03))",
+                              border: 1, borderColor: "divider",
+                              bgcolor: "background.default",
                               p: 2,
-                              boxShadow: "0 12px 30px rgba(2,6,23,0.06)",
                             }}
                           >
                             <Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={1}>
                               <Box>
-                                <Typography sx={{ fontWeight: 950, color: "#0b1220" }}>
+                                <Typography sx={{ fontWeight: 800, color: "text.primary" }}>
                                   {formatMoneyMXN(r.monto)}
                                 </Typography>
-                                <Typography sx={{ color: "rgba(11,18,32,0.62)", fontSize: 13, mt: 0.3 }}>
+                                <Typography sx={{ color: "text.secondary", fontSize: 13, mt: 0.3 }}>
                                   {new Date(r.created_at).toLocaleString()}
                                 </Typography>
                               </Box>
 
                               <Chip
                                 label={meta.label}
-                                sx={{
-                                  fontWeight: 950,
-                                  borderRadius: 2,
-                                  background: meta.bg,
-                                  border: `1px solid ${meta.bd}`,
-                                  color: meta.fg,
-                                }}
+                                variant="outlined"
+                                color={meta.color}
                               />
                             </Stack>
 
-                            <Divider sx={{ my: 1.3, borderColor: "rgba(15,23,42,0.10)" }} />
+                            <Divider sx={{ my: 1.3, borderColor: "divider" }} />
 
                             <Stack spacing={0.7}>
-                              <Typography sx={{ color: "rgba(11,18,32,0.84)" }}>
+                              <Typography sx={{ color: "text.primary" }}>
                                 <b>Referencia:</b> {r.referencia || "—"}
                               </Typography>
-                              <Typography sx={{ color: "rgba(11,18,32,0.76)" }}>
+                              <Typography sx={{ color: "text.primary" }}>
                                 <b>Descripción:</b> {r.descripcion || "—"}
                               </Typography>
                             </Stack>
@@ -557,9 +477,9 @@ const RecargaHistory = ({ historyFiltrada, fetchHistory }) => {
                                   label="Sin comprobante"
                                   size="small"
                                   sx={{
-                                    fontWeight: 900,
-                                    background: "rgba(2,6,23,0.06)",
-                                    border: "1px solid rgba(15,23,42,0.10)",
+                                    fontWeight: 800,
+                                    bgcolor: "action.hover",
+                                    border: 1, borderColor: "divider",
                                   }}
                                 />
                               )}
@@ -575,7 +495,7 @@ const RecargaHistory = ({ historyFiltrada, fetchHistory }) => {
                   </Stack>
                 ) : (
                   <Box sx={{ py: 5, textAlign: "center" }}>
-                    <Typography sx={{ color: "rgba(11,18,32,0.70)", fontWeight: 800 }}>
+                    <Typography sx={{ color: "text.secondary", fontWeight: 800 }}>
                       No hay compras 😔
                     </Typography>
                   </Box>
@@ -583,7 +503,7 @@ const RecargaHistory = ({ historyFiltrada, fetchHistory }) => {
               </AnimatePresence>
             </Box>
           ) : (
-            <Box sx={{ maxHeight: "60vh", overflowY: "auto" }}>
+            <Box sx={{ maxHeight: "60vh", overflow: "auto" }}>
               <Table stickyHeader>
                 <TableHead>
                   <TableRow>
@@ -619,13 +539,8 @@ const RecargaHistory = ({ historyFiltrada, fetchHistory }) => {
                             <Chip
                               label={meta.label}
                               size="small"
-                              sx={{
-                                fontWeight: 950,
-                                borderRadius: 2,
-                                background: meta.bg,
-                                border: `1px solid ${meta.bd}`,
-                                color: meta.fg,
-                              }}
+                              variant="outlined"
+                              color={meta.color}
                             />
                           </TableCell>
                           <TableCell>
@@ -749,7 +664,7 @@ const RecargaHistory = ({ historyFiltrada, fetchHistory }) => {
 
       {/* Info facturación */}
       <Dialog open={infoOpen} onClose={() => setInfoOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 950 }}>
+        <DialogTitle sx={{ fontWeight: 800 }}>
           <InfoOutlinedIcon color="info" /> &nbsp; Información para facturación
         </DialogTitle>
         <DialogContent dividers>
@@ -779,7 +694,7 @@ const RecargaHistory = ({ historyFiltrada, fetchHistory }) => {
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setInfoOpen(false)} autoFocus sx={{ textTransform: "none", fontWeight: 900 }}>
+          <Button onClick={() => setInfoOpen(false)} autoFocus sx={{ textTransform: "none", fontWeight: 800 }}>
             Entendido
           </Button>
         </DialogActions>
@@ -788,34 +703,16 @@ const RecargaHistory = ({ historyFiltrada, fetchHistory }) => {
   );
 };
 
-const BLUE_SOFT = "linear-gradient(135deg, #3B82F6 0%, #2563EB 50%, #1D4ED8 100%)";
-
-const thSx = {
-  background: BLUE_SOFT,
-  color: "#fff",
-  fontWeight: 900,
-  letterSpacing: "0.3px",
-  borderBottom: "1px solid rgba(255,255,255,0.15)",
-};
-const fieldSx = {
-  "& .MuiInputLabel-root": { color: "rgba(11,18,32,0.62)" },
-  "& .MuiOutlinedInput-root": {
-    borderRadius: 2.2,
-    background: "rgba(2,6,23,0.02)",
-    "& fieldset": { borderColor: "rgba(15,23,42,0.14)" },
-    "&:hover fieldset": { borderColor: "rgba(25,118,210,0.35)" },
-    "&.Mui-focused fieldset": { borderColor: "rgba(25,118,210,0.60)" },
-  },
-};
+const thSx = { whiteSpace: "nowrap" };
 
 const actionOutlineSx = {
   textTransform: "none",
-  fontWeight: 950,
+  fontWeight: 800,
   borderRadius: 2,
-  borderColor: "rgba(15,23,42,0.18)",
-  color: "#0b1220",
-  background: "rgba(2,6,23,0.02)",
-  "&:hover": { background: "rgba(2,6,23,0.05)" },
+  borderColor: "divider",
+  color: "text.primary",
+  bgcolor: "action.hover",
+  "&:hover": { bgcolor: "action.hover" },
 };
 
 export default RecargaHistory;

@@ -11,6 +11,23 @@ export function mountMarketing(root) {
     if (event.key === 'Escape' && menu?.open) { menu.open = false; menu.querySelector('summary').focus(); }
   }, options);
   document.addEventListener('click', event => { if (menu?.open && !menu.contains(event.target)) menu.open = false; }, options);
+  const map = root.querySelector('[data-company-map]');
+  const mapError = root.querySelector('[data-company-map-error]');
+  const view = root.ownerDocument.defaultView;
+  if (map && mapError && view) {
+    const showMap = (visible) => {
+      map.hidden = !visible;
+      mapError.hidden = visible;
+    };
+    map.addEventListener('error', () => showMap(false), options);
+    view.addEventListener('offline', () => showMap(false), options);
+    view.addEventListener('online', () => {
+      if (!map.hidden) return;
+      showMap(true);
+      map.setAttribute('src', map.getAttribute('src'));
+    }, options);
+    showMap(view.navigator.onLine !== false);
+  }
   const form = root.querySelector('[data-contact-form]');
   let sending = false;
   form?.addEventListener('submit', async event => {

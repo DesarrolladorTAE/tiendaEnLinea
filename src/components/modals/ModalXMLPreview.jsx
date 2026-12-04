@@ -1,6 +1,6 @@
 import Swal from "../../layouts/panelAlert";
 import React, { useEffect, useState } from "react";
-import { Dialog, DialogTitle, DialogContent, DialogActions, Button, CircularProgress } from "@mui/material";
+import { Alert, Dialog, DialogTitle, DialogContent, DialogActions, Button, CircularProgress } from "@mui/material";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { vscDarkPlus } from "react-syntax-highlighter/dist/esm/styles/prism";
 
@@ -30,16 +30,29 @@ function formatXML(xml) {
 const ModalXMLPreview = ({ open, onClose, xmlUrl, nombreArchivo }) => {
   const [xmlContent, setXmlContent] = useState("");
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
-    if (open && xmlUrl) {
-      setLoading(true);
-      fetch(xmlUrl)
-        .then((res) => res.text())
-        .then((text) => setXmlContent(text))
-        .catch(() => setXmlContent("Error al cargar el XML"))
-        .finally(() => setLoading(false));
-    }
+    if (!open || !xmlUrl) return;
+    const controller = new AbortController();
+    setLoading(true);
+    setLoadError(false);
+    setXmlContent("");
+    fetch(xmlUrl, { signal: controller.signal })
+      .then((res) => {
+        if (!res.ok) throw new Error("No se pudo cargar el XML");
+        return res.text();
+      })
+      .then((text) => {
+        if (!controller.signal.aborted) setXmlContent(text);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setLoadError(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
   }, [open, xmlUrl]);
 
   const handleDescargar = async () => {
@@ -68,6 +81,8 @@ const ModalXMLPreview = ({ open, onClose, xmlUrl, nombreArchivo }) => {
       <DialogContent dividers sx={{ height: "80vh", overflowY: "auto" }}>
         {loading ? (
           <CircularProgress />
+        ) : loadError ? (
+          <Alert severity="warning">No se pudo cargar la vista previa. Puedes abrir el XML en otra pestaña.</Alert>
         ) : (
           <SyntaxHighlighter language="xml" style={vscDarkPlus} customStyle={{ fontSize: 14 }}>
             {formatXML(xmlContent)}
@@ -75,6 +90,9 @@ const ModalXMLPreview = ({ open, onClose, xmlUrl, nombreArchivo }) => {
         )}
       </DialogContent>
       <DialogActions>
+        <Button component="a" href={xmlUrl} target="_blank" rel="noopener noreferrer">
+          Abrir XML
+        </Button>
         <Button onClick={handleDescargar} variant="contained" color="success">
           Descargar XML
         </Button>

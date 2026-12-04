@@ -136,14 +136,14 @@ const RegisterForm = ({ setRightPanelActive, onSuccess }) => {
             mt: 4,
             px: 5,
             py: 1.5,
-            bgcolor: "#be4bdb",
+            bgcolor: "primary.main",
             borderRadius: 9999,
-            color: "#fff",
+            color: "primary.contrastText",
             fontWeight: "bold",
             textTransform: "uppercase",
             fontSize: 16,
             boxShadow: "none",
-            "&:hover": { bgcolor: "#9e35b4" },
+            "&:hover": { bgcolor: "primary.dark" },
           }}
           fullWidth
         >
@@ -224,14 +224,14 @@ const RegisterForm = ({ setRightPanelActive, onSuccess }) => {
               mt: 4,
               px: 5,
               py: 1.5,
-              bgcolor: "#be4bdb",
+              bgcolor: "primary.main",
               color: "white",
               borderRadius: 9999,
               fontWeight: "bold",
               textTransform: "uppercase",
               fontSize: 16,
               boxShadow: "none",
-              "&:hover": { bgcolor: "#9e35b4" },
+              "&:hover": { bgcolor: "primary.dark" },
             }}
             fullWidth
           >
@@ -397,8 +397,8 @@ const RegisterForm = ({ setRightPanelActive, onSuccess }) => {
               mt: 2,
               px: 3,
               py: 1.5,
-              bgcolor: acceptedTerms ? "#be4bdb" : "grey.400",
-              color: "#fff",
+              bgcolor: acceptedTerms ? "primary.main" : "grey.400",
+              color: "primary.contrastText",
               borderRadius: 9999,
               fontWeight: "bold",
               textTransform: "uppercase",
@@ -406,7 +406,7 @@ const RegisterForm = ({ setRightPanelActive, onSuccess }) => {
               boxShadow: "none",
               alignSelf: "center",
               "&:hover": {
-                bgcolor: acceptedTerms ? "#9e35b4" : "grey.500",
+                bgcolor: acceptedTerms ? "primary.dark" : "grey.500",
               },
             }}
             fullWidth

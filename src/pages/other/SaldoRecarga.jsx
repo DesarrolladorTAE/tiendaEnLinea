@@ -3,8 +3,7 @@ import { useSelector } from "react-redux";
 import axios from "../../axiosConfig";
 import withAuth from "../../components/withAuth";
 import SEO from "../../components/seo";
-import { motion } from "framer-motion";
-import { Container, Box, Typography } from "@mui/material";
+import { Box, LinearProgress, Paper, Stack, Typography } from "@mui/material";
 import Swal from "../../layouts/panelAlert";
 
 // COMPONENTES
@@ -22,7 +21,6 @@ const SolicitarRecarga = () => {
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [filtroEstado, setFiltroEstado] = useState("todos");
 
   const bancos = [
     {
@@ -89,105 +87,26 @@ const SolicitarRecarga = () => {
     }
   };
 
-  const historyFiltrada = history.filter((item) => {
-    if (filtroEstado === "todos") return true;
-    return item.status === filtroEstado;
-  });
-
   return (
-    <>
-      <SEO titleTemplate="Solicitar Recarga" />
-      {/* FONDO BLANCO premium */}
-      <Box
-        sx={{
-          position: "relative",
-          overflow: "hidden",
-          py: 0,
-          bgcolor: "background.default",
-        }}
-      >
-        {/* blobs sutiles */}
-        <Box
-          sx={{
-            position: "absolute",
-            inset: 0,
-            pointerEvents: "none",
-            bgcolor: "background.default",
-          }}
+    <Stack spacing={1.5}>
+      <SEO titleTemplate="Recargar saldo" />
+      <Typography component="h1" variant="h4" className="tlr-panel-page-title">Recargar saldo</Typography>
+
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" }, gap: 1.5 }}>
+        <RecargaDepositInfo bancos={bancos} referencia={referencia} />
+        <RecargaForm
+          submitting={submitting}
+          onSubmit={onSubmit}
+          receiptFile={receiptFile}
+          setReceiptFile={setReceiptFile}
         />
-
-        <Container maxWidth={false} disableGutters sx={{ position: "relative", zIndex: 1 }}>
-          {/* Header */}
-          <Box className="tlr-dashboard-brand-card tlr-commission-hero" sx={{ mb: 1.5, p: { xs: 1.5, md: 2 }, borderRadius: "14px" }}>
-            <Typography
-              component="h1"
-              variant="h5"
-              sx={{
-                fontWeight: 800,
-              }}
-            >
-              Recargar saldo
-            </Typography>
-            <Typography variant="body2" sx={{ mt: 0.5 }}>
-              Solicita saldo con tu comprobante de depósito o transferencia.
-            </Typography>
-          </Box>
-
-          {/* Grid de Cards */}
-          <Box
-            sx={{
-              display: "grid",
-              gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
-              gap: 1.5,
-              alignItems: "stretch",
-              mb: 3,
-            }}
-          >
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45 }}
-              style={{ height: "100%" }}
-            >
-              <RecargaDepositInfo bancos={bancos} referencia={referencia} />
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, delay: 0.06 }}
-              style={{ height: "100%" }}
-            >
-              <RecargaForm
-                submitting={submitting}
-                onSubmit={onSubmit}
-                receiptFile={receiptFile}
-                setReceiptFile={setReceiptFile}
-              />
-            </motion.div>
-          </Box>
-
-          {/* Historial dentro de card */}
-          <Box
-            sx={{
-              borderRadius: "14px",
-              overflow: "hidden",
-              background: "var(--tlr-surface, #fff)",
-              border: 1,
-              borderColor: "divider",
-            }}
-          >
-            <RecargaHistory
-              historyFiltrada={historyFiltrada}
-              loading={loading}
-              filtroEstado={filtroEstado}
-              setFiltroEstado={setFiltroEstado}
-              fetchHistory={fetchHistory}
-            />
-          </Box>
-        </Container>
       </Box>
-    </>
+
+      <Paper component="section" variant="outlined" sx={{ minWidth: 0, p: { xs: 1.5, sm: 2 } }}>
+        {loading && <LinearProgress aria-label="Cargando historial" sx={{ mb: 1 }} />}
+        <RecargaHistory historyFiltrada={history} fetchHistory={fetchHistory} />
+      </Paper>
+    </Stack>
   );
 };
 

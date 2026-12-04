@@ -6,7 +6,16 @@ import { useStore } from "react-redux";
 import axios from "../../axiosConfig";
 import { AVATAR_ACCEPT, avatarSrc, readAvatar, validateAvatar } from "./avatar.mjs";
 
-export default function AvatarEditor({ name, avatarUrl, endpoint, readCurrent, onChange, onBusy }) {
+export async function uploadAvatar(endpoint, file, readCurrent) {
+  const form = new FormData();
+  form.append("avatar", file);
+  const { data } = await axios.post(endpoint, form, { headers: { "Content-Type": "multipart/form-data" } });
+  const url = readAvatar(data) ?? await readCurrent();
+  if (!url) throw new Error("La imagen se subió, pero el servidor no devolvió su URL.");
+  return url;
+}
+
+export default function AvatarEditor({ name, avatarUrl, endpoint, readCurrent, onChange, onBusy, onSelect, disabled = false }) {
   const input = useRef(null);
   const inFlight = useRef(false);
   const store = useStore();
@@ -14,7 +23,7 @@ export default function AvatarEditor({ name, avatarUrl, endpoint, readCurrent, o
   const [message, setMessage] = useState(null);
 
   async function save(file) {
-    if (inFlight.current) return;
+    if (disabled || inFlight.current) return;
     const token = store.getState().user.token;
     if (!token) return;
     const uploading = file != null;
@@ -25,6 +34,11 @@ export default function AvatarEditor({ name, avatarUrl, endpoint, readCurrent, o
         return;
       }
     }
+    if (onSelect) {
+      setMessage(null);
+      onSelect(file);
+      return;
+    }
     inFlight.current = true;
     setMessage(null);
     setBusy(true);
@@ -32,12 +46,7 @@ export default function AvatarEditor({ name, avatarUrl, endpoint, readCurrent, o
     try {
       let url = null;
       if (uploading) {
-        const form = new FormData();
-        form.append("avatar", file);
-        const { data } = await axios.post(endpoint, form, { headers: { "Content-Type": "multipart/form-data" } });
-        if (store.getState().user.token !== token) return;
-        url = readAvatar(data) ?? await readCurrent();
-        if (!url) throw new Error("La imagen se subió, pero el servidor no devolvió su URL.");
+        url = await uploadAvatar(endpoint, file, async () => store.getState().user.token === token ? readCurrent() : null);
       } else {
         await axios.delete(endpoint);
       }
@@ -58,7 +67,7 @@ export default function AvatarEditor({ name, avatarUrl, endpoint, readCurrent, o
   return (
     <Stack spacing={1.25}>
       <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ xs: "start", sm: "center" }} gap={1.5}>
-        <Avatar src={avatarSrc(avatarUrl)} alt="" sx={{ width: 64, height: 64, bgcolor: "action.selected", color: "primary.main", fontWeight: 800, fontSize: 25 }}>
+        <Avatar src={onSelect ? avatarUrl : avatarSrc(avatarUrl)} alt="" sx={{ width: 64, height: 64, bgcolor: "action.selected", color: "primary.main", fontWeight: 800, fontSize: 25 }}>
           {name?.trim().slice(0, 1).toUpperCase() || "?"}
         </Avatar>
         <Box>
@@ -72,11 +81,11 @@ export default function AvatarEditor({ name, avatarUrl, endpoint, readCurrent, o
           event.target.value = "";
           if (file) void save(file);
         }} />
-        <Button variant="contained" disabled={busy} onClick={() => input.current?.click()}
+        <Button variant="contained" disabled={busy || disabled} onClick={() => input.current?.click()}
           startIcon={busy ? <CircularProgress size={16} /> : <AddPhotoAlternateOutlined />}>
           {avatarUrl ? "Cambiar foto" : "Subir foto"}
         </Button>
-        {avatarUrl && <Button disabled={busy} color="error" onClick={() => save(null)} startIcon={<DeleteOutline />}>Quitar foto</Button>}
+        {avatarUrl && <Button disabled={busy || disabled} color="error" onClick={() => save(null)} startIcon={<DeleteOutline />}>Quitar foto</Button>}
       </Stack>
       {message && <Alert severity={message.severity}>{message.text}</Alert>}
     </Stack>
