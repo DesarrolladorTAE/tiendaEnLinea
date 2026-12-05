@@ -14,7 +14,7 @@ export const cashPanel = {
   minWidth: 0,
 };
 
-export default function CashDialog({ titleId, posName, busy, onClose, children }) {
+export default function CashDialog({ titleId, posName, title = "Caja", Icon = PointOfSaleOutlinedIcon, closeLabel = "Cerrar caja", busy, onClose, children }) {
   const theme = useTheme();
   const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
 
@@ -48,13 +48,13 @@ export default function CashDialog({ titleId, posName, busy, onClose, children }
       >
         <Stack component="span" direction="row" spacing={1.5} alignItems="center">
           <Box component="span" sx={{ width: 42, height: 42, flexShrink: 0, display: "grid", placeItems: "center", borderRadius: 2, bgcolor: "#ffc107", color: "#17191c" }}>
-            <PointOfSaleOutlinedIcon />
+            <Icon />
           </Box>
           <Box component="span" sx={{ flex: 1, minWidth: 0 }}>
-            <Typography component="span" display="block" variant="h6" sx={{ color: "#fff !important", fontWeight: 800 }}>Caja</Typography>
+            <Typography component="span" display="block" variant="h6" sx={{ color: "#fff !important", fontWeight: 800 }}>{title}</Typography>
             {posName && <Typography component="span" display="block" variant="body2" sx={{ color: "#c7cbd1 !important", overflowWrap: "anywhere" }}>{posName}</Typography>}
           </Box>
-          <IconButton aria-label="Cerrar caja" disabled={busy} onClick={onClose} sx={{ color: "#fff", "&.Mui-disabled": { color: "#777" } }}>
+          <IconButton aria-label={closeLabel} disabled={busy} onClick={onClose} sx={{ color: "#fff", "&.Mui-disabled": { color: "#777" } }}>
             <CloseRoundedIcon />
           </IconButton>
         </Stack>

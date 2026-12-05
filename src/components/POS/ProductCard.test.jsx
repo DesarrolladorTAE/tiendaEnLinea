@@ -32,6 +32,40 @@ test("variant selections create separate cart keys for each warehouse while pare
   } finally { act(() => root.unmount()); host.remove(); }
 });
 
+test.each([false, true])("captures 350 g at the warehouse price in the POS layout (classic: %s)", classic => {
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  const onAdd = jest.fn();
+  const product = { id: 20, name: "Masa", price: 50, sold_by_weight: true, use_warehouse_inventory: true,
+    warehouse_inventories: [{ warehouse_id: 7, qty: "20.000", price: "40.00" }] };
+  const card = <ProductCard classic={classic} product={product} cart={[]} onAdd={onAdd}
+    getQuantityInCart={() => 0} getAvailableStock={productStock} getProductImage={() => null} />;
+  try {
+    act(() => root.render(classic ? card : <table><tbody>{card}</tbody></table>));
+    act(() => host.querySelector('[aria-label="Capturar peso de Masa"]').click());
+    const dialog = document.querySelector('[role="dialog"]');
+    const form = dialog.querySelector("form") ?? dialog.closest("form");
+    const submit = dialog.querySelector('button[type="submit"]');
+    expect(submit.disabled).toBe(true);
+    const unit = [...dialog.querySelectorAll('[role="combobox"]')].at(-1);
+    act(() => Simulate.mouseDown(unit, { button: 0 }));
+    act(() => Simulate.click([...document.querySelectorAll('[role="option"]')].find(option => option.textContent === "g")));
+    const input = dialog.querySelector('input[inputmode="decimal"]');
+    act(() => {
+      input.value = "350";
+      Simulate.change(input);
+    });
+    expect(dialog.textContent).toContain("14.00 MXN");
+    expect(submit.disabled).toBe(false);
+    act(() => Simulate.submit(form));
+    expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({
+      quantity: 0.35, warehouse_id: 7, sold_by_weight: true, price: 40,
+    }), product);
+  } finally { act(() => root.unmount()); host.remove(); }
+});
+
 test("classic product card shows image and price and adds the same inventory selection", () => {
   global.IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div"); document.body.appendChild(host); const root = createRoot(host), onAdd = jest.fn();

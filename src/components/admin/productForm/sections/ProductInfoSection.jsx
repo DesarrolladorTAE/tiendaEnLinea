@@ -79,7 +79,7 @@ export default function ProductInfoSection({
       />
 
       <ProductField
-        label={hasWarehouses ? "Precio general de respaldo (incluye IVA)" : watch("price_mode") === "factor" ? "Precio final calculado (incluye IVA)" : "Precio Final (incluye IVA)"}
+        label={watch("sold_by_weight") ? "Precio por kg (incluye IVA)" : hasWarehouses ? "Precio general de respaldo (incluye IVA)" : watch("price_mode") === "factor" ? "Precio final calculado (incluye IVA)" : "Precio Final (incluye IVA)"}
         name="price"
         readOnly={watch("price_mode") === "factor"}
         helperText={hasWarehouses ? "Precio general del producto; cada almacén puede tener el suyo. El factor también recalcula este precio." : watch("price_mode") === "factor" ? "Calculado por factor. Desmarca la casilla para editarlo." : undefined}

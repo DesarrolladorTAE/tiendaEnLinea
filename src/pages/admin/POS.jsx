@@ -55,6 +55,10 @@ import {
 } from "../../utils/alerts";
 
 import AssignWarehousesDialog from "./modals/AssignWarehousesDialog";
+import RequestQuoteOutlinedIcon from "@mui/icons-material/RequestQuoteOutlined";
+import { useTienda } from "../../context/TiendaContext";
+import { canUseProductQuotes, storePlanId } from "../../utils/storePlan";
+import ProductQuoteSettingsDialog from "../../components/productQuotes/ProductQuoteSettingsDialog";
 import AdminCashDialog from "../../components/cash/AdminCashDialog";
 import POSModulesDialog from "../../components/adminpos/POSModulesDialog";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
@@ -141,6 +145,8 @@ export default function POS() {
   const location = useLocation();
   const [params] = useSearchParams();
 
+  const { tienda } = useTienda();
+  const showQuotes = canUseProductQuotes(storePlanId(tienda));
   const { limitePermitido: limite } = useLimitePOS();
   const { selectedBranch, setSelectedBranch, setHideLayout } = useAdminUi();
 
@@ -187,6 +193,7 @@ export default function POS() {
   // ✅ modal asignaciones
   const [assignOpen, setAssignOpen] = useState(false);
   const [cashPos, setCashPos] = useState(null);
+  const [quoteSettings, setQuoteSettings] = useState(false);
   const [modulesPos, setModulesPos] = useState(null);
   const [terminalStatus, setTerminalStatus] = useState(null);
   const [modulesRevision, setModulesRevision] = useState(0);
@@ -620,6 +627,7 @@ export default function POS() {
                             <Button variant="outlined" onClick={() => setTerminalStatus({ pos })}>
                               {pos.is_active ? "Desactivar terminal" : "Activar terminal"}
                             </Button>}
+                          {showQuotes && <Button variant="outlined" startIcon={<RequestQuoteOutlinedIcon />} onClick={() => setQuoteSettings(true)} sx={outlinedAction}>Cotizaciones</Button>}
                           {visibleCashIds?.has(String(pos.id)) && <Button variant="outlined" startIcon={<PointOfSaleOutlinedIcon />} onClick={() => setCashPos(pos)} sx={outlinedAction}>Caja</Button>}
                         </>}
                       </Box>
@@ -644,6 +652,7 @@ export default function POS() {
             Icon: LockOutlinedIcon,
             action: pos => setTerminalStatus({ pos }),
           }] : []),
+          ...(showQuotes ? [{ label: "Cotizaciones", Icon: RequestQuoteOutlinedIcon, action: () => setQuoteSettings(true) }] : []),
           ...(visibleCashIds?.has(String(terminalMenu.pos.id)) ? [{ label: "Caja", Icon: PointOfSaleOutlinedIcon, action: setCashPos }] : []),
         ].map(({ label, Icon, action }) => (
           <MenuItem key={label} onClick={() => {
@@ -754,6 +763,7 @@ export default function POS() {
       )}
 
         {/* ✅ Modal de asignación */}
+        {quoteSettings && showQuotes && activeBranch?.id && <ProductQuoteSettingsDialog key={activeBranch.id} branch={activeBranch} onClose={() => setQuoteSettings(false)} />}
         {cashPos && visibleCashIds?.has(String(cashPos.id)) && <AdminCashDialog key={cashPos.id} pos={cashPos} onClose={() => setCashPos(null)} />}
         {modulesPos && <POSModulesDialog key={modulesPos.id} pos={modulesPos} onClose={() => setModulesPos(null)} onSaved={() => setModulesRevision((value) => value + 1)} />}
         <AssignWarehousesDialog

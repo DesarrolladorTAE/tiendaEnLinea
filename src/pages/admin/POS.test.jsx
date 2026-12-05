@@ -5,6 +5,8 @@ import client from "../../config/axiosClient";
 import POS from "./POS";
 
 let mockSecurity = false;
+let mockPlan = 2;
+jest.mock("../../context/TiendaContext", () => ({ useTienda: () => ({ tienda: { plan_id: mockPlan } }) }));
 jest.mock("../../utils/posServices", () => ({
   ...jest.requireActual("../../utils/posServices"),
   get posServicesEnabled() { return mockSecurity; },
@@ -21,6 +23,37 @@ jest.mock("./modals/AssignWarehousesDialog", () => () => null);
 jest.mock("../../components/adminpos/POSModulesDialog", () => ({ onSaved }) => (
   <button onClick={onSaved}>Guardar visibilidad de prueba</button>
 ));
+
+test("abre y guarda la configuración de cotizaciones en un modal de Punto de Venta", async () => {
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  const settings = { accent_color: "#F5A623", valid_days: 7, footer_note: "Precios sujetos a confirmación." };
+  client.get.mockImplementation(async url => ({ data: { data: url.endsWith("/settings")
+    ? settings : url === "/branches/1/pos" ? [{ id: 10, name: "Terminal Uno" }] : [] } }));
+  client.put.mockResolvedValue({ data: { settings } });
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  const button = () => [...host.querySelectorAll("button")].find(node => node.textContent === "Cotizaciones");
+  try {
+    await act(async () => root.render(<MemoryRouter><POS /></MemoryRouter>));
+    expect(button()).toBeUndefined();
+    mockPlan = 3;
+    await act(async () => root.render(<MemoryRouter><POS /></MemoryRouter>));
+    await act(async () => button().click());
+    const dialog = document.querySelector('[role="dialog"]');
+    expect(dialog.textContent).toContain("Configuración de cotizaciones");
+    expect(dialog.textContent).toContain("Centro");
+    await act(async () => dialog.querySelector('button[type="submit"]').click());
+    expect(client.put).toHaveBeenCalledWith("/branches/1/product-quotes/settings", settings, expect.anything());
+    expect(dialog.textContent).toContain("Formato guardado");
+  } finally {
+    mockPlan = 2;
+    act(() => root.unmount());
+    host.remove();
+    client.put.mockReset();
+    client.get.mockReset();
+  }
+});
 
 test("confirms deactivation and reactivation with a partial terminal update", async () => {
   global.IS_REACT_ACT_ENVIRONMENT = true;

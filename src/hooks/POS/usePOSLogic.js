@@ -2,7 +2,8 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import axiosClient from "../../config/axiosClientPOS";
 import { showError, showSuccess } from "../../utils/alerts";
-import { productStock, hasProductVariants, usesWarehouses, validateInventoryItems } from "../../utils/productInventory";
+import { isSoldByWeight, weightInGrams } from "../../utils/posWeight";
+import { inventoryKey, productStock, hasProductVariants, usesWarehouses, validateInventoryItems } from "../../utils/productInventory";
 import { fetchPOSScope, fetchPOSProductPage, loadCartInventory, searchPOSProductField } from "../../utils/posInventory";
 import { resolveSalePrice, salePriceAfterDiscount } from "../../utils/posSalePrice";
 import { notifyInventoryChanged, subscribeInventoryChanges } from "../../utils/inventoryEvents";
@@ -52,7 +53,7 @@ export function usePOSLogic({ setTicketData, setShowTicket, cart, setCart, verif
 
   // ✅ paginado + search + category
   const refetchProducts = useCallback(
-    async ({ nextPage = 1, perPage = 12, categoryId = null, refreshCart = false } = {}) => {
+    async ({ nextPage = 1, perPage = 12, categoryId = null, refreshCart = false, soldItems = [] } = {}) => {
       if (!mounted.current) return;
       const request = ++requestSequence.current;
       currentQuery.current = { nextPage, perPage, categoryId };
@@ -77,8 +78,9 @@ export function usePOSLogic({ setTicketData, setShowTicket, cart, setCart, verif
           : await fetchPOSProductPage(axiosClient, posLocationId, query, allowedIds);
         if (request !== requestSequence.current) return;
 
-        const cartProducts = refreshCart && latestCart.current.length
-          ? await loadCartInventory(axiosClient, posLocationId, latestCart.current)
+        const itemsToRefresh = refreshCart ? latestCart.current : soldItems;
+        const cartProducts = itemsToRefresh.length
+          ? await loadCartInventory(axiosClient, posLocationId, itemsToRefresh)
           : [];
         if (request !== requestSequence.current) return;
         const inventoryProducts = [...new Map([...data.products, ...cartProducts].map(product => [String(product.id), product])).values()];
@@ -161,19 +163,34 @@ export function usePOSLogic({ setTicketData, setShowTicket, cart, setCart, verif
     // ✅ cuando viene un “cart item” armado desde ProductCard (con warehouse_id)
     if (isCartItem) {
       const item = payload;
-      const key = String(item.cart_key ?? item.id);
-      if (!key) return;
+      const baseKey = String(item.cart_key ?? item.id);
+      if (!baseKey) return;
       const product = Number(resolvedProduct?.id) === Number(item.product_id) ? resolvedProduct : inventoryCache.current.get(String(item.product_id));
       if (product && resolvedProduct) inventoryCache.current.set(String(product.id), product);
-      const selectionError = validateInventoryItems([{ ...item, quantity: 1 }], product ? [product] : []);
+      const weighted = isSoldByWeight(product);
+      const addedGrams = weighted ? weightInGrams(item.quantity) : null;
+      if (weighted && addedGrams == null) { showError("Captura un peso válido en kg."); return; }
+      const selectionError = validateInventoryItems([{ ...item, quantity: weighted ? item.quantity : 1 }], product ? [product] : []);
       if (selectionError) { showError(selectionError); return; }
 
       setCart((prev) => {
-        const idx = prev.findIndex((x) => String(x.cart_key ?? x.id) === key);
+        const idx = prev.findIndex(line => weighted
+          ? isSoldByWeight(line) && weightInGrams(line.inputValue ?? line.quantity) != null && inventoryKey(line) === inventoryKey(item) &&
+            Number(line.price) === Number(item.price) && Number(line.original_price) === Number(item.original_price) &&
+            Number(line.discount_percent ?? line.discount ?? 0) === Number(item.discount_percent ?? item.discount ?? 0)
+          : String(line.cart_key ?? line.id) === baseKey);
+        let key = idx >= 0 ? String(prev[idx].cart_key ?? prev[idx].id) : baseKey;
+        if (idx < 0) {
+          for (let suffix = 2; prev.some(line => String(line.cart_key ?? line.id) === key); suffix++) {
+            key = `${baseKey}-${suffix}`;
+          }
+        }
         const currentQty = idx >= 0 ? Number(prev[idx].quantity || 0) : 0;
 
         const stockDisponible = productStock(product, { variantId: item.variant_id, warehouseId: item.warehouse_id, activeOnly: true }) ?? 0;
-        const nextQty = idx >= 0 ? currentQty + 1 : Number(item.quantity || 1);
+        const nextQty = weighted
+          ? (Math.round(currentQty * 1000) + addedGrams) / 1000
+          : idx >= 0 ? currentQty + 1 : Number(item.quantity || 1);
         const inventoryError = validateInventoryItems([
           ...prev.filter((_, index) => index !== idx), { ...item, quantity: nextQty },
         ].filter(line => String(line.product_id) === String(product.id)), [product]);
@@ -189,6 +206,7 @@ export function usePOSLogic({ setTicketData, setShowTicket, cart, setCart, verif
             ...prev,
             {
               ...item,
+              sold_by_weight: weighted,
               use_warehouse_inventory: usesWarehouses(product),
               stock_available: stockDisponible,
               id: key,
@@ -209,6 +227,7 @@ export function usePOSLogic({ setTicketData, setShowTicket, cart, setCart, verif
         copy[idx] = {
           ...copy[idx],
           ...item,
+          inputValue: weighted ? undefined : copy[idx].inputValue,
           stock_available: stockDisponible,
           use_warehouse_inventory: usesWarehouses(product),
           id: key,
@@ -236,7 +255,7 @@ export function usePOSLogic({ setTicketData, setShowTicket, cart, setCart, verif
     // ❗️si llega “product” directo (por escáner o click antiguo), mantenemos compatibilidad mínima
     // pero RECOMENDACIÓN: en multi-almacén siempre armar el item desde ProductCard.
     const product = payload;
-    if (hasProductVariants(product) || usesWarehouses(product)) {
+    if (isSoldByWeight(product) || hasProductVariants(product) || usesWarehouses(product)) {
       showError("Selecciona la variante y el almacén desde el detalle del producto.");
       return;
     }
@@ -324,6 +343,11 @@ export function usePOSLogic({ setTicketData, setShowTicket, cart, setCart, verif
         ? checkoutPayloadFromCart.items
         : cart;
 
+      if (sourceItems.some(item => isSoldByWeight(item) && weightInGrams(item.inputValue ?? item.quantity) == null)) {
+        showError("Corrige el peso de los productos antes de cobrar.");
+        return;
+      }
+
       const items = sourceItems.map((item) => ({
         product_id: Number(
           item.product_id ?? String(item.cart_key ?? item.id).split("-v")[0],
@@ -400,8 +424,17 @@ export function usePOSLogic({ setTicketData, setShowTicket, cart, setCart, verif
           const product = freshProducts.find(p => String(p.id) === String(item.product_id));
           return { ...item, stock_available: productStock(product, { variantId: item.variant_id, warehouseId: item.warehouse_id, activeOnly: true }) ?? 0 };
         }));
+        const invalidWeight = items.some((item, index) => {
+          const product = freshProducts.find(row => Number(row.id) === item.product_id);
+          return isSoldByWeight(product) && (!item.warehouse_id || weightInGrams(sourceItems[index].quantity) == null);
+        });
+        if (invalidWeight) { showError("Selecciona un almacén y captura un peso válido en kg."); return; }
         const inventoryError = validateInventoryItems(items, freshProducts);
-        if (inventoryError) { showError(inventoryError); return; }
+        if (inventoryError) {
+          showError(inventoryError);
+          await refetchProducts(currentQuery.current);
+          return;
+        }
         const cashMessage = await verifyCheckout?.();
         if (cashMessage) {
           showError(cashMessage);
@@ -423,7 +456,7 @@ export function usePOSLogic({ setTicketData, setShowTicket, cart, setCart, verif
         showSuccess(`✅ ${message}`);
         setShowTicket(true);
         notifyInventoryChanged();
-        try { await refetchProducts({ nextPage: 1 }); } catch { /* La venta sigue confirmada. */ }
+        try { await refetchProducts({ ...currentQuery.current, soldItems: freshProducts.filter(isSoldByWeight).map(product => ({ product_id: product.id })) }); } catch { /* La venta sigue confirmada. */ }
         return sale;
       } catch (err) {
         if (confirmedSale) return confirmedSale;
@@ -441,7 +474,7 @@ export function usePOSLogic({ setTicketData, setShowTicket, cart, setCart, verif
           showError([resp.errors.cash_session].flat().join("\n"));
           return;
         }
-        await refetchProducts(currentQuery.current);
+        await refetchProducts({ ...currentQuery.current, refreshCart: true });
         if (resp?.errors) {
           const mensajes = Object.values(resp.errors).flat().join("\n");
           showError("⚠️ " + mensajes);

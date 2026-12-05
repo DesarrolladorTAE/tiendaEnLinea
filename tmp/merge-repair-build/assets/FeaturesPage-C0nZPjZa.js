@@ -1,0 +1,1 @@
+import{R as e}from"./index-BsmWCy-b.js";import{F as a}from"./Features-BxXbzhh6.js";import"./useScrollReveal-BVB7B1Lz.js";function l(){return e.createElement("div",{className:"landing-page landing-page--features"},e.createElement(a,null))}export{l as default};

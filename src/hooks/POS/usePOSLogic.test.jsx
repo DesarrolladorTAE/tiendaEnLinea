@@ -33,6 +33,25 @@ afterEach(() => { act(() => root.unmount()); host.remove(); localStorage.clear()
 
 const line = warehouse_id => ({ product_id: 1, variant_id: 11, warehouse_id, cart_key: `1-v11-w${warehouse_id}`, quantity: 2, price: 100 });
 
+test("adds exact weights at the same warehouse and price, then sends kg and the price per kg", async () => {
+  const product = { id: 20, name: "Masa", sold_by_weight: true, use_warehouse_inventory: true,
+    warehouse_inventories: [{ warehouse_id: 2, qty: "20.000", price: "40.00" }] };
+  products = [product];
+  const item = { product_id: 20, cart_key: "20-w2-kg-40", warehouse_id: 2, price: 40, original_price: 40, quantity: 0.350 };
+  act(() => latest.handleAdd(item, product));
+  act(() => latest.handleAdd({ ...item, quantity: 1.000 }, product));
+  expect(latest.cart.map(row => row.quantity)).toEqual([1.35]);
+  act(() => latest.handleAdd({ ...item, price: 42, original_price: 42 }, product));
+  expect(latest.cart).toHaveLength(2);
+  expect(new Set(latest.cart.map(row => row.cart_key)).size).toBe(2);
+  act(() => latest.handleRemove(latest.cart[1].cart_key));
+  await act(async () => latest.handleCheckout({ total_amount: "54.00", payments: [{ method: "efectivo", amount: "54.00" }] }));
+  const payload = client.post.mock.calls.find(([url]) => url === "/v2/sales")[1];
+  expect(payload.items).toEqual([expect.objectContaining({ quantity: "1.350", unit_price: "40.000000", warehouse_id: 2 })]);
+  expect(payload.total_amount).toBe("54.000000");
+  expect(latest.cart).toEqual([]);
+});
+
 test("searches the selected POS product field across pages while retaining the category", async () => {
   const first = { id: 1, name: "Pieza A", sku: "OEM-10" };
   const second = { id: 2, name: "OEM-10", sku: "PZ-10", oe_number: "OEM-10" };

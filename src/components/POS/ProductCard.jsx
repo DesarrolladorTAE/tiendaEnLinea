@@ -1,5 +1,7 @@
 // src/components/POS/ProductCard.jsx
 import React, { useMemo, useState, useEffect } from "react";
+import WeightProductDialog from "./WeightProductDialog";
+import { isSoldByWeight } from "../../utils/posWeight";
 import { salePriceAfterDiscount } from "../../utils/posSalePrice";
 import { productStock, hasProductVariants, usesWarehouses, variantStock, activeVariant } from "../../utils/productInventory";
 import {
@@ -87,6 +89,8 @@ export default function ProductCard({
   const hasVariants = hasProductVariants(product);
   const useWh = usesWarehouses(product);
 
+  const weighted = isSoldByWeight(product);
+  const [openWeight, setOpenWeight] = useState(false);
   const [openVariants, setOpenVariants] = useState(false);
 
   // ✅ imagen del producto
@@ -407,14 +411,18 @@ export default function ProductCard({
     0,
   );
 
+  const selectProduct = weighted ? () => setOpenWeight(true) : hasVariants ? openDetails : addSimpleOne;
+  const actionLabel = weighted ? `Capturar peso de ${product.name}` : hasVariants ? `Ver variantes de ${product.name}` : `Agregar ${product.name}`;
+
   return (
     <>
+      {openWeight && <WeightProductDialog product={product} cart={cart} onAdd={onAdd} onClose={() => setOpenWeight(false)} />}
       {classic ? <Paper variant="outlined" sx={{ p: 1.5, height: "100%", display: "flex", flexDirection: "column", borderRadius: 4, borderColor: "#cfe3fa", background: "linear-gradient(#eef5fa, #fff)" }}>
         <Box sx={{ height: 120, borderRadius: 3, overflow: "hidden", background: "linear-gradient(#e9eff4 45%, #c7cbcc)", display: "grid", placeItems: "center" }}>{productImg ? <Box component="img" src={productImg} alt="" sx={{ width: "100%", height: "100%", objectFit: "cover" }} onError={event => { event.currentTarget.style.display = "none"; event.currentTarget.nextSibling.style.display = "grid"; }} /> : null}<Box aria-label="Sin imagen" sx={{ display: productImg ? "none" : "grid", placeItems: "center", color: "#777f81" }}><Inventory2RoundedIcon sx={{ fontSize: 30 }} /></Box></Box>
         <Typography sx={{ fontWeight: 900, fontSize: 17, mt: 1, lineHeight: 1.2, overflowWrap: "anywhere", minHeight: "2.4em", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }} title={product.name}>{product.name}</Typography>
         <Typography variant="caption" color="text.secondary" sx={{ mt: 0.75 }}>SKU: {product.sku || "-"}</Typography>
-        <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mt: 1, mb: 1.5 }}><Typography sx={{ fontWeight: 900, fontSize: 20 }}>${priceFinalProduct}</Typography><Chip size="small" label={`Físico: ${stock ?? "-"}`} sx={{ fontWeight: 800, bgcolor: "#e0f5ed", color: "#155e48" }} /></Stack>
-        <Button variant="contained" startIcon={<ShoppingCartRoundedIcon />} disabled={!hasVariants && (stock === null || pieces >= stock)} onClick={hasVariants ? openDetails : addSimpleOne} aria-label={hasVariants ? `Ver variantes de ${product.name}` : `Agregar ${product.name}`} sx={{ bgcolor: "#1976d2", textTransform: "none", fontWeight: 900, borderRadius: 2, "&:hover": { bgcolor: "#135da5" } }}>{hasVariants ? "Ver variantes" : "Agregar"}</Button>
+        <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mt: 1, mb: 1.5 }}><Typography sx={{ fontWeight: 900, fontSize: 20 }}>{weighted ? (hasVariants || productWarehouseRows.length !== 1 ? "Precio por kg" : `$${salePriceAfterDiscount(productWarehouseRows[0].price ?? product.price, product.discount).toFixed(2)}/kg`) : `$${priceFinalProduct}`}</Typography><Chip size="small" label={`Físico: ${stock ?? "-"}${weighted && stock != null ? " kg" : ""}`} sx={{ fontWeight: 800, bgcolor: "#e0f5ed", color: "#155e48" }} /></Stack>
+        <Button variant="contained" startIcon={<ShoppingCartRoundedIcon />} disabled={!hasVariants && (stock === null || pieces >= stock)} onClick={selectProduct} aria-label={actionLabel} sx={{ bgcolor: "#1976d2", textTransform: "none", fontWeight: 900, borderRadius: 2, "&:hover": { bgcolor: "#135da5" } }}>{weighted ? "Capturar peso" : hasVariants ? "Ver variantes" : "Agregar"}</Button>
       </Paper> : <TableRow hover>
         <TableCell sx={{ overflowWrap: "anywhere", color: "text.secondary" }}>
           <Stack direction="row" spacing={1} alignItems="center">
@@ -425,8 +433,8 @@ export default function ProductCard({
         <TableCell sx={{ overflowWrap: "anywhere" }}>
           <ButtonBase
             disabled={!hasVariants && (stock === null || pieces >= stock)}
-            onClick={hasVariants ? openDetails : addSimpleOne}
-            aria-label={hasVariants ? `Ver variantes de ${product.name}` : `Agregar ${product.name}`}
+            onClick={selectProduct}
+            aria-label={actionLabel}
             sx={{
               textAlign: "left",
               justifyContent: "flex-start",
@@ -440,11 +448,11 @@ export default function ProductCard({
             <Box>
               <Typography variant="body2" fontWeight={800}>{product.name}</Typography>
               <Typography display="block" variant="caption" color="text.secondary">SKU: {product.sku || "-"}</Typography>
-              {hasVariants && <Typography variant="caption" color="text.secondary">Ver variantes</Typography>}
+              {(weighted || hasVariants) && <Typography variant="caption" color="text.secondary">{weighted ? "Capturar peso" : "Ver variantes"}</Typography>}
             </Box>
           </ButtonBase>
         </TableCell>
-        <TableCell align="right" sx={{ fontWeight: 800, color: "text.primary" }}>{stock ?? "—"}</TableCell>
+        <TableCell align="right" sx={{ fontWeight: 800, color: "text.primary" }}>{stock ?? "—"}{weighted && stock != null && " kg"}</TableCell>
       </TableRow>}
 
       {/* MODAL ALMACÉN (producto simple multi) — solo aparece si hay 2+ almacenes */}

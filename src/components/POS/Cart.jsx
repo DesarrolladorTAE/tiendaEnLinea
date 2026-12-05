@@ -37,6 +37,7 @@ import PaymentsRoundedIcon from "@mui/icons-material/PaymentsRounded";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
 import CheckBoxRoundedIcon from "@mui/icons-material/CheckBoxRounded";
 import CheckBoxOutlineBlankRoundedIcon from "@mui/icons-material/CheckBoxOutlineBlankRounded";
+import { availableWeight, isSoldByWeight, weightError, weightInGrams, weightedSubtotal } from "../../utils/posWeight";
 import PersonAddAlt1RoundedIcon from "@mui/icons-material/PersonAddAlt1Rounded";
 
 import ModalCambioDescuento from "./ModalCambioDescuento";
@@ -62,6 +63,10 @@ const toNumber = (v) => {
   const n = Number(s);
   return Number.isFinite(n) ? n : NaN;
 };
+
+const lineSubtotal = item => isSoldByWeight(item)
+  ? weightedSubtotal(item.price, weightInGrams(item.quantity) ?? 0)
+  : (Number(item.price) || 0) * (Number(item.quantity) || 0);
 
 const getCartKey = (item) =>
   String(
@@ -309,15 +314,19 @@ export default function CartSidebar({
     setRetentionInfo(info);
   }, []);
 
-  const total = useMemo(
-    () =>
-      cart.reduce(
-        (sum, item) =>
-          sum + (Number(item.price) || 0) * (Number(item.quantity) || 0),
-        0,
-      ),
-    [cart],
-  );
+  const total = useMemo(() => {
+    let regularTotal = 0;
+    let weightedMicros = 0;
+    for (const item of cart) {
+      if (isSoldByWeight(item)) weightedMicros += Math.round(lineSubtotal(item) * 1e6);
+      else regularTotal += lineSubtotal(item);
+    }
+    return regularTotal + weightedMicros / 1e6;
+  }, [cart]);
+
+  const invalidWeight = cart.some(item => isSoldByWeight(item) && weightError(
+    weightInGrams(item.inputValue ?? item.quantity), availableWeight(item, cart, getCartKey(item)),
+  ));
 
   const appliesIsrRetention = Boolean(retentionInfo?.applies_retention);
 
@@ -470,7 +479,7 @@ export default function CartSidebar({
   };
 
   const processCheckout = async () => {
-    if (cart.length === 0 || submittingSale || checkoutBlocked) return;
+    if (cart.length === 0 || submittingSale || checkoutBlocked || invalidWeight) return;
 
     if (creditSale) {
       if (!selectedClient?.id) {
@@ -758,6 +767,7 @@ export default function CartSidebar({
 
   const disableConfirm =
     checkoutBlocked ||
+    invalidWeight ||
     cart.length === 0 ||
     submittingSale ||
     (creditSale && !canUseCredit) ||
@@ -831,7 +841,7 @@ export default function CartSidebar({
           <Box component="nav" aria-label="Pasos de la venta" sx={{ px: { xs: 1, sm: 1.5 }, pt: 1, pb: 1.25, bgcolor: "#1c1f24" }}>
             <Stack direction="row" spacing={0.5}>
               {[{ label: "Orden", Icon: ShoppingCartRoundedIcon }, { label: "Cliente", Icon: PersonOutlineRoundedIcon }, { label: "Pago", Icon: PaymentsRoundedIcon }].map(({ label, Icon }, index) => (
-                <Button key={label} onClick={() => setCheckoutStep(index)} disabled={!cart.length && index > 0} aria-current={checkoutStep === index ? "step" : undefined} sx={{ flex: 1, minWidth: 0, px: 0.5, py: 1, gap: 0.5, color: checkoutStep === index ? "#1c1f24" : "#fff", bgcolor: checkoutStep === index ? "#ffba08" : "transparent", borderRadius: 2, textTransform: "none", fontWeight: 800, fontSize: { xs: "0.7rem", sm: "0.8rem" }, "&:hover": { bgcolor: checkoutStep === index ? "#e9a900" : "#34383e" } }}>
+                <Button key={label} onClick={() => setCheckoutStep(index)} disabled={(!cart.length || invalidWeight) && index > 0} aria-current={checkoutStep === index ? "step" : undefined} sx={{ flex: 1, minWidth: 0, px: 0.5, py: 1, gap: 0.5, color: checkoutStep === index ? "#1c1f24" : "#fff", bgcolor: checkoutStep === index ? "#ffba08" : "transparent", borderRadius: 2, textTransform: "none", fontWeight: 800, fontSize: { xs: "0.7rem", sm: "0.8rem" }, "&:hover": { bgcolor: checkoutStep === index ? "#e9a900" : "#34383e" } }}>
                   {index < checkoutStep ? <CheckRoundedIcon fontSize="small" /> : <Icon fontSize="small" />} {label}
                 </Button>
               ))}
@@ -855,6 +865,9 @@ export default function CartSidebar({
               {(classic || checkoutStep === 0) && <Box component="ul" aria-label="Artículos del carrito" sx={{ listStyle: "none", p: 0, m: 0 }}>
                 {cart.map((item) => {
                   const cartKey = getCartKey(item);
+                  const weighted = isSoldByWeight(item);
+                  const available = weighted ? availableWeight(item, cart, cartKey) : null;
+                  const error = weighted ? weightError(weightInGrams(item.inputValue ?? item.quantity), available) : "";
 
                   return (
                     <Box
@@ -895,10 +908,9 @@ export default function CartSidebar({
                             color="text.secondary"
                             display="block"
                           >
-                            {item.quantity} × ${Number(item.price || 0).toFixed(2)} · $
-                            {(
-                              Number(item.price || 0) * Number(item.quantity || 0)
-                            ).toFixed(2)}
+                            {weighted ? `${Number(item.quantity).toFixed(3)} kg` : item.quantity} × $
+                            {Number(item.price || 0).toFixed(2)}{weighted && "/kg"} · $
+                            {lineSubtotal(item).toFixed(2)}
                           </Typography>
 
                           {!loadingWorkers && posWorkers.length > 0 && (
@@ -921,7 +933,23 @@ export default function CartSidebar({
                             />
                           )}
 
-                          <Stack
+                          {weighted ? (
+                            <TextField
+                              label="Peso (kg)"
+                              size="small"
+                              value={item.inputValue ?? Number(item.quantity).toFixed(3)}
+                              error={Boolean(error)}
+                              helperText={`Disponible: ${(available / 1000).toFixed(3)} kg${error ? ` · ${error}` : ""}`}
+                              inputProps={{ inputMode: "decimal", "aria-label": `Peso en kg de ${item.display_name || item.name}` }}
+                              onChange={event => {
+                                const inputValue = event.target.value;
+                                const grams = weightInGrams(inputValue);
+                                setCart(previous => previous.map(line => getCartKey(line) === cartKey
+                                  ? { ...line, inputValue, quantity: grams == null ? line.quantity : grams / 1000 }
+                                  : line));
+                              }}
+                            />
+                          ) : <Stack
                             direction="row"
                             spacing={1}
                             alignItems="center"
@@ -1024,7 +1052,7 @@ export default function CartSidebar({
                             >
                               <AddRoundedIcon fontSize="small" />
                             </IconButton>
-                          </Stack>
+                          </Stack>}
                         </Box>
 
                         <Stack direction="row" spacing={0.5} alignItems="center">
@@ -1063,7 +1091,7 @@ export default function CartSidebar({
                 borderTop: 1, borderColor: "divider",
 
               }}>
-                {checkoutStep > 0 && <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1, color: "text.secondary" }}><Typography variant="body2" fontWeight={700}>Artículos</Typography><Typography variant="body2" fontWeight={900}>{cart.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0)}</Typography></Stack>}
+                {checkoutStep > 0 && <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1, color: "text.secondary" }}><Typography variant="body2" fontWeight={700}>Artículos</Typography><Typography variant="body2" fontWeight={900}>{cart.reduce((sum, item) => sum + (isSoldByWeight(item) ? 1 : Number(item.quantity) || 0), 0)}</Typography></Stack>}
                 <Typography variant="caption" color="text.secondary" fontWeight={800}>
                   {appliesIsrRetention ? "Total a recibir" : "Total"}
                 </Typography>
@@ -1621,7 +1649,7 @@ export default function CartSidebar({
                 </Box>
                 {!classic && <Stack direction="row" spacing={1} sx={{ mt: 2 }}>
                   {checkoutStep > 0 && <Button variant="outlined" color="inherit" onClick={() => setCheckoutStep(checkoutStep - 1)} sx={{ flex: 1, borderRadius: 2, textTransform: "none", fontWeight: 800 }}>Anterior</Button>}
-                  {checkoutStep < 2 && <Button variant="contained" onClick={() => setCheckoutStep(checkoutStep + 1)} sx={{ flex: 1, bgcolor: "#ffba08", color: "#1c1f24", borderRadius: 2, textTransform: "none", fontWeight: 900, boxShadow: "none", "&:hover": { bgcolor: "#e9a900" } }}>Continuar</Button>}
+                  {checkoutStep < 2 && <Button variant="contained" disabled={invalidWeight} onClick={() => setCheckoutStep(checkoutStep + 1)} sx={{ flex: 1, bgcolor: "#ffba08", color: "#1c1f24", borderRadius: 2, textTransform: "none", fontWeight: 900, boxShadow: "none", "&:hover": { bgcolor: "#e9a900" } }}>Continuar</Button>}
                 </Stack>}
               </Box>
             </>

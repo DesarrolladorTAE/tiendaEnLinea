@@ -439,7 +439,7 @@ export default function TicketDialog({
       {sale?.receiptContext?.client && <Box sx={{ mb: 1.5, p: 1, textAlign: "left", border: "1px solid #e7d9ad", bgcolor: "#fffaf0", borderRadius: 1 }}><Typography variant="body2" fontWeight={900}>{sale.receiptContext.client.nombre_alias || sale.receiptContext.client.name || sale.receiptContext.client.nombre}</Typography>{sale.receiptContext.creditSale && <Typography variant="caption" display="block">Venta a fiado{sale.receiptContext.creditAccount?.payment_due_date ? ` - pago: ${String(sale.receiptContext.creditAccount.payment_due_date).slice(0, 10)}` : ""}</Typography>}</Box>}
       {previewLoading && <Box role="status" sx={{ py: 4 }}><CircularProgress size={24} /><Typography sx={{ mt: 1 }}>Cargando vista previa...</Typography></Box>}
       {previewError && <Alert severity="warning" sx={{ textAlign: "left" }} action={<Button color="inherit" size="small" onClick={() => setPreviewAttempt(value => value + 1)}>Reintentar</Button>}>No se pudo cargar la vista previa. La venta se guardó; puedes descargar el documento o reintentar.</Alert>}
-      {preview && <SaleDocumentPreview preview={preview} />}
+      {preview && <SaleDocumentPreview preview={preview} receiptItems={sale?.receiptItems} />}
     </Box>
     {sale?.whatsapp?.attempted && <Alert severity={sale.whatsapp.sent ? "success" : "warning"}>{sale.whatsapp.sent ? "Documento enviado por WhatsApp." : "La venta se guardó, pero no se pudo enviar por WhatsApp."}</Alert>}
     <Stack spacing={1} sx={{ p: 2 }}>

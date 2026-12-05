@@ -9,6 +9,41 @@ jest.mock("../../config/axiosClientPOS", () => ({
 }));
 jest.mock("../../utils/alerts", () => ({ showError: jest.fn(), showSuccess: jest.fn() }));
 
+test("recalculates an edited weight and prevents moving to payment with invalid precision or stock", async () => {
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  client.get.mockResolvedValue({ data: [] });
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  function Harness() {
+    const [cart, setCart] = useState([{
+      id: "20-w7-kg-40", product_id: 20, warehouse_id: 7, name: "Masa",
+      sold_by_weight: true, price: 40, quantity: 0.350, stock_available: 2,
+    }]);
+    return <Cart cart={cart} setCart={setCart} />;
+  }
+  try {
+    await act(async () => root.render(<Harness />));
+    const input = host.querySelector('input[aria-label="Peso en kg de Masa"]');
+    const next = [...host.querySelectorAll("button")].find(button => button.textContent === "Continuar");
+    const changeWeight = value => act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(host.textContent).toContain("$14.00");
+    changeWeight("1.3501");
+    expect(next.disabled).toBe(true);
+    changeWeight("2.001");
+    expect(next.disabled).toBe(true);
+    changeWeight("1.350");
+    expect(next.disabled).toBe(false);
+    expect(host.textContent).toContain("$54.00");
+  } finally {
+    act(() => root.unmount());
+    host.remove();
+  }
+});
+
 test("registers a fully discounted product with no payment", async () => {
   global.IS_REACT_ACT_ENVIRONMENT = true;
   client.get.mockResolvedValue({ data: [] });

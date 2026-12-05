@@ -1,4 +1,5 @@
 // src/hooks/useProductFormLogic.js
+import { buscarUnidadesMedida } from "../services/taecontaApi";
 import { vehicleRowsForPayload } from "../utils/vehicleCompatibility";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
@@ -466,6 +467,7 @@ export default function useProductFormLogic({ reset, watch, setValue, dirtyField
       vehicle_compatibilities: Array.isArray(product.vehicle_compatibilities) ? product.vehicle_compatibilities : undefined,
 
       use_warehouse_inventory: inventoryFlag(product.use_warehouse_inventory),
+      sold_by_weight: inventoryFlag(product.sold_by_weight),
       // OJO: si el backend manda qty/price/purchase_cost en warehouse_inventories,
       // aquí se respetan; si no manda, igual funciona con solo warehouse_id.
       warehouse_inventories: Array.isArray(warehouseInventories)
@@ -550,6 +552,21 @@ export default function useProductFormLogic({ reset, watch, setValue, dirtyField
 
       }
       const useWh = inventoryFlag(data.use_warehouse_inventory);
+      const soldByWeight = inventoryFlag(data.sold_by_weight);
+      const unitId = data.unidad_medida_id || data.unidad_medida?.value;
+      let isKg = /^kg(?:\s|-|$)/i.test(data.unidad_medida_texto?.trim() || "");
+      if (soldByWeight && unitId && !isKg) {
+        const units = await buscarUnidadesMedida("kg");
+        isKg = (units ?? []).some(unit => String(unit.id) === String(unitId) && String(unit.simbolo).trim().toLowerCase() === "kg");
+      }
+      if (soldByWeight && (!unitId || !isKg)) {
+        rejectField("unidad_medida_id", "Selecciona kg del catálogo de unidades de medida.");
+        return;
+      }
+      if (soldByWeight && !useWh) {
+        rejectField("use_warehouse_inventory", "Activa el inventario por almacén para vender por peso.");
+        return;
+      }
       const tracking = inventoryFlag(data.batch_tracking_enabled ?? batchTrackingEnabled);
       const expirationRequired = tracking && inventoryFlag(data.expiration_required);
       const preserveInventory = Boolean(productId && (tracking || batchTrackingEnabled));
@@ -607,10 +624,10 @@ export default function useProductFormLogic({ reset, watch, setValue, dirtyField
           const v = r?.qty;
           if (v === "" || v === null || v === undefined) return false;
           const n = Number(v);
-          return !Number.isFinite(n) || n < 0;
+          return !Number.isFinite(n) || n < 0 || (soldByWeight && !/^\d+(?:\.\d{1,3})?$/.test(String(v)));
         });
         if (invalidQty) {
-          rejectField("warehouse_inventories", "❌ Hay cantidades inválidas (deben ser números >= 0).");
+          rejectField("warehouse_inventories", soldByWeight ? "Captura existencias en kg con hasta tres decimales." : "❌ Hay cantidades inválidas (deben ser números >= 0).");
           return;
         }
 
@@ -646,7 +663,7 @@ export default function useProductFormLogic({ reset, watch, setValue, dirtyField
             const vv = r?.stock;
             if (vv === "" || vv === null || vv === undefined) return true; // aquí sí es obligatorio
             const n = Number(vv);
-            return !Number.isFinite(n) || n < 0;
+            return !Number.isFinite(n) || n < 0 || (soldByWeight && !/^\d+(?:\.\d{1,3})?$/.test(String(vv)));
           });
           if (invalidStock) {
             rejectField("variants", `❌ Variante #${i + 1}: stocks inválidos (>= 0).`);
@@ -750,9 +767,7 @@ export default function useProductFormLogic({ reset, watch, setValue, dirtyField
       }
       formData.append(
         "unidad_medida_id",
-        data.unidad_medida?.value
-          ? String(data.unidad_medida.value)
-          : data.unidad_medida_id || "",
+        unitId ? String(unitId) : "",
       );
       formData.append("clave_producto_sat", data.clave_producto_servicio || "");
       formData.append("clave_unidad_sat", data.clave_unidad || "");
@@ -786,7 +801,8 @@ export default function useProductFormLogic({ reset, watch, setValue, dirtyField
         appendFormData(formData, "variants", variantsPayload);
 
       // multi-warehouse
-      if (!preserveInventory) formData.append("use_warehouse_inventory", useWh ? "1" : "0");
+      formData.append("sold_by_weight", soldByWeight ? "1" : "0");
+      if (!preserveInventory || soldByWeight) formData.append("use_warehouse_inventory", useWh ? "1" : "0");
 
       if (!preserveInventory && useWh) {
         const rows = Array.isArray(data.warehouse_inventories)

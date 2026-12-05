@@ -1,0 +1,1 @@
+import{Z as s,_ as e}from"./index-BsmWCy-b.js";function a(t){return e("MuiListItemIcon",t)}const n=s("MuiListItemIcon",["root","alignItemsFlexStart"]);function l(t){return e("MuiListItemText",t)}const o=s("MuiListItemText",["root","multiline","dense","inset","primary","secondary"]);export{o as a,a as b,l as g,n as l};

@@ -1,13 +1,14 @@
 ﻿import React from "react";
 import { Box } from "@mui/material";
 import { QRCodeSVG } from "qrcode.react";
+import { isSoldByWeight } from "../../utils/posWeight";
 
 const enabled = value => value === true || value === 1 || value === "1" || value === "true";
 const amount = value => value == null || value === "" || !Number.isFinite(Number(value)) ? null : `$${Number(value).toFixed(2)}`;
 const first = (...values) => values.find(value => value !== undefined && value !== null && value !== "");
 const safeUrl = value => { try { const url = new URL(value); return ["http:", "https:"].includes(url.protocol) ? url.href : ""; } catch { return ""; } };
 
-export default function SaleDocumentPreview({ preview }) {
+export default function SaleDocumentPreview({ preview, receiptItems = [] }) {
   const { config = {}, document: doc = {}, document_type: type, channel } = preview;
   const sale = doc.sale || {}, store = doc.store || {}, customer = doc.customer || {}, totals = doc.totals || {};
   const items = Array.isArray(doc.items) ? doc.items : [];
@@ -30,7 +31,7 @@ export default function SaleDocumentPreview({ preview }) {
       {customer.name && (thermal || enabled(config.show_customer)) && <Box>Cliente: {customer.name}</Box>}
     </Box>
     {config.mensaje_1 && <Box sx={{ whiteSpace: "pre-line", textAlign: "center", my: 1 }}>{config.mensaje_1}</Box>}
-    <Box component="table" aria-label="Productos de la venta"><colgroup><col style={{width:"40%"}}/><col style={{width:"12%"}}/><col style={{width:"24%"}}/><col style={{width:"24%"}}/></colgroup><thead><tr><th style={{textAlign:"left"}}>Producto</th><th>Cant.</th><th style={{textAlign:"right"}}>Precio</th><th style={{textAlign:"right"}}>Importe</th></tr></thead><tbody>{items.map((item, index) => { const quantity = first(item.quantity, item.qty); const price = first(item.unit_price, item.price, item.price_amount); const lineTotal = first(item.total, item.line_total, item.total_amount, item.subtotal, price != null && quantity != null ? Number(price) * Number(quantity) : null); return <tr key={item.id ?? index}><td>{first(item.name, item.product_name, item.description, item.display_name) || "Producto"}{enabled(config.show_sku) && item.sku && <Box>SKU: {item.sku}</Box>}{enabled(config.show_oe) && item.oe_number && <Box>OE: {item.oe_number}</Box>}</td><td style={{textAlign:"center"}}>{quantity}</td><td style={{textAlign:"right"}}>{amount(price)}</td><td style={{textAlign:"right"}}>{amount(lineTotal)}</td></tr>; })}</tbody></Box>
+    <Box component="table" aria-label="Productos de la venta"><colgroup><col style={{width:"40%"}}/><col style={{width:"12%"}}/><col style={{width:"24%"}}/><col style={{width:"24%"}}/></colgroup><thead><tr><th style={{textAlign:"left"}}>Producto</th><th>Cant.</th><th style={{textAlign:"right"}}>Precio</th><th style={{textAlign:"right"}}>Importe</th></tr></thead><tbody>{items.map((item, index) => { const quantity = first(item.quantity, item.qty); const price = first(item.unit_price, item.price, item.price_amount); const local = receiptItems[index]; const weighted = isSoldByWeight(item) || isSoldByWeight(item.product) || (isSoldByWeight(local) && receiptItems.length === items.length && Number(local.quantity) === Number(quantity) && (item.product_id != null ? String(item.product_id) === String(local.product_id) : Number(local.price) === Number(price))); const lineTotal = first(item.total, item.line_total, item.total_amount, item.subtotal, price != null && quantity != null ? Number(price) * Number(quantity) : null); return <tr key={item.id ?? index}><td>{first(item.name, item.product_name, item.description, item.display_name) || "Producto"}{enabled(config.show_sku) && item.sku && <Box>SKU: {item.sku}</Box>}{enabled(config.show_oe) && item.oe_number && <Box>OE: {item.oe_number}</Box>}</td><td style={{textAlign:"center"}}>{weighted && quantity != null ? `${Number(quantity).toFixed(3)} kg` : quantity}</td><td style={{textAlign:"right"}}>{amount(price)}{weighted && price != null && "/kg"}</td><td style={{textAlign:"right"}}>{amount(lineTotal)}</td></tr>; })}</tbody></Box>
     <Box sx={{ mt: .5, "& > div": { display: "flex", justifyContent: "space-between", gap: 1, py: .35, borderBottom: "1px dashed #ddd" } }}>
       {enabled(config.mostrar_iva) && amount(first(totals.iva, totals.iva_total, totals.tax)) != null && <Box><span>IVA incluido</span><span>{amount(first(totals.iva, totals.iva_total, totals.tax))}</span></Box>}
       {amount(total) != null && <Box><strong>Total</strong><strong>{amount(total)}</strong></Box>}

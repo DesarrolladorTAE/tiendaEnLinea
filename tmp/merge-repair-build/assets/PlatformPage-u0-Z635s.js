@@ -1,0 +1,1 @@
+import{R as a}from"./index-BsmWCy-b.js";import{P as e}from"./Platform-CIjHRVzj.js";import"./useScrollReveal-BVB7B1Lz.js";function m(){return a.createElement("div",{className:"landing-page landing-page--platform"},a.createElement(e,null))}export{m as default};

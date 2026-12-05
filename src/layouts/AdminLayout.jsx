@@ -8,7 +8,7 @@ import { TiendaProvider, useTienda } from "../context/TiendaContext";
 import { AdminUiProvider, useAdminUi } from "../context/AdminUiContext";
 import axiosClient from "../config/axiosClient";
 import { hasPremiumCatalog, WHITE_LABEL_DEMO_PLAN } from "../utils/whiteLabelAccess";
-import { canAccessWorkers, storePlanId } from "../utils/storePlan";
+import { canUseProductQuotes, canAccessWorkers, storePlanId } from "../utils/storePlan";
 
 const drawerWidth = 240;
 
@@ -40,6 +40,7 @@ const AdminContent = () => {
   const planId = storePlanId(tienda);
   const isDemo = planId === WHITE_LABEL_DEMO_PLAN;
   const showWorkers = canAccessWorkers(planId);
+  const showProductQuotes = canUseProductQuotes(planId);
   const showWhiteLabel = Boolean(isDemo || (storeId && premiumCatalogStoreId === storeId));
 
   useEffect(() => {
@@ -90,7 +91,7 @@ const AdminContent = () => {
             height: "100vh",
           }}
         >
-          <Sidebar showWhiteLabel={showWhiteLabel} showWorkers={showWorkers} />
+          <Sidebar showWhiteLabel={showWhiteLabel} showWorkers={showWorkers} showProductQuotes={showProductQuotes} />
         </Box>
       ) : null}
 
@@ -110,7 +111,7 @@ const AdminContent = () => {
             },
           }}
         >
-          <Sidebar showWhiteLabel={showWhiteLabel} showWorkers={showWorkers} onNavigate={() => setMobileOpen(false)} />
+          <Sidebar showWhiteLabel={showWhiteLabel} showWorkers={showWorkers} showProductQuotes={showProductQuotes} onNavigate={() => setMobileOpen(false)} />
         </Drawer>
       ) : null}
 

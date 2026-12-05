@@ -1,0 +1,1 @@
+import{R as t}from"./index-BsmWCy-b.js";import{C as a}from"./Contact-Cu_4BBv3.js";import"./useScrollReveal-BVB7B1Lz.js";function r(){return t.createElement("div",{className:"landing-page landing-page--contact"},t.createElement(a,null))}export{r as default};

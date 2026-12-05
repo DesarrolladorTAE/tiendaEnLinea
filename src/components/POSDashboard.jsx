@@ -32,6 +32,8 @@ import PosLocationPrintSettings from "./POS/PosLocationPrintSettings";
 import CreditoFiadoPOS from "./CreditoFiadoPOS";
 import PosCashPage from "./cash/PosCashPage";
 import useCashStatus from "../hooks/POS/useCashStatus";
+import usePOSTerminal from "../hooks/POS/usePOSTerminal";
+import { canUseProductQuotes } from "../utils/storePlan";
 import useVisiblePOSModules from "../hooks/POS/useVisiblePOSModules";
 import EventOutlinedIcon from "@mui/icons-material/EventOutlined";
 import { posControlledEnabled, posServicesEnabled } from "../utils/posServices";
@@ -48,6 +50,7 @@ const operationalSections = [
 const POSTelorecargo = lazy(() => import("../modules/telorecargo/POSTelorecargo.jsx"));
 const TourReportsPage = lazy(() => import("../pages/tours/TourReportsPage"));
 const ToursPage = lazy(() => import("../pages/tours/ToursPage"));
+const POSProductQuotes = lazy(() => import("./productQuotes/POSProductQuotes"));
 const OfflinePaymentsPage = lazy(() => import("./offline/OfflinePaymentsPage"));
 
 const sections = [
@@ -66,7 +69,10 @@ const sections = [
   { key: "settings", id: "configuracion_pos", title: "Configuración", icon: <SettingsOutlinedIcon /> },
 ];
 
+const quoteSection = { key: "product_quotes", id: "cotizaciones", title: "Cotizaciones", icon: <RequestQuoteOutlinedIcon /> };
+
 const classicCards = {
+  cotizaciones: { color: "#107269", description: "Emite cotizaciones de productos y descarga el PDF" },
   servicios: { color: "#107269", description: "Consulta los servicios de la sucursal" },
   agenda: { color: "#107269", description: "Calendario y citas de clientes" },
   expedientes: { color: "#1e67b9", description: "Vehículos e historial de atención" },
@@ -177,7 +183,7 @@ function SalesCashGate({ cash, posName }) {
   );
 }
 
-export default function POSDashboard({ posName, posDesdeAdmin, posLocationId, posBranchId, session, interfaceDesign = "actual", onRefreshInterface }) {
+export default function POSDashboard({ posName, posDesdeAdmin, posLocationId, posBranchId, posPlanId = 0, session, interfaceDesign = "actual", onRefreshInterface }) {
   const location = useLocation();
   const [params, setParams] = useSearchParams();
   const [cart, setCart] = useState([]);
@@ -226,10 +232,15 @@ export default function POSDashboard({ posName, posDesdeAdmin, posLocationId, po
   const tours = scopedCatalog?.rows?.filter((row) => row.service_type === "tour") ?? [];
   const serviceOperationsAvailable = operational && orderAuthorized &&
     Boolean(scopedCatalog?.rows?.some((row) => row.service_type !== "tour"));
+  const quoteEntitled = posPlanId ? canUseProductQuotes(posPlanId) : authorizedKeys.includes(quoteSection.key);
+  const quoteTerminal = usePOSTerminal(quoteEntitled && !validServiceBranch, posLocationId, posBranchId, session);
+  const quoteBranchId = validServiceBranch ? Number(posBranchId) : quoteTerminal.data?.branch_id;
+  const showQuotes = quoteEntitled && Boolean(quoteBranchId);
   const baseSections = sections.filter(({ id }) => id !== "reportes_servicios" || tours.length > 0);
   const availableSections = operational ? [...baseSections,
     ...operationalSections.filter(({ key }) => key === "vehicle_records" ? authorizedKeys.includes(key) : serviceOperationsAvailable)] : baseSections;
   const visibleSections = (modules.keys ?? []).flatMap((key) => availableSections.filter((item) => item.key === key));
+  if (showQuotes) visibleSections.push(quoteSection);
   const deniedOperational = operationalSections.some(({ id }) => id === requestedSection) &&
     (!operational || (modules.keys && !visibleSections.some(({ id }) => id === requestedSection)));
   const section = visibleSections.find(({ id }) => id === requestedSection)
@@ -245,7 +256,7 @@ export default function POSDashboard({ posName, posDesdeAdmin, posLocationId, po
       return query;
     }, { state: location.state });
   };
-  const showClassicMenu = classic && !deniedOperational && (!requestedSection || (modules.keys && section?.id !== requestedSection));
+  const showClassicMenu = classic && requestedSection !== quoteSection.id && !deniedOperational && (!requestedSection || (modules.keys && section?.id !== requestedSection));
   const sectionId = showClassicMenu ? undefined : section?.id;
   const previousSection = useRef(sectionId);
   const sectionHeader = useRef(null);
@@ -282,6 +293,10 @@ export default function POSDashboard({ posName, posDesdeAdmin, posLocationId, po
   };
 
   const renderSection = () => {
+    if (requestedSection === quoteSection.id && !showQuotes) {
+      if (quoteTerminal.loading || modules.refreshing) return <CircularProgress aria-label="Consultando acceso a cotizaciones" />;
+      return <Alert severity="info">Cotizaciones requiere el plan Profesional o superior y una sucursal activa.</Alert>;
+    }
     if (["agenda", "reportes_servicios"].includes(requestedSection) && catalogEnabled && validServiceBranch && !scopedCatalog) {
       return <CircularProgress aria-label="Consultando servicios" />;
     }
@@ -310,6 +325,8 @@ export default function POSDashboard({ posName, posDesdeAdmin, posLocationId, po
           <POSServiceWorkspace section={sectionId} posId={posLocationId} branchId={posBranchId}
             session={session} moduleKeys={authorizedKeys} />
         </React.Suspense>;
+      case "cotizaciones":
+        return <POSProductQuotes key={JSON.stringify([quoteBranchId, posLocationId, session])} branchId={quoteBranchId} classic={classic} />;
       case "caja":
         return <PosCashPage cash={cash} posId={posLocationId} />;
       case "pedidos_web":

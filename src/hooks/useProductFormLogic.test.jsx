@@ -38,6 +38,18 @@ test("simple product stock remains editable even in edit mode and is sent normal
   await act(async () => latest.actions.onSubmit(draft));
   expect(client.post.mock.calls[0][1].get("stock")).toBe("7");
 });
+test("saves sale-by-weight configuration with fractional warehouse inventory", async () => {
+  await act(async () => latest.actions.onSubmit({
+    ...draft, sold_by_weight: true, use_warehouse_inventory: true, unidad_medida_id: 22, unidad_medida_texto: "kg - Kilogramo",
+    warehouse_inventories: [{ warehouse_id: 7, qty: "20.350", price: "40.00" }],
+  }));
+  const [url, payload] = client.post.mock.calls[0];
+  expect(url).toBe("/cargar/productos");
+  expect(payload.get("sold_by_weight")).toBe("1");
+  expect(payload.get("unidad_medida_id")).toBe("22");
+  expect(payload.get("warehouse_inventories[0][qty]")).toBe("20.35");
+});
+
 test("warehouse stock may differ from the fixed parent zero and is sent only as detail", async () => {
   const data = { ...draft, stock: 0, use_warehouse_inventory: true, warehouse_inventories: [{ warehouse_id: 2, qty: 9 }] };
   await act(async () => latest.form.setValue("use_warehouse_inventory", true));

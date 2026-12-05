@@ -7,6 +7,7 @@ import {
 import { useDebounce } from "../../../hooks/useDebounce";
 
 export default function SatFields({ register, setValue, watch }) {
+  const soldByWeight = watch("sold_by_weight");
   const [opcionesClaveProducto, setOpcionesClaveProducto] = useState([]);
   const [opcionesClaveUnidad, setOpcionesClaveUnidad] = useState([]);
   const [opcionesUnidadMedida, setOpcionesUnidadMedida] = useState([]);
@@ -45,7 +46,7 @@ export default function SatFields({ register, setValue, watch }) {
       }
       try {
         const res = await buscarUnidadesMedida(q);
-        if (alive) setOpcionesUnidadMedida(res || []);
+        if (alive) setOpcionesUnidadMedida((res || []).filter(item => !soldByWeight || String(item.simbolo).trim().toLowerCase() === "kg"));
       } catch (e) {
         if (alive) setOpcionesUnidadMedida([]);
       }
@@ -54,7 +55,7 @@ export default function SatFields({ register, setValue, watch }) {
     return () => {
       alive = false;
     };
-  }, [debUnidadMedida]);
+  }, [debUnidadMedida, soldByWeight]);
 
   // ✅ Buscar Clave Producto SAT (debounced)
   useEffect(() => {
@@ -117,7 +118,8 @@ export default function SatFields({ register, setValue, watch }) {
             setUnidadMedidaInput(value);
 
             setValue("unidad_medida_texto", value);
-            if (!value) setValue("unidad_medida_id", "");
+            setValue("unidad_medida_id", "");
+            setValue("unidad_medida", null);
           }}
         />
 
@@ -136,6 +138,7 @@ export default function SatFields({ register, setValue, watch }) {
                   const valor = `${item.simbolo} - ${item.texto}`;
                   setUnidadMedidaInput(valor);
                   setValue("unidad_medida_id", item.id);
+                  setValue("unidad_medida", null);
                   setValue("unidad_medida_texto", valor);
                   setOpcionesUnidadMedida([]);
                 }}

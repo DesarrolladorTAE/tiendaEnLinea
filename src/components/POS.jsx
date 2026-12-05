@@ -27,6 +27,8 @@ import { posControlledEnabled } from "../utils/posServices";
 import { lockSaleRecovery, readSaleRecovery, recoverPOSSale, reserveSaleRecovery, updateSaleRecovery } from "../utils/posSaleRecovery";
 import ProductsGrid from "./POS/ProductsGrid";
 import ProductCard from "./POS/ProductCard";
+import WeightProductDialog from "./POS/WeightProductDialog";
+import { isSoldByWeight } from "../utils/posWeight";
 import Cart from "./POS/Cart";
 import { usePOSLogic } from "../hooks/POS/usePOSLogic";
 import TicketDialog from "./POS/TicketDialog";
@@ -125,7 +127,7 @@ export default function POS({ cash, cart, setCart, posName, branchId, branchName
   });
 
   const cartCount = useMemo(
-    () => cart.reduce((acc, it) => acc + (Number(it.quantity) || 0), 0) || 0,
+    () => cart.reduce((acc, it) => acc + (isSoldByWeight(it) ? 1 : Number(it.quantity) || 0), 0) || 0,
     [cart],
   );
 
@@ -232,6 +234,7 @@ export default function POS({ cash, cart, setCart, posName, branchId, branchName
   const [, refreshRecovery] = useState(0);
   const [recoveryMessage, setRecoveryMessage] = useState("");
   const recovery = posControlledEnabled ? readSaleRecovery(posLocationId) : null;
+  const [scannedWeightProduct, setScannedWeightProduct] = useState(null);
   const handleAdd = (...args) => {
     if (!posControlledEnabled || !readSaleRecovery(posLocationId)) return addToCart(...args);
   };
@@ -363,7 +366,9 @@ export default function POS({ cash, cart, setCart, posName, branchId, branchName
 
   const totalPages = meta?.last_page || 1;
 
+  const weightProduct = products.find(product => product.id === scannedWeightProduct);
   const handleScan = (e) => {
+    if (weightProduct || document.activeElement?.closest('[role="dialog"]')) return;
     const tag = document.activeElement?.tagName;
     if ((tag === "INPUT" && document.activeElement !== inputRef.current) || tag === "TEXTAREA") return;
 
@@ -371,7 +376,10 @@ export default function POS({ cash, cart, setCart, posName, branchId, branchName
       const code = barcode.trim();
       if (searchVehicle) { setScannedSku(code ? { code } : null); setBarcode(""); return; }
       const matches = products.filter((p) => p.sku === code);
-      if (matches.length === 1) handleAdd(matches[0]);
+      if (matches.length === 1) {
+        if (isSoldByWeight(matches[0])) setScannedWeightProduct(matches[0].id);
+        else handleAdd(matches[0]);
+      }
       else if (matches.length === 0 && specialist && code) { setSearchField("sku"); setSearch(code); }
       else showError(`❌ Producto no encontrado: ${code}`);
 
@@ -419,6 +427,7 @@ export default function POS({ cash, cart, setCart, posName, branchId, branchName
         bgcolor: classic ? "#fff" : undefined,
       }}
     >
+      {weightProduct && <WeightProductDialog key={weightProduct.id} product={weightProduct} cart={cart} onAdd={handleAdd} onClose={() => setScannedWeightProduct(null)} />}
       {specialist && <Stack direction="row" spacing={1} sx={{ mb: 1 }}>
         <Button variant={!searchVehicle ? "contained" : "outlined"} onClick={() => { setVehicleMode(false); setScannedSku(""); }}>Tradicional</Button>
         <Button variant={searchVehicle ? "contained" : "outlined"} onClick={() => setVehicleMode(true)}>Por vehículo</Button>

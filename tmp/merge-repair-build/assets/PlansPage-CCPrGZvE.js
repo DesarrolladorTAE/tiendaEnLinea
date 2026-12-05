@@ -1,0 +1,1 @@
+import{R as a,k as e}from"./index-BsmWCy-b.js";import{P as n}from"./Plans-CxvErK2v.js";import"./useScrollReveal-BVB7B1Lz.js";function s(){return a.createElement("div",{className:"landing-page landing-page--plans"},a.createElement(n,{planes:e}))}export{s as default};

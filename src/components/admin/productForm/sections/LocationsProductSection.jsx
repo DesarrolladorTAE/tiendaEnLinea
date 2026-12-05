@@ -22,6 +22,7 @@ export default function LocationsProductSection({
   setValue,
   warehouses = [],
 }) {
+  const soldByWeight = watch("sold_by_weight");
   const useWarehouses = watch("use_warehouse_inventory");
   const factorMode = useWatch({ control, name: "price_mode" }) === "factor";
   const factor = useWatch({ control, name: "profit_factor" });
@@ -282,7 +283,7 @@ export default function LocationsProductSection({
                       <>
                         <div className="col-md-3 mb-2">
                           <label className="form-label text-white">
-                            Stock en almacén
+                            {soldByWeight ? "Existencia (kg)" : "Stock en almacén"}
                           </label>
                           <input
                             className="form-control"
@@ -296,7 +297,7 @@ export default function LocationsProductSection({
 
                         <div className="col-md-2 mb-2">
                           <label className="form-label text-white">
-                            {factorMode ? "Precio guardado" : "Precio (opcional)"}{" "}
+                            {soldByWeight ? "Precio por kg" : factorMode ? "Precio guardado" : "Precio (opcional)"}{" "}
                             <span title="Si vacío, usa el global">❓</span>
                           </label>
                           <input

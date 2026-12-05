@@ -75,6 +75,7 @@ export default function ProductForm() {
 
       // ✅ Multi-almacén (WAREHOUSES)
       use_warehouse_inventory: false,
+      sold_by_weight: false,
       warehouse_inventories: [],
 
       // FUTURO
@@ -175,7 +176,18 @@ export default function ProductForm() {
             </AccordionSection>
 
             {/* 2) Inventario y Descuento */}
-            <AccordionSection title="📦 Inventario y Descuento" hasError={hasError("stock", "discount", "offerEnd", "batch_tracking_enabled", "expiration_required", "unidad_medida_id", "unidad_medida_texto", "clave_producto_servicio", "clave_producto_sat", "clave_unidad", "clave_unidad_sat")}>
+            <AccordionSection title="📦 Inventario y Descuento" hasError={hasError("sold_by_weight", "stock", "discount", "offerEnd", "batch_tracking_enabled", "expiration_required", "unidad_medida_id", "unidad_medida_texto", "clave_producto_servicio", "clave_producto_sat", "clave_unidad", "clave_unidad_sat")}>
+              <div className="form-check form-switch mb-3">
+                <label className="form-check-label">
+                  <input type="checkbox" className="form-check-input" {...register("sold_by_weight", {
+                    onChange: event => {
+                      if (event.target.checked) setValue("use_warehouse_inventory", true, { shouldDirty: true });
+                    },
+                  })} />
+                  Venta por peso
+                </label>
+                {watch("sold_by_weight") && <small className="d-block">Selecciona kg en Unidad de Medida. Captura el precio por 1 kg y las existencias en kg por almacén.</small>}
+              </div>
               <div className="mb-3">
                 <label className="form-check">
                   <input type="checkbox" className="form-check-input" {...register("batch_tracking_enabled")} />

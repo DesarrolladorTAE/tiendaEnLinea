@@ -50,6 +50,37 @@ const catalog = (...keys) => ({ data: { data: keys.map((key, sort_order) => ({
   key, sort_order, available: true, enabled: true, visible: true, store_enabled: true, source: "pos", operational_enabled: true,
 })) } });
 
+test.each(["actual", "clasico"])("muestra cotizaciones en %s desde Profesional incluso con caja cerrada", async interfaceDesign => {
+  mockCanSell = false;
+  posClient.get.mockImplementation(async path => path.startsWith("/branches/12/product-quotes")
+    ? { data: { data: [] } } : catalog("cash", "sales"));
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(<MemoryRouter><POSDashboard posLocationId={7} posBranchId={12} posPlanId={3} interfaceDesign={interfaceDesign} /></MemoryRouter>));
+    const entry = [...host.querySelectorAll("button")].find(item => item.textContent.includes("Cotizaciones"));
+    expect(entry).toBeDefined();
+    await act(async () => entry.click());
+    expect(host.textContent).toContain("Nueva cotización");
+    expect(posClient.get).toHaveBeenCalledWith("/branches/12/product-quotes/products", expect.anything());
+  } finally {
+    act(() => root.unmount());
+    mockCanSell = true;
+  }
+});
+
+test("excluye cotizaciones del plan Negocio, incluso con URL directa", async () => {
+  posClient.get.mockClear();
+  posClient.get.mockResolvedValue(catalog("sales", "product_quotes"));
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(<MemoryRouter initialEntries={["/prueba/pos?seccion=cotizaciones"]}><POSDashboard posLocationId={7} posBranchId={12} posPlanId={2} /></MemoryRouter>));
+    expect(host.textContent).toContain("requiere el plan Profesional");
+    expect(posClient.get.mock.calls.some(([path]) => path.includes("/product-quotes"))).toBe(false);
+  } finally { act(() => root.unmount()); }
+});
+
 test("mantiene las ventas de servicios heredadas sin dar acceso a la nueva agenda", async () => {
   mockOperational = true;
   const response = catalog("sales", "service_sales");
