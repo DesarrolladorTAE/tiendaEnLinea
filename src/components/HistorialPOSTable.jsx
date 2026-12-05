@@ -24,7 +24,7 @@ import AutorenewRoundedIcon from "@mui/icons-material/AutorenewRounded";
 import PersonOutlineRoundedIcon from "@mui/icons-material/PersonOutlineRounded";
 import PaymentsRoundedIcon from "@mui/icons-material/PaymentsRounded";
 import CreditCardRoundedIcon from "@mui/icons-material/CreditCardRounded";
-import PendingActionsRoundedIcon from "@mui/icons-material/PendingActionsRounded";
+import AccessTimeRoundedIcon from "@mui/icons-material/AccessTimeRounded";
 import ReceiptLongRoundedIcon from "@mui/icons-material/ReceiptLongRounded";
 import UndoRoundedIcon from "@mui/icons-material/UndoRounded";
 
@@ -46,7 +46,7 @@ const rowConfig = {
   pending_sale: {
     label: "Pendiente",
     color: "warning",
-    icon: <PendingActionsRoundedIcon />,
+    icon: <AccessTimeRoundedIcon />,
   },
 
   pending_initial_payment: {

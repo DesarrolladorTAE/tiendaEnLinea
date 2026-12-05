@@ -1,14 +1,14 @@
 import React from "react";
 import ReceiptLongRoundedIcon from "@mui/icons-material/ReceiptLongRounded";
 import CreditScoreRoundedIcon from "@mui/icons-material/CreditScoreRounded";
-import PendingActionsRoundedIcon from "@mui/icons-material/PendingActionsRounded";
+import AccessTimeRoundedIcon from "@mui/icons-material/AccessTimeRounded";
 import CancelRoundedIcon from "@mui/icons-material/CancelRounded";
 import AutorenewRoundedIcon from "@mui/icons-material/AutorenewRounded";
 import { saleInfo } from "../../utils/posSaleInfo";
 
 const statusConfig = {
   paid: { label: "Venta pagada", color: "success", icon: <ReceiptLongRoundedIcon /> },
-  open: { label: "Venta pendiente", color: "warning", icon: <PendingActionsRoundedIcon /> },
+  open: { label: "Venta pendiente", color: "warning", icon: <AccessTimeRoundedIcon /> },
   credit: { label: "Venta a crédito pendiente", color: "primary", icon: <CreditScoreRoundedIcon /> },
   credit_paid: { label: "Venta a crédito saldada", color: "success", icon: <CreditScoreRoundedIcon /> },
   cancelled: { label: "Venta cancelada", color: "error", icon: <CancelRoundedIcon /> },

@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 // src/components/common/BreadcrumbWrap.jsx
 import React from "react";
 import PropTypes from "prop-types";
@@ -105,38 +104,3 @@ BreadcrumbWrap.propTypes = {
 };
 
 export default BreadcrumbWrap;
-=======
-import React from "react";
-import PropTypes from "prop-types";
-import Breadcrumb from 'react-bootstrap/Breadcrumb';
-import { Link } from "react-router-dom";
-
-const BreadcrumbWrap = ({pages}) => {
-  return (
-    <div className="breadcrumb-area pt-20 pb-20 bg-gray-6">
-      <div className="container">
-        <Breadcrumb>
-            {pages?.map(({ path, label }, i) => i !== pages.length - 1 ? (
-                <Breadcrumb.Item key={label} linkProps={{to: path}} linkAs={Link}>
-                  {label}
-                </Breadcrumb.Item>
-            ) : (                
-              <Breadcrumb.Item key={label} active>
-                {label}
-              </Breadcrumb.Item>
-            ))}
-        </Breadcrumb>
-      </div>
-    </div>
-  );
-};
-
-BreadcrumbWrap.propTypes = {
-  pages: PropTypes.arrayOf(PropTypes.shape({
-    label: PropTypes.string.isRequired,
-    path: PropTypes.string.isRequired
-  })).isRequired
-}
-
-export default BreadcrumbWrap;
->>>>>>> 227dd02b00f7b0a336962987c866f0b3f77aba4b

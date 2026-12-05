@@ -1,8 +1,8 @@
 import React from "react";
 import Button from "@mui/material/Button";
 
-export function Section({ id, eyebrow, title, description, children, dark = false }) {
-  return <section className={"dp-section" + (dark ? " dp-dark" : "")} id={id} aria-labelledby={id + "-title"}>
+export function Section({ id, eyebrow, title, description, children }) {
+  return <section className="dp-section" id={id} aria-labelledby={id + "-title"}>
     <div className="dp-container">
       <header className="dp-section-head">
         {eyebrow && <p className="dp-kicker">{eyebrow}</p>}

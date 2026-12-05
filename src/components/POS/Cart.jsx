@@ -31,7 +31,7 @@ import DiscountIcon from "@mui/icons-material/Percent";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import RemoveRoundedIcon from "@mui/icons-material/RemoveRounded";
 import PersonOutlineRoundedIcon from "@mui/icons-material/PersonOutlineRounded";
-import PendingActionsRoundedIcon from "@mui/icons-material/PendingActionsRounded";
+import AccessTimeRoundedIcon from "@mui/icons-material/AccessTimeRounded";
 import ShoppingCartRoundedIcon from "@mui/icons-material/ShoppingCartRounded";
 import PaymentsRoundedIcon from "@mui/icons-material/PaymentsRounded";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
@@ -1075,7 +1075,7 @@ export default function CartSidebar({
                 <Typography sx={{ fontWeight: 900, mb: 1 }}>{classic ? "Cliente de la venta" : "Cliente y tipo de venta"}</Typography>
                 <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 1.5 }}>
                   <Button variant="outlined" startIcon={<PersonOutlineRoundedIcon />} onClick={() => { setOpenClientDialog(true); setScannerEnabled?.(false); }} sx={{ flex: 1, minWidth: 0, justifyContent: "flex-start", textTransform: "none", fontWeight: 800, borderRadius: 2, color: "#1c1f24", borderColor: "#d5d5d5", bgcolor: "#fff", "&:hover": { borderColor: "#ffba08", bgcolor: "#fff8e5" } }}>{selectedClient?.nombre_alias || selectedClient?.name || selectedClient?.nombre || (classic ? "Seleccionar cliente" : "Cliente")}</Button>
-                  {!classic && <Tooltip title={pendingSale ? "Quitar venta pendiente" : "Venta pendiente"}><span><IconButton aria-label="Venta pendiente" aria-pressed={pendingSale} color={pendingSale ? "warning" : "default"} disabled={creditSale} onClick={togglePendingSale}><PendingActionsRoundedIcon /></IconButton></span></Tooltip>}
+                  {!classic && <Tooltip title={pendingSale ? "Quitar venta pendiente" : "Venta pendiente"}><span><IconButton aria-label="Venta pendiente" aria-pressed={pendingSale} color={pendingSale ? "warning" : "default"} disabled={creditSale} onClick={togglePendingSale}><AccessTimeRoundedIcon /></IconButton></span></Tooltip>}
                 </Stack>
                 {selectedClient && <Box sx={{ mt: 1, p: 1.25, border: "1px solid #e7d9ad", borderRadius: 1, bgcolor: "#fffaf0" }}>
                   <Typography variant="body2" sx={{ fontWeight: 900 }}>{selectedClient.nombre_alias || selectedClient.name || selectedClient.nombre}</Typography>

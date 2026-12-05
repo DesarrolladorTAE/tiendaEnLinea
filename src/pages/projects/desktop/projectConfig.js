@@ -17,7 +17,7 @@ import {
   LuCloud as Cloud,
   LuPackage as Package,
   LuClipboardList as ClipboardList,
-  LuCode2 as Code2,
+  LuCodeXml as Code2,
   LuPanelsTopLeft as PanelsTopLeft,
   LuFlaskConical as FlaskConical,
   LuPlug as Plug,
@@ -37,8 +37,11 @@ import {
 } from "react-icons/lu";
 
 export const navigation = [
-  ["proyecto", "Proyecto"], ["arquitectura", "Arquitectura"], ["demostraciones", "Demostraciones"],
-  ["metodologia", "Scrum"], ["alcance", "Alcance"],
+  { href: "#proyecto", label: "Proyecto", Icon: Monitor },
+  { href: "#arquitectura", label: "Arquitectura", Icon: Network },
+  { href: "#demostraciones", label: "Demostraciones", Icon: FlaskConical },
+  { href: "#metodologia", label: "Scrum", Icon: RefreshCw },
+  { href: "#alcance", label: "Alcance", Icon: ClipboardList },
 ];
 
 export const featureIcons = [Monitor, Network, WifiOff, Blocks, RefreshCw, CloudUpload];

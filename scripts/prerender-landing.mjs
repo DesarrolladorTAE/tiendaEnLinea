@@ -3,6 +3,8 @@ import path from "node:path";
 import { createServer } from "vite";
 import { LANDING_PAGES, landingMetadata, landingStructuredData, SITE_NAME, SITE_URL } from "../src/pages/home/publicSeoConfig.mjs";
 
+import { DESKTOP_PROJECT_PATH, PROJECTS_PATH } from "../src/pages/projects/projectCatalog.mjs";
+
 const dist = path.resolve(process.env.PRERENDER_DIST_DIR || "dist");
 const escape = (value) => String(value).replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const builtIndex = await fs.readFile(path.join(dist, "index.html"), "utf8");
@@ -13,7 +15,14 @@ await fs.writeFile(path.join(dist, "spa.html"), shell);
 
 function pageStyles(route) {
   const entries = { "/": "HomePage", "/platform": "PlatformPage", "/features": "FeaturesPage", "/services": "PlansPage", "/contact": "ContactPage", "/blogs": "components/Blogs" };
-  const keys = route === "/login-register" ? ["src/pages/other/LoginRegister.jsx"] : ["src/pages/home/LandingPage.jsx", `src/pages/home/${entries[route]}.jsx`];
+  const standaloneEntries = {
+    "/login-register": "src/pages/other/LoginRegister.jsx",
+    [PROJECTS_PATH]: "src/pages/projects/ProjectsPage.jsx",
+    [DESKTOP_PROJECT_PATH]: "src/pages/projects/desktop/DesktopProject.jsx",
+  };
+  const keys = standaloneEntries[route]
+    ? [standaloneEntries[route]]
+    : ["src/pages/home/LandingPage.jsx", `src/pages/home/${entries[route]}.jsx`];
   const css = new Set(); const seen = new Set();
   const collect = (key) => {
     if (seen.has(key)) return; seen.add(key);

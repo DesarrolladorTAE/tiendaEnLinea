@@ -7,7 +7,7 @@ import { Section, Choice } from "./ProjectUI";
 export function Architecture() {
   const [[groupIndex, itemIndex], select] = useState([1, 0]);
   return <Section id="arquitectura" eyebrow="Diseño de la plataforma" title="Arquitectura tecnológica"
-    description="El núcleo Windows coordina los módulos, conserva la operación en SQLite e intercambia información con la infraestructura SaaS. Selecciona un componente para consultar su función." dark>
+    description="El núcleo Windows coordina los módulos, conserva la operación en SQLite e intercambia información con la infraestructura SaaS. Selecciona un componente para consultar su función.">
     <div className="dp-architecture">
       {content.architecture.map(([name, items], group) => {
         const Icon = architectureIcons[group];

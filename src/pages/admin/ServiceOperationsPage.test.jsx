@@ -98,6 +98,7 @@ test("recepción tradicional conserva la clave al reintentar y bloquea el doble 
     await act(async () => root.render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><ServiceOperationsPage mode="orders" /></MemoryRouter>));
     await press("Recepción sin cita");
     await choose("Cliente", customer.nombre_alias);
+    await press("Continuar a servicio");
     await choose("Servicio", service.name);
     expect(document.body.textContent).not.toContain("Vehículo obligatorio");
     const form = document.querySelector('[role="dialog"] form');
@@ -136,23 +137,24 @@ test("cita vehicular bloquea el guardado sin expediente y conserva observaciones
     await mount("/admin/services/bookings", "bookings");
     await press("Programar cita");
     await choose("Cliente", customer.nombre_alias);
+    await press("Continuar a servicio");
     await choose("Servicio", service.name);
     const form = document.querySelector('[role="dialog"] form');
     const submit = form.querySelector('[type="submit"]');
     const date = form.querySelector('input[type="date"]');
-    const notes = form.querySelector('textarea');
+    const parts = form.querySelector('textarea');
     const slots = [...form.querySelectorAll('div[role="combobox"]')].at(-1);
     await act(async () => { date.value = "2026-12-02"; Simulate.change(date); });
     await act(async () => Simulate.mouseDown(slots, { button: 0 }));
     await act(async () => [...document.querySelectorAll('[role="option"]')].find((node) => node.textContent.includes("10:00")).click());
     expect(submit.disabled).toBe(true);
     await choose("Vehículo obligatorio", "DEMO-01");
-    await act(async () => { notes.value = "Trae el comprobante"; Simulate.change(notes); });
+    await act(async () => { parts.value = "Filtro ABC"; Simulate.change(parts); });
     expect(submit.disabled).toBe(false);
     await act(async () => Simulate.submit(form));
-    expect(client.post.mock.calls[0][1]).toMatchObject({ customer_id: 14, vehicle_id: 81, start_time: "10:00" });
+    expect(client.post.mock.calls[0][1]).toMatchObject({ customer_id: 14, vehicle_id: 81, start_time: "10:00", notes: "Refacciones solicitadas: Filtro ABC" });
     expect(form.textContent).toContain("Horario agotado.");
-    expect(notes.value).toBe("Trae el comprobante");
+    expect(parts.value).toBe("Filtro ABC");
     expect(submit.disabled).toBe(true);
     expect(client.get.mock.calls.filter(([url]) => url.endsWith("/availability"))).toHaveLength(2);
   } finally {
