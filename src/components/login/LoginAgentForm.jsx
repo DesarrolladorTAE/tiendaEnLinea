@@ -13,15 +13,11 @@ import { toast } from "react-toastify";
 import axios from "../../axiosConfig";
 import { useDispatch } from "react-redux";
 import { setUser } from "../../store/slices/userSlice";
-import { useNavigate } from "react-router-dom";
-import AnimatedModal from "../AnimatedModal";
 
 const LoginAgentForm = ({ onBack }) => {
   const [loginError, setLoginError] = useState(null);
-  const [showWelcome, setShowWelcome] = useState(false);
 
   const dispatch = useDispatch();
-  const navigate = useNavigate();
 
   const {
     register,
@@ -41,11 +37,6 @@ const LoginAgentForm = ({ onBack }) => {
 
       dispatch(setUser({ user, token }));
 
-      setShowWelcome(true);
-      setTimeout(() => {
-        setShowWelcome(false);
-        navigate("/inicio", { replace: true });
-      }, 1200);
     } catch (error) {
       setLoginError(error.response?.data?.message || "Error al iniciar sesión");
       toast.error(error.response?.data?.message || "⚠️ Error al iniciar sesión");
@@ -180,12 +171,6 @@ const LoginAgentForm = ({ onBack }) => {
         </Button>
       </Stack>
 
-      <AnimatedModal
-        isOpen={showWelcome}
-        onRequestClose={() => setShowWelcome(false)}
-        message="¡Bienvenido agente! 😄"
-        tipo="welcome"
-      />
     </Box>
   );
 };

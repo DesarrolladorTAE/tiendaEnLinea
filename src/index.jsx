@@ -16,7 +16,7 @@ import "slick-carousel/slick/slick-theme.css";
 import "leaflet/dist/leaflet.css";
 import { CssBaseline } from "@mui/material";
 import { ThemeProvider } from "@mui/material/styles";
-import ThemeToggle, { useColorMode } from "./components/ThemeToggle";
+import { useColorMode } from "./components/ThemeToggle";
 import { panelTheme, darkPanelTheme } from "./layouts/panelTheme";
 import { HelmetProvider } from "react-helmet-async";
 
@@ -33,7 +33,6 @@ function ThemedApp() {
     <ThemeProvider theme={mode === "dark" ? darkPanelTheme : panelTheme}>
       <CssBaseline enableColorScheme />
       <HelmetProvider><App /></HelmetProvider>
-      <ThemeToggle floating />
     </ThemeProvider>
   );
 }

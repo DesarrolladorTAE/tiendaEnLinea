@@ -1,5 +1,5 @@
-import React, { useSyncExternalStore } from "react";
-import { IconButton, ListItemIcon, MenuItem, Tooltip } from "@mui/material";
+import React, { useLayoutEffect, useSyncExternalStore } from "react";
+import { ListItemIcon, MenuItem } from "@mui/material";
 import DarkModeOutlinedIcon from "@mui/icons-material/DarkModeOutlined";
 import LightModeOutlinedIcon from "@mui/icons-material/LightModeOutlined";
 
@@ -11,6 +11,14 @@ function subscribe(listener) {
 const readMode = () => document.documentElement.dataset.theme === "dark" ? "dark" : "light";
 
 export const useColorMode = () => useSyncExternalStore(subscribe, readMode, () => "light");
+
+export function usePanelColorMode(active) {
+  useLayoutEffect(() => {
+    if (!active) return;
+    window.dispatchEvent(new CustomEvent("tlr-panel-theme", { detail: true }));
+    return () => window.dispatchEvent(new CustomEvent("tlr-panel-theme", { detail: false }));
+  }, [active]);
+}
 
 const toggleTheme = () => window.dispatchEvent(new Event("tlr-toggle-theme"));
 
@@ -24,21 +32,3 @@ export const ThemeMenuItem = React.forwardRef(function ThemeMenuItem(props, ref)
     </MenuItem>
   );
 });
-
-export default function ThemeToggle({ floating = false }) {
-  const dark = useColorMode() === "dark";
-  const title = dark ? "Activar tema claro" : "Activar tema oscuro";
-  const Icon = dark ? LightModeOutlinedIcon : DarkModeOutlinedIcon;
-  return (
-    <Tooltip title={title}>
-      <IconButton
-        className={floating ? "tlr-theme-toggle tlr-theme-floating tlr-theme-spa-toggle" : undefined}
-        color="inherit"
-        aria-label={title}
-        onClick={toggleTheme}
-      >
-        <Icon fontSize="small" />
-      </IconButton>
-    </Tooltip>
-  );
-}

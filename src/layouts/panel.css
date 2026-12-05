@@ -134,13 +134,8 @@
 .tlr-panel .tlr-panel-content .MuiTableContainer-root { overflow-x: auto; }
 .tlr-panel .tlr-panel-content .MuiButton-contained { box-shadow: none; }
 .tlr-panel .tlr-panel-content .MuiOutlinedInput-root { border-radius: 10px; }
-.tlr-panel .tlr-panel-content .MuiOutlinedInput-notchedOutline { border-color: var(--panel-line); }
+.tlr-panel .tlr-panel-content .MuiOutlinedInput-notchedOutline { border-color: var(--tlr-control-line, var(--panel-line)); }
 .tlr-panel .tlr-panel-content .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline { border-color: var(--panel-blue); }
-.tlr-panel .carrier-border-wrapper { border: 0; box-shadow: none; background: transparent; }
-.tlr-panel .carrier-border-wrapper > :is(.border-top, .border-right, .border-bottom, .border-left) { display: none; }
-.tlr-panel .carrier-card { background: white; border: 1px solid var(--panel-line); border-radius: 14px; box-shadow: none; }
-.tlr-panel .carrier-card:hover { border-color: var(--panel-blue); background: var(--panel-tint); transform: none; }
-.tlr-panel .carrier-name { color: var(--panel-ink); }
 .tlr-panel-number { font-variant-numeric: tabular-nums; }
 .tlr-panel .credit-card-manager :is(.card-list, .form-container) {
   color: var(--panel-ink);

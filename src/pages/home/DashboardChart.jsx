@@ -23,21 +23,29 @@ export function Panel({ title, children, action, description }) {
 
 export function ActivityPlot({ title, rows, measure, amountLabel = "Monto nominal", operationsLabel = "Operaciones exitosas" }) {
   const { palette } = useTheme();
+  const tick = { fill: palette.text.secondary, fontSize: 11 };
+  const axisLine = { stroke: palette.divider };
+  const series = measure === "monto" ? palette.secondary.main : palette.primary.main;
 
   return (
     <Box role="img" aria-label={`${title} · ${measure === "monto" ? amountLabel : operationsLabel}`} sx={{ height: { xs: 158, sm: 188 } }}>
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={rows} margin={{ top: 12, right: 12, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke={palette.divider} strokeDasharray="4 4" />
-          <XAxis dataKey="label" tick={{ fill: palette.text.secondary, fontSize: 11 }} tickLine={false} minTickGap={22} />
+          <XAxis dataKey="label" tick={tick} axisLine={axisLine} tickLine={false} minTickGap={22} />
           <YAxis width={measure === "monto" ? 60 : 38} allowDecimals={measure === "monto"}
-            tick={{ fill: palette.text.secondary, fontSize: 11 }} tickLine={false}
+            tick={tick} axisLine={axisLine} tickLine={false}
             tickFormatter={(value) => measure === "monto" ? `$${number.format(value)}` : number.format(value)} />
           <Tooltip labelFormatter={(label, entries) => entries[0]?.payload?.detail || label}
             contentStyle={{ background: palette.background.paper, color: palette.text.primary, borderColor: palette.divider, borderRadius: 10 }}
             labelStyle={{ color: palette.text.secondary }}
+            itemStyle={{ color: palette.text.primary }}
+            cursor={{ stroke: palette.text.secondary, strokeDasharray: "4 4" }}
             formatter={(value) => measure === "monto" ? [moneyMXN(value), amountLabel] : [number.format(value), operationsLabel]} />
-          <Area type="monotone" dataKey={measure} stroke={palette.primary.main} strokeWidth={2} fill={palette.primary.main} fillOpacity={0.12} dot={rows.length <= 10 ? { r: 2.5, fill: palette.background.paper } : false} isAnimationActive={false} />
+          <Area type="monotone" dataKey={measure} stroke={series} strokeWidth={2} fill={series}
+            fillOpacity={palette.mode === "dark" ? 0.22 : 0.12}
+            dot={rows.length <= 10 ? { r: 2.5, fill: palette.background.paper } : false}
+            activeDot={{ fill: series, stroke: palette.background.paper }} isAnimationActive={false} />
         </AreaChart>
       </ResponsiveContainer>
     </Box>

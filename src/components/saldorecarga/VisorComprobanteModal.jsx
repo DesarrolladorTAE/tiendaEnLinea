@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import {
   Box,
+  Button,
   Typography,
   IconButton,
 } from "@mui/material";
@@ -32,10 +33,11 @@ const VisorComprobanteModal = ({ comprobante }) => {
             position: "relative",
             width: "100%",
             height: 400,
-            border: "1px solid #ccc",
+            border: 1,
+            borderColor: "divider",
             borderRadius: 2,
             overflow: "hidden",
-            backgroundColor: "#f9f9f9",
+            bgcolor: "background.default",
             display: "flex",
             justifyContent: "center",
             alignItems: "center",
@@ -82,8 +84,9 @@ const VisorComprobanteModal = ({ comprobante }) => {
               height: 400,
               mt: 1,
               borderRadius: 2,
-              border: "1px solid #ccc",
-              bgcolor: "#fafafa",
+              border: 1,
+              borderColor: "divider",
+              bgcolor: "background.default",
             }}
             onError={() => setPdfError(true)}
           />

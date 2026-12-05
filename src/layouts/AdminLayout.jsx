@@ -10,7 +10,7 @@ const drawerWidth = 270;
 const TOPBAR_H_MOBILE = 64;
 const TOPBAR_H_DESKTOP = 74;
 
-const AdminLayout = () => {
+const AdminLayout = ({ children }) => {
   const [openSidebar, setOpenSidebar] = useState(false);
   const location = useLocation();
   const theme = useTheme();
@@ -84,7 +84,7 @@ const AdminLayout = () => {
               overflow: "hidden",
             }}
           >
-            <Outlet />
+            {children ?? <Outlet />}
           </Box>
         </Box>
       </Box>

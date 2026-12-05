@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   Box,
   Paper,
@@ -23,14 +23,6 @@ const LoginOverlayResponsiveMUI = () => {
   const navigate = useNavigate();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
-
-  useEffect(() => {
-    const token =
-      localStorage.getItem("TOKEN") || localStorage.getItem("POS_TOKEN");
-    if (token) {
-      navigate("/inicio", { replace: true });
-    }
-  }, [navigate]);
 
   const renderContent = () => {
     if (mode === "register") {

@@ -3,6 +3,7 @@ import LocalPhoneIcon from "@mui/icons-material/LocalPhone";
 import AutorenewIcon from "@mui/icons-material/Autorenew";
 import DoneAllIcon from "@mui/icons-material/DoneAll";
 import { Box } from "@mui/material";
+import { alpha, useTheme } from "@mui/material/styles";
 
 const iconMap = {
   1: <LocalPhoneIcon sx={{ fontSize: 18 }} />,
@@ -12,13 +13,9 @@ const iconMap = {
 
 const RecargaStepIcon = (props) => {
   const { active, completed, icon } = props;
-
-  const bg = completed ? "#22c55e" : active ? "#0b5ed7" : "#cbd5e1";
-  const ring = completed
-    ? "rgba(34,197,94,0.25)"
-    : active
-    ? "rgba(11,94,215,0.25)"
-    : "rgba(148,163,184,0.22)";
+  const { palette } = useTheme();
+  const color = completed ? palette.success.main : active ? palette.primary.main : palette.text.secondary;
+  const ring = alpha(color, 0.3);
 
   return (
     <Box
@@ -28,8 +25,8 @@ const RecargaStepIcon = (props) => {
         borderRadius: "50%",
         display: "grid",
         placeItems: "center",
-        color: "#fff",
-        background: bg,
+        color,
+        backgroundColor: alpha(color, 0.13),
         boxShadow: `0 14px 30px ${ring}`,
         border: `1px solid ${ring}`,
         transition: "transform .18s ease",

@@ -39,7 +39,6 @@ const fieldSx = {
   "& .MuiOutlinedInput-root": {
     borderRadius: "10px",
     bgcolor: "background.paper",
-    "& fieldset": { borderColor: "divider" },
     "&:hover fieldset": { borderColor: "primary.light" },
     "&.Mui-focused fieldset": { borderColor: "primary.main" },
   },
@@ -133,7 +132,7 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
         sx={{
           px: { xs: 2, md: 4 },
           py: { xs: 2.2, md: 3 },
-          background: "var(--tlr-surface, #fff)",
+          bgcolor: "background.paper",
           overflow: "visible",
           // ✅ deja espacio para el footer fijo
           pb: { xs: 12, md: 4 },
@@ -161,14 +160,10 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
 
           <Chip
             label={`Saldo: ${moneyMXN(saldo)}`}
+            variant="outlined"
+            color={saldo < 100 ? "error" : "primary"}
             sx={{
-              fontWeight: 950,
-              borderRadius: 999,
-              background: saldo < 100 ? "rgba(244,67,54,0.10)" : "rgba(0,123,255,0.10)",
-              border: `1px solid ${
-                saldo < 100 ? "rgba(244,67,54,0.22)" : "rgba(0,123,255,0.22)"
-              }`,
-              color: saldo < 100 ? "#d32f2f" : "#0b5ed7",
+              fontWeight: 800,
               alignSelf: { xs: "flex-start", sm: "center" },
             }}
           />
@@ -176,7 +171,7 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
 
         <Grid container spacing={2.2}>
           {/* Columna 1 */}
-          <Grid item xs={12} md={6}>
+          <Grid size={{ xs: 12, md: 6 }}>
             <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
               <TextField
                 select
@@ -199,9 +194,9 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
                   renderValue: (selected) => {
                     if (!selected || selected === " ") {
                       return (
-                        <span style={{ color: "rgba(11,18,32,0.45)", fontWeight: 800 }}>
+                        <Box component="span" sx={{ color: "text.secondary", fontWeight: 700 }}>
                           {amountPrompt}
-                        </span>
+                        </Box>
                       );
                     }
                     return producto ? productLabel(producto) : amountPrompt;
@@ -260,9 +255,9 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
                   renderValue: (selected) => {
                     if (!selected || selected === " ") {
                       return (
-                        <span style={{ color: "rgba(11,18,32,0.45)", fontWeight: 800 }}>
+                        <Box component="span" sx={{ color: "text.secondary", fontWeight: 700 }}>
                           Selecciona un contacto
-                        </span>
+                        </Box>
                       );
                     }
                     const c = contactos.find((x) => String(x.id) === String(selected));
@@ -291,7 +286,7 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
           </Grid>
 
           {/* Columna 2 */}
-          <Grid item xs={12} md={6}>
+          <Grid size={{ xs: 12, md: 6 }}>
             <TextField
               label="Número a recargar"
               fullWidth
@@ -336,11 +331,13 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
                     <InputAdornment position="end">
                       <IconButton
                         onClick={() => setShowPass(!showPass)}
+                        aria-label={showPass ? "Ocultar número" : "Mostrar número"}
                         sx={{
                           borderRadius: 2,
-                          border: "1px solid rgba(15,23,42,0.10)",
-                          background: "var(--tlr-surface, rgba(2,6,23,0.02))",
-                          "&:hover": { background: "rgba(2,6,23,0.06)" },
+                          border: 1,
+                          borderColor: "divider",
+                          bgcolor: "background.paper",
+                          "&:hover": { bgcolor: "action.hover" },
                         }}
                       >
                         {showPass ? <VisibilityOff /> : <Visibility />}
@@ -368,10 +365,10 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
                 textTransform: "none",
                 fontWeight: 950,
                 borderRadius: 999,
-                borderColor: "rgba(15,23,42,0.18)",
+                borderColor: "divider",
                 color: "text.primary",
-                background: "var(--tlr-surface, rgba(2,6,23,0.02))",
-                "&:hover": { background: "rgba(2,6,23,0.06)" },
+                bgcolor: "background.paper",
+                "&:hover": { bgcolor: "action.hover" },
               }}
             >
               {showDetails ? "Ocultar detalles" : "Mostrar detalles"}
@@ -393,8 +390,8 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
                   mt: 2,
                   p: { xs: 2, md: 2.5 },
                   borderRadius: 3,
-                  border: "1px solid rgba(15,23,42,0.10)",
-                  boxShadow: "0 18px 45px rgba(2,6,23,0.06)",
+                  border: 1,
+                  borderColor: "divider",
                   bgcolor: "background.default",
                 }}
               >
@@ -414,50 +411,46 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
 
                   <Chip
                     label={`Costo: $${Number(producto.Monto || 0).toFixed(2)}`}
-                    sx={{
-                      fontWeight: 950,
-                      borderRadius: 999,
-                      background: "rgba(0,123,255,0.10)",
-                      border: "1px solid rgba(0,123,255,0.22)",
-                      color: "primary.main",
-                    }}
+                    variant="outlined"
+                    color="primary"
+                    sx={{ fontWeight: 800 }}
                   />
                 </Box>
 
-                <Divider sx={{ borderColor: "rgba(15,23,42,0.08)", mb: 1.6 }} />
+                <Divider sx={{ mb: 1.6 }} />
 
                 <Grid container spacing={1.2}>
-                  <Grid item xs={12} sm={6}>
+                  <Grid size={{ xs: 12, sm: 6 }}>
                     <Typography
                       variant="body2"
-                      sx={{ color: "rgba(11,18,32,0.78)", fontWeight: 800 }}
+                      sx={{ color: "text.secondary", fontWeight: 800 }}
                     >
-                      💵 Comisión:{" "}
+                      Comisión:{" "}
                       <Box component="span" sx={{ fontWeight: 950, color: "text.primary" }}>
                         ${Number(producto.suscrip || 0).toFixed(2)} MXN
                       </Box>
                     </Typography>
                   </Grid>
 
-                  <Grid item xs={12} sm={6}>
+                  <Grid size={{ xs: 12, sm: 6 }}>
                     <Typography
                       variant="body2"
-                      sx={{ color: "rgba(11,18,32,0.78)", fontWeight: 800 }}
+                      sx={{ color: "text.secondary", fontWeight: 800 }}
                     >
-                      ⏳ Vigencia:{" "}
+                      Vigencia:{" "}
                       <Box component="span" sx={{ fontWeight: 950, color: "text.primary" }}>
                         {producto.Vigencia || "—"}
                       </Box>
                     </Typography>
                   </Grid>
 
-                  <Grid item xs={12}>
+                  <Grid size={12}>
                     <Typography
                       variant="body2"
-                      sx={{ color: "rgba(11,18,32,0.78)", fontWeight: 800 }}
+                      sx={{ color: "text.secondary", fontWeight: 800 }}
                     >
-                      ℹ️ Descripción:{" "}
-                      <Box component="span" sx={{ fontWeight: 900, color: "rgba(11,18,32,0.74)" }}>
+                      Descripción:{" "}
+                      <Box component="span" sx={{ fontWeight: 900, color: "text.secondary" }}>
                         {producto.Descripcion || "—"}
                       </Box>
                     </Typography>
@@ -476,14 +469,15 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
           position: "sticky",
           bottom: 0,
           zIndex: 30,
-          background: "var(--tlr-surface, #fff)",
-          borderTop: "1px solid rgba(15,23,42,0.08)",
+          bgcolor: "background.paper",
+          borderTop: 1,
+          borderColor: "divider",
           px: { xs: 2, md: 4 },
           py: 1.6,
         }}
       >
         {producto && (
-          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, p: 1.25, mb: 1, borderRadius: "10px", color: "text.primary", bgcolor: "var(--tlr-tint, #e6f4ff)" }}>
+          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, p: 1.25, mb: 1, borderRadius: "10px", color: "text.primary", bgcolor: "action.selected" }}>
             <Typography fontWeight={750}>Total a pagar</Typography>
             <Typography fontWeight={800} sx={{ fontVariantNumeric: "tabular-nums" }}>{moneyMXN(producto.Monto)}</Typography>
           </Box>
@@ -497,10 +491,10 @@ const RecargaForm = ({ carrier, productos, onNext, onCancel }) => {
               textTransform: "none",
               fontWeight: 950,
               borderRadius: "10px",
-              borderColor: "rgba(15,23,42,0.18)",
+              borderColor: "divider",
               color: "text.primary",
-              background: "var(--tlr-surface, rgba(2,6,23,0.02))",
-              "&:hover": { background: "rgba(2,6,23,0.06)" },
+              bgcolor: "background.paper",
+              "&:hover": { bgcolor: "action.hover" },
               py: 1.05,
             }}
           >

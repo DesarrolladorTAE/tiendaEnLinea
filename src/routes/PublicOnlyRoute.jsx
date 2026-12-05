@@ -1,24 +1,17 @@
 import AppLoading from '../components/loading/AppLoading';
 import React from 'react';
 import { useSelector } from 'react-redux';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 
 const PublicOnlyRoute = ({ children }) => {
-  const { isAuthenticated, sessionLoaded } = useSelector((state) => state.user);
-  const token = localStorage.getItem("token");
-  const location = useLocation();
+  const { isAuthenticated, sessionLoaded, user, token } = useSelector((state) => state.user);
 
   if (!sessionLoaded) return <AppLoading label="Recuperando tu sesión" />;
 
-  if ((isAuthenticated || token) && location.pathname === "/iniciar-sesion") {
-    const storedUser = JSON.parse(localStorage.getItem("user"));
-    const role = storedUser?.role;
-
-    if (role === "admin" || role === "superadmin") {
-      return <Navigate to="/admin/dashboard" replace />;
-    }
-
-    return <Navigate to="/inicio" replace />;
+  if (isAuthenticated && user && token) {
+    const isPosSession = token === localStorage.getItem("POS_TOKEN");
+    const isAdmin = !isPosSession && ["admin", "superadmin"].includes(user.role);
+    return <Navigate to={isAdmin ? "/admin/dashboard" : "/inicio"} replace />;
   }
 
   return children;

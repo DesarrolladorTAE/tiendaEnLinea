@@ -96,7 +96,7 @@ const ModalTimbrado = ({ open, onClose, compra, onFacturada }) => {
     <strong>${msg}</strong>
     ${
       erroresSAT
-        ? `<div style="margin-top:10px; padding:10px; background:#f8f8f8; border-left:4px solid #e53935; font-size:13px; color:#555; white-space:normal; text-align:left;">
+        ? `<div style="margin-top:10px; padding:10px; background:var(--tlr-canvas, #f8f8f8); border-left:4px solid var(--tlr-error-text, #b42338); font-size:13px; color:var(--tlr-ink, #555); white-space:normal; text-align:left;">
             ${erroresSAT}
            </div>`
         : ""

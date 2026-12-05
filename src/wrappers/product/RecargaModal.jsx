@@ -130,11 +130,7 @@ const RecargaModal = ({ open, onClose, producto, carrier }) => {
   return (
     <Dialog open={open} onClose={handleCerrar} fullWidth maxWidth="sm" aria-labelledby="saved-recharge-title">
       <DialogTitle id="saved-recharge-title">
-        🔥 Populares 🔥{" "}
-        <span style={{ color: "red", fontWeight: "bold" }}>
-          {carrier?.Categoria || "Producto"}
-        </span>{" "}
-        {carrier?.Nombre && `- ${carrier.Nombre}`}
+        {carrier?.Categoria || "Recarga"}{carrier?.Nombre ? ` · ${carrier.Nombre}` : ""}
       </DialogTitle>
 
       <DialogContent>

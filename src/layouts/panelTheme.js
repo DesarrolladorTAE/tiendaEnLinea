@@ -70,13 +70,19 @@ const options = {
       },
     },
     MuiOutlinedInput: {
-      styleOverrides: { notchedOutline: ({ theme }) => ({ borderColor: theme.palette.divider }) },
+      styleOverrides: {
+        notchedOutline: ({ theme }) => ({ borderColor: `var(--tlr-control-line, ${theme.palette.divider})` }),
+      },
     },
     MuiTooltip: {
       defaultProps: { arrow: true, enterTouchDelay: 400 },
       styleOverrides: {
-        tooltip: { backgroundColor: panelColors.ink, color: "#fff", fontSize: "0.75rem" },
-        arrow: { color: panelColors.ink },
+        tooltip: ({ theme }) => ({
+          backgroundColor: theme.palette.mode === "dark" ? theme.palette.divider : panelColors.ink,
+          color: "#fff",
+          fontSize: "0.75rem",
+        }),
+        arrow: ({ theme }) => ({ color: theme.palette.mode === "dark" ? theme.palette.divider : panelColors.ink }),
       },
     },
     MuiTableCell: { styleOverrides: { head: ({ theme }) => ({ backgroundColor: theme.palette.action.hover, fontWeight: 800 }) } },
@@ -84,8 +90,43 @@ const options = {
 };
 
 export const panelTheme = createTheme(options);
+
+const darkActionColors = {
+  primary: "var(--tlr-solid-blue, #25619a)",
+  secondary: "#255e74",
+  success: "#236047",
+  info: "#385382",
+  warning: "#79520c",
+  error: "var(--tlr-solid-red, #9d344a)",
+};
+
 export const darkPanelTheme = createTheme({
   ...options,
+  components: {
+    ...options.components,
+    MuiButton: {
+      ...options.components.MuiButton,
+      styleOverrides: {
+        ...options.components.MuiButton.styleOverrides,
+        contained: ({ ownerState }) => {
+          const backgroundColor = darkActionColors[ownerState.color];
+          return backgroundColor ? {
+            backgroundColor,
+            color: "#fff",
+            "&:hover": { backgroundColor, filter: "brightness(1.12)" },
+          } : {};
+        },
+      },
+    },
+    MuiChip: {
+      styleOverrides: {
+        filled: ({ ownerState }) => {
+          const backgroundColor = darkActionColors[ownerState.color];
+          return backgroundColor ? { backgroundColor, color: "#fff" } : {};
+        },
+      },
+    },
+  },
   palette: {
     mode: "dark",
     primary: { main: "#82caff", contrastText: "#09243a" },
@@ -94,6 +135,7 @@ export const darkPanelTheme = createTheme({
     text: { primary: "#e9f4ff", secondary: "#afc5d8" },
     divider: "#344c61",
     success: { main: "#79dda8" },
+    info: { main: "#b9b7ff" },
     warning: { main: "#ffcc80" },
     error: { main: "#ff9aa9" },
   },

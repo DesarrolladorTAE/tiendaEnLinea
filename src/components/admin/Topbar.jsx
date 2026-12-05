@@ -23,7 +23,6 @@ import NotificationsIcon from "@mui/icons-material/Notifications";
 import MonetizationOnIcon from "@mui/icons-material/MonetizationOn";
 import { useSelector } from "react-redux";
 import axios from "../../axiosConfig";
-import ThemeToggle from "../ThemeToggle";
 import { toast } from "react-toastify";
 import { useTheme } from "@mui/material/styles";
 
@@ -164,7 +163,6 @@ const Topbar = ({ onMenuClick, drawerWidth = 270 }) => {
                     TeLoRecargo • Control & Monitoreo
                   </Typography>
                 </Box>
-                <Box sx={{ ml: "auto", color: "white" }}><ThemeToggle /></Box>
               </Box>
 
               {/* Fila 2 */}
@@ -429,7 +427,6 @@ const Topbar = ({ onMenuClick, drawerWidth = 270 }) => {
               </Box>
 
               <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                <Box sx={{ color: "white" }}><ThemeToggle /></Box>
                 {saldoTaecel && (
                   <Stack direction="row" spacing={1}>
                     <Chip

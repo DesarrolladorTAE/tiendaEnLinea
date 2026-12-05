@@ -15,18 +15,15 @@ import {
   Paper,
   Divider,
   Chip,
-  IconButton,
   useMediaQuery,
 } from "@mui/material";
-import { useTheme, alpha } from "@mui/material/styles";
+import { useTheme } from "@mui/material/styles";
 import PrintIcon from "@mui/icons-material/Print";
 import SmsIcon from "@mui/icons-material/Sms";
 import GetAppIcon from "@mui/icons-material/GetApp";
 import ReplayIcon from "@mui/icons-material/Replay";
-import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import axios from "../../axiosConfig";
-import { motion } from "framer-motion";
 
 const getApiErrorMessage = (err) => {
   const data = err?.response?.data;
@@ -193,447 +190,96 @@ const RecargaResultado = ({ resultado, onClose, onReiniciar }) => {
 
   const closePreview = () => {
     setModalVistaPrevia(false);
-    // opcional: limpiar url para ahorrar memoria
-    // if (ticketBlobUrl) URL.revokeObjectURL(ticketBlobUrl);
-    // setTicketBlobUrl("");
   };
 
   return (
-    <Box
-      sx={{
-        px: { xs: 2, md: 4 },
-        py: { xs: 3, md: 4 },
-        background: "var(--tlr-surface, #fff)",
-      }}
-    >
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }}>
-        {/* Card principal */}
-        <Paper
-          elevation={0}
-          sx={{
-            borderRadius: 4,
-            border: "1px solid rgba(15,23,42,0.10)",
-            boxShadow: "0 22px 55px rgba(2,6,23,0.10)",
-            overflow: "hidden",
-            position: "relative",
-            background: "var(--tlr-surface, #fff)",
-          }}
-        >
-          {/* glow */}
-          <Box
-            sx={{
-              position: "absolute",
-              inset: -220,
-              pointerEvents: "none",
-              opacity: 0.85,
-              bgcolor: "background.default",
-              filter: "blur(2px)",
-            }}
-          />
-
-          <Box sx={{ position: "relative", zIndex: 1, p: { xs: 2, md: 3 } }}>
-            <Box
-              sx={{
-                display: "flex",
-                alignItems: "flex-start",
-                justifyContent: "space-between",
-                gap: 1.5,
-                flexWrap: "wrap",
-              }}
-            >
-              <Box>
-                <Typography
-                  sx={{
-                    fontWeight: 950,
-                    color: "text.primary",
-                    fontSize: { xs: 18, md: 20 },
-                    lineHeight: 1.1,
-                  }}
-                >
-                  ✅ ¡Recarga exitosa!
-                </Typography>
-                <Typography sx={{ mt: 0.6, color: "text.secondary", fontWeight: 800 }}>
-                  Tu ticket ya está disponible para imprimir, descargar o enviar por WhatsApp.
-                </Typography>
-              </Box>
-
-              <Chip
-                label="Completado"
-                sx={{
-                  fontWeight: 950,
-                  borderRadius: 999,
-                  background: "rgba(34,197,94,0.12)",
-                  border: "1px solid rgba(34,197,94,0.22)",
-                  color: "#166534",
-                }}
-              />
-            </Box>
-
-            <Divider sx={{ my: 2, borderColor: "rgba(15,23,42,0.08)" }} />
-
-            {/* Datos */}
-            <Box
-              sx={{
-                display: "grid",
-                gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
-                gap: 1.2,
-              }}
-            >
-              <Paper
-                elevation={0}
-                sx={{
-                  p: 1.6,
-                  borderRadius: 3,
-                  border: "1px solid rgba(15,23,42,0.10)",
-                  background: "var(--tlr-surface, rgba(2,6,23,0.02))",
-                }}
-              >
-                <Typography sx={{ fontSize: 12.5, color: "text.secondary", fontWeight: 900 }}>
-                  ID transacción
-                </Typography>
-                <Typography sx={{ mt: 0.3, fontWeight: 950, color: "text.primary" }}>
-                  {transID}
-                </Typography>
-              </Paper>
-
-              <Paper
-                elevation={0}
-                sx={{
-                  p: 1.6,
-                  borderRadius: 3,
-                  border: "1px solid rgba(15,23,42,0.10)",
-                  background: "var(--tlr-surface, rgba(2,6,23,0.02))",
-                }}
-              >
-                <Typography sx={{ fontSize: 12.5, color: "text.secondary", fontWeight: 900 }}>
-                  Número recargado
-                </Typography>
-                <Typography sx={{ mt: 0.3, fontWeight: 950, color: "text.primary" }}>
-                  {numero || "—"}
-                </Typography>
-              </Paper>
-            </Box>
-
-            {/* Acciones premium (grid responsive) */}
-            <Box
-              sx={{
-                mt: 2.4,
-                display: "grid",
-                gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(4, 1fr)" },
-                gap: 1.2,
-              }}
-            >
-              <Button
-                variant="outlined"
-                onClick={openPreviewWithTicket}
-                disabled={loadingTicket}
-                startIcon={loadingTicket ? <CircularProgress size={18} /> : <PrintIcon />}
-                sx={{
-                  textTransform: "none",
-                  fontWeight: 950,
-                  borderRadius: 2.5,
-                  borderColor: "rgba(15,23,42,0.18)",
-                  color: "text.primary",
-                  background: "var(--tlr-surface, rgba(2,6,23,0.02))",
-                  "&:hover": { background: "rgba(2,6,23,0.06)" },
-                }}
-              >
-                Imprimir
-              </Button>
-
-              <Button
-                variant="outlined"
-                onClick={descargarTicket}
-                disabled={loadingTicket}
-                startIcon={loadingTicket ? <CircularProgress size={18} /> : <GetAppIcon />}
-                sx={{
-                  textTransform: "none",
-                  fontWeight: 950,
-                  borderRadius: 2.5,
-                  borderColor: "rgba(15,23,42,0.18)",
-                  color: "text.primary",
-                  background: "var(--tlr-surface, rgba(2,6,23,0.02))",
-                  "&:hover": { background: "rgba(2,6,23,0.06)" },
-                }}
-              >
-                Descargar
-              </Button>
-
-              <Button
-                variant="outlined"
-                onClick={() => setModalOpen(true)}
-                startIcon={<SmsIcon />}
-                sx={{
-                  textTransform: "none",
-                  fontWeight: 950,
-                  borderRadius: 2.5,
-                  borderColor: "rgba(15,23,42,0.18)",
-                  color: "text.primary",
-                  background: "var(--tlr-surface, rgba(2,6,23,0.02))",
-                  "&:hover": { background: "rgba(2,6,23,0.06)" },
-                }}
-              >
-                Otro número
-              </Button>
-
-              <Button
-                variant="contained"
-                onClick={() => enviarTicket(numero)}
-                disabled={loadingSend || !numero}
-                startIcon={loadingSend ? <CircularProgress size={18} /> : <WhatsAppIcon />}
-                sx={{
-                  textTransform: "none",
-                  fontWeight: 950,
-                  borderRadius: 2.5,
-                  bgcolor: "primary.main",
-                  boxShadow: "0 14px 28px rgba(0,86,210,0.18)",
-                  "&:hover": { filter: "brightness(1.05)", transform: "translateY(-1px)" },
-                  "&.Mui-disabled": { opacity: 0.7, color: "#fff" },
-                }}
-              >
-                Enviar al recargado
-              </Button>
-            </Box>
-
-            {/* Footer acciones */}
-            <Box
-              sx={{
-                mt: 2.8,
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                gap: 1.2,
-                flexDirection: { xs: "column", sm: "row" },
-              }}
-            >
-              <Button
-                variant="contained"
-                onClick={onClose}
-                startIcon={<ReplayIcon />}
-                fullWidth={isMobile}
-                sx={{
-                  textTransform: "none",
-                  fontWeight: 950,
-                  borderRadius: 999,
-                  bgcolor: "primary.main",
-                  boxShadow: "0 14px 28px rgba(0,86,210,0.18)",
-                  "&:hover": { filter: "brightness(1.05)", transform: "translateY(-1px)" },
-                }}
-              >
-                Salir
-              </Button>
-
-              <Button
-                variant="text"
-                onClick={onReiniciar}
-                fullWidth={isMobile}
-                sx={{
-                  textTransform: "none",
-                  fontWeight: 950,
-                  borderRadius: 999,
-                  color: "primary.main",
-                }}
-              >
-                Hacer otra recarga
-              </Button>
-            </Box>
-          </Box>
-        </Paper>
-      </motion.div>
-
-      {/* Modal WhatsApp otro número (premium) */}
-      <Dialog
-        open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        fullWidth
-        maxWidth="xs"
-        PaperProps={{
-          sx: {
-            borderRadius: 4,
-            border: "1px solid rgba(15,23,42,0.10)",
-            boxShadow: "0 26px 70px rgba(2,6,23,0.18)",
-            overflow: "hidden",
-            background: "var(--tlr-surface, #fff)",
-          },
-        }}
-      >
-        <DialogTitle sx={{ p: 2.2 }}>
-          <Box display="flex" alignItems="center" justifyContent="space-between" gap={1}>
+    <Box sx={{ p: { xs: 2, sm: 3 }, bgcolor: "background.paper" }}>
+      <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, bgcolor: "background.default" }}>
+        <Stack spacing={2}>
+          <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ xs: "flex-start", sm: "center" }}
+            justifyContent="space-between" gap={1}>
             <Box>
-              <Typography sx={{ fontWeight: 950, color: "text.primary" }}>Enviar a otro número</Typography>
-              <Typography sx={{ color: "text.secondary", fontWeight: 800, fontSize: 13 }}>
-                Ingresa un teléfono de 10 dígitos.
+              <Typography component="h3" variant="h6" color="text.primary">¡Recarga exitosa!</Typography>
+              <Typography variant="body2" color="text.secondary">
+                Tu ticket está disponible para imprimir, descargar o enviar por WhatsApp.
               </Typography>
             </Box>
-
-            <IconButton
-              onClick={() => setModalOpen(false)}
-              sx={{
-                borderRadius: 2,
-                border: "1px solid rgba(15,23,42,0.10)",
-                background: "var(--tlr-surface, rgba(2,6,23,0.02))",
-                "&:hover": { background: "rgba(2,6,23,0.06)" },
-              }}
-            >
-              <CloseRoundedIcon />
-            </IconButton>
+            <Chip label="Completado" color="success" variant="outlined" />
+          </Stack>
+          <Divider />
+          <Box component="dl" sx={{
+            display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))" }, gap: 1, m: 0,
+          }}>
+            {[["ID transacción", transID], ["Número recargado", numero || "—"]].map(([label, value]) => (
+              <Paper key={label} variant="outlined" sx={{ p: 1.5 }}>
+                <Typography component="dt" variant="body2" color="text.secondary">{label}</Typography>
+                <Typography component="dd" color="text.primary" fontWeight={800} sx={{ m: 0, overflowWrap: "anywhere" }}>
+                  {value}
+                </Typography>
+              </Paper>
+            ))}
           </Box>
-        </DialogTitle>
+          <Box sx={{
+            display: "grid", gap: 1,
+            gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(4, minmax(0, 1fr))" },
+          }}>
+            <Button variant="outlined" onClick={openPreviewWithTicket} disabled={loadingTicket}
+              startIcon={loadingTicket ? <CircularProgress size={16} color="inherit" /> : <PrintIcon />}>
+              Imprimir
+            </Button>
+            <Button variant="outlined" onClick={descargarTicket} disabled={loadingTicket}
+              startIcon={loadingTicket ? <CircularProgress size={16} color="inherit" /> : <GetAppIcon />}>
+              Descargar
+            </Button>
+            <Button variant="outlined" onClick={() => setModalOpen(true)} startIcon={<SmsIcon />}>
+              Otro número
+            </Button>
+            <Button variant="contained" onClick={() => enviarTicket(numero)} disabled={loadingSend || !numero}
+              startIcon={loadingSend ? <CircularProgress size={16} color="inherit" /> : <WhatsAppIcon />}>
+              Enviar al recargado
+            </Button>
+          </Box>
+          <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" gap={1}>
+            <Button variant="outlined" onClick={onClose}>Salir</Button>
+            <Button onClick={onReiniciar} startIcon={<ReplayIcon />}>Hacer otra recarga</Button>
+          </Stack>
+        </Stack>
+      </Paper>
 
-        <DialogContent sx={{ px: 2.2, pb: 1.5 }}>
-          <TextField
-            autoFocus
-            fullWidth
-            label="Teléfono (10 dígitos)"
-            value={telefono}
-            onChange={(e) => setTelefono(e.target.value.replace(/\D/g, "").slice(0, 10))}
-            margin="dense"
-            type="tel"
-            inputProps={{ inputMode: "numeric", pattern: "[0-9]*" }}
-            sx={{
-              "& .MuiInputLabel-root": { color: "text.secondary", fontWeight: 800 },
-              "& .MuiOutlinedInput-root": {
-                borderRadius: 2.2,
-                background: "var(--tlr-surface, rgba(2,6,23,0.02))",
-                "& fieldset": { borderColor: "rgba(15,23,42,0.14)" },
-                "&:hover fieldset": { borderColor: "rgba(0,123,255,0.35)" },
-                "&.Mui-focused fieldset": { borderColor: "rgba(0,123,255,0.60)" },
-              },
-            }}
-          />
+      <Dialog open={modalOpen} onClose={() => setModalOpen(false)} fullWidth maxWidth="xs"
+        aria-labelledby="recharge-whatsapp-title">
+        <DialogTitle id="recharge-whatsapp-title">Enviar a otro número</DialogTitle>
+        <DialogContent>
+          <TextField autoFocus fullWidth margin="dense" label="Teléfono (10 dígitos)" type="tel" value={telefono}
+            onChange={(event) => setTelefono(event.target.value.replace(/\D/g, "").slice(0, 10))}
+            slotProps={{ htmlInput: { inputMode: "numeric", pattern: "[0-9]*" } }} />
         </DialogContent>
-
-        <DialogActions sx={{ px: 2.2, pb: 2.2 }}>
-          <Button
-            onClick={() => setModalOpen(false)}
-            variant="outlined"
-            sx={{
-              textTransform: "none",
-              fontWeight: 950,
-              borderRadius: 999,
-              borderColor: "rgba(15,23,42,0.18)",
-              color: "text.primary",
-              background: "var(--tlr-surface, rgba(2,6,23,0.02))",
-              "&:hover": { background: "rgba(2,6,23,0.06)" },
-            }}
-          >
-            Cancelar
-          </Button>
-
-          <Button
-            onClick={() => enviarTicket(telefono)}
-            variant="contained"
-            disabled={loadingSend}
-            startIcon={loadingSend ? <CircularProgress size={18} /> : <WhatsAppIcon />}
-            sx={{
-              textTransform: "none",
-              fontWeight: 950,
-              borderRadius: 999,
-              bgcolor: "primary.main",
-              boxShadow: "0 14px 28px rgba(0,86,210,0.18)",
-              "&:hover": { filter: "brightness(1.05)", transform: "translateY(-1px)" },
-              "&.Mui-disabled": { opacity: 0.75, color: "#fff" },
-            }}
-          >
+        <DialogActions>
+          <Button onClick={() => setModalOpen(false)}>Cancelar</Button>
+          <Button onClick={() => enviarTicket(telefono)} variant="contained" disabled={loadingSend || telefono.length !== 10}
+            startIcon={loadingSend ? <CircularProgress size={16} color="inherit" /> : <WhatsAppIcon />}>
             Enviar
           </Button>
         </DialogActions>
       </Dialog>
 
-      {/* Vista previa premium */}
-      <Dialog
-        open={modalVistaPrevia}
-        onClose={closePreview}
-        maxWidth="md"
-        fullWidth
-        PaperProps={{
-          sx: {
-            borderRadius: { xs: 0, sm: 4 },
-            overflow: "hidden",
-            border: "1px solid rgba(15,23,42,0.10)",
-            boxShadow: "0 26px 70px rgba(2,6,23,0.18)",
-            background: "var(--tlr-surface, #fff)",
-          },
-        }}
-      >
-        <DialogTitle sx={{ p: 2.2 }}>
-          <Box display="flex" alignItems="center" justifyContent="space-between" gap={1}>
-            <Box>
-              <Typography sx={{ fontWeight: 950, color: "text.primary" }}>Vista previa del ticket</Typography>
-              <Typography sx={{ color: "text.secondary", fontWeight: 800, fontSize: 13 }}>
-                Puedes imprimir desde aquí.
-              </Typography>
-            </Box>
-
-            <IconButton
-              onClick={closePreview}
-              sx={{
-                borderRadius: 2,
-                border: "1px solid rgba(15,23,42,0.10)",
-                background: "var(--tlr-surface, rgba(2,6,23,0.02))",
-                "&:hover": { background: "rgba(2,6,23,0.06)" },
-              }}
-            >
-              <CloseRoundedIcon />
-            </IconButton>
-          </Box>
-        </DialogTitle>
-
-        <DialogContent dividers sx={{ p: 0, background: "var(--tlr-surface, #fff)" }}>
+      <Dialog open={modalVistaPrevia} onClose={closePreview} maxWidth="md" fullWidth fullScreen={isMobile}
+        aria-labelledby="recharge-ticket-title">
+        <DialogTitle id="recharge-ticket-title">Vista previa del ticket</DialogTitle>
+        <DialogContent dividers sx={{ p: 0, bgcolor: "background.default" }}>
           {ticketBlobUrl ? (
-            <iframe
-              ref={iframeRef}
-              src={ticketBlobUrl}
-              title="Vista previa"
-              width="100%"
-              height={isMobile ? "520px" : "620px"}
-              style={{ border: "none", display: "block" }}
-            />
+            <Box component="iframe" ref={iframeRef} src={ticketBlobUrl} title="Vista previa del ticket"
+              sx={{ width: "100%", height: { xs: "100%", sm: "min(62dvh, 620px)" }, border: 0, display: "block" }} />
           ) : (
-            <Box p={3}>
-              <Typography sx={{ fontWeight: 900, color: "text.secondary" }}>
-                No hay ticket para mostrar.
-              </Typography>
-            </Box>
+            <Typography color="text.secondary" sx={{ p: 3 }}>No hay ticket para mostrar.</Typography>
           )}
         </DialogContent>
-
-        <DialogActions sx={{ px: 2.2, py: 2 }}>
-          <Button
-            onClick={closePreview}
-            variant="outlined"
-            sx={{
-              textTransform: "none",
-              fontWeight: 950,
-              borderRadius: 999,
-              borderColor: "rgba(15,23,42,0.18)",
-              color: "text.primary",
-              background: "var(--tlr-surface, rgba(2,6,23,0.02))",
-              "&:hover": { background: "rgba(2,6,23,0.06)" },
-            }}
-          >
-            Cerrar
-          </Button>
-
-          <Button
-            onClick={printPreview}
-            variant="contained"
-            startIcon={<PrintIcon />}
-            sx={{
-              textTransform: "none",
-              fontWeight: 950,
-              borderRadius: 999,
-              bgcolor: "primary.main",
-              boxShadow: "0 14px 28px rgba(0,86,210,0.18)",
-              "&:hover": { filter: "brightness(1.05)", transform: "translateY(-1px)" },
-            }}
-          >
-            Imprimir
-          </Button>
+        <DialogActions>
+          <Button onClick={closePreview}>Cerrar</Button>
+          <Button onClick={printPreview} variant="contained" startIcon={<PrintIcon />}>Imprimir</Button>
         </DialogActions>
       </Dialog>
 
-      {/* Snackbar */}
       <Snackbar open={snackbar.open} autoHideDuration={4000} onClose={closeSnack}>
         <Alert onClose={closeSnack} severity={snackbar.severity} sx={{ width: "100%" }}>
           {snackbar.message}

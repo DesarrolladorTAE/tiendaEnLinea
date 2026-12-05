@@ -674,7 +674,7 @@ $3color={chip}
                   fontWeight: 950,
                   borderRadius: 2,
                   color: "#fff",
-                  bgcolor: "primary.main",
+                  bgcolor: "var(--tlr-solid-blue, #005d9c)",
                   boxShadow: "0 12px 25px rgba(0, 86, 210, 0.18)",
                   "&:hover": { filter: "brightness(1.05)" },
                 }}
@@ -712,7 +712,7 @@ $3color={chip}
                   fontWeight: 950,
                   borderRadius: 2,
                   color: "#fff",
-                  bgcolor: "primary.main",
+                  bgcolor: "var(--tlr-solid-blue, #005d9c)",
                   boxShadow: "0 12px 25px rgba(0, 86, 210, 0.18)",
                   "&:hover": { filter: "brightness(1.05)" },
                 }}

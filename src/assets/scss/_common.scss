@@ -27,8 +27,8 @@ body {
   font-style: normal;
   line-height: 24px;
 
-  color: #000;
-  background-color: $white;
+  color: var(--tlr-ink, #000);
+  background-color: var(--tlr-canvas, #{$white});
 }
 
 h1,
@@ -42,7 +42,7 @@ h6 {
 
   margin-top: 0;
 
-  color: $heading-color;
+  color: var(--tlr-ink, #{$heading-color});
 }
 
 p {
@@ -53,7 +53,7 @@ p {
 
   margin-bottom: 15px;
 
-  color: #333;
+  color: var(--tlr-ink, #333);
 }
 
 h1 {
@@ -97,7 +97,7 @@ button {
   cursor: pointer;
   text-decoration: none;
 
-  color: #000;
+  color: var(--tlr-ink, #000);
 }
 
 a,
@@ -1342,9 +1342,9 @@ input {
   height: 45px;
   padding-left: 10px;
 
-  color: #333;
-  border: 2px solid #eceff8;
-  background: #eceff8;
+  color: var(--tlr-ink, #333);
+  border: 2px solid var(--tlr-line, #eceff8);
+  background: var(--tlr-surface, #eceff8);
   box-shadow: none;
 }
 
@@ -1353,7 +1353,7 @@ select {
 
   width: 100%;
 
-  color: #333;
+  color: var(--tlr-ink, #333);
   border: 0 solid #eceff8;
   background: transparent;
   box-shadow: none;
@@ -1365,7 +1365,7 @@ option {
   padding-left: 10px;
 
   border: 0 solid #626262;
-  background: #fff;
+  background: var(--tlr-surface, #fff);
 }
 
 input:focus {
@@ -1380,8 +1380,9 @@ textarea {
 
   resize: vertical;
 
-  border: 2px solid #eceff8;
-  background: #eceff8;
+  color: var(--tlr-ink, inherit);
+  border: 2px solid var(--tlr-line, #eceff8);
+  background: var(--tlr-surface, #eceff8);
 }
 
 textarea:focus {

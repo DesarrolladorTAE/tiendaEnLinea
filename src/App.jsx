@@ -11,6 +11,7 @@ import {
   Navigate,
   useNavigate,
   useLocation,
+  useMatch,
 } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import {
@@ -29,6 +30,7 @@ import Dashboard from "./pages/admin/Dashboard";
 import axios from "../src/axiosConfig.js";
 import SEO from "./components/seo";
 import NotFound from "./pages/other/NotFound";
+import SignalNotFound from "./pages/other/SignalNotFound";
 import { LEGACY_ROUTES } from "./utils/publicSeo.mjs";
 import { MARKETING_PAGES } from "./content/marketing.mjs";
 
@@ -67,6 +69,19 @@ const LandingPage = lazy(() => import("./pages/landing/LandingPage.jsx"));
 const Notifications = lazy(() => import("./pages/admin/Notifications.jsx"));
 const Purchases = lazy(() => import("./pages/admin/Purchases.jsx"));
 const Users = lazy(() => import("./pages/admin/Users.jsx"));
+
+function MissingRoute() {
+  const { isAuthenticated, sessionLoaded, user, token } = useSelector((state) => state.user);
+  const adminPath = useMatch("/admin/*");
+  const isPosSession = Boolean(token && token === localStorage.getItem("POS_TOKEN"));
+
+  if (!sessionLoaded) return <AppLoading label="Recuperando tu sesión" />;
+  if (!isAuthenticated) return <SignalNotFound />;
+  if (adminPath && !isPosSession && ["admin", "superadmin"].includes(user?.role)) {
+    return <AdminLayout><SignalNotFound embedded admin /></AdminLayout>;
+  }
+  return <PanelLayout><SignalNotFound embedded /></PanelLayout>;
+}
 
 const AppContent = () => {
   const dispatch = useDispatch();
@@ -192,7 +207,7 @@ const AppContent = () => {
               <Route path="users" element={<Users />} />
             </Route>
           </Route>
-          <Route path="*" element={<NotFound />} />
+          <Route path="*" element={<MissingRoute />} />
         </Routes>
       </Suspense></ViewReady>
       {!MARKETING_PAGES[location.pathname] && !location.pathname.startsWith("/paquetes") && <InstallPWAButton floating />}

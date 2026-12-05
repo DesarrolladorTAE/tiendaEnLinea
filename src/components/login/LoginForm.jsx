@@ -11,18 +11,15 @@ import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew";
 import { useForm } from "react-hook-form";
 import { toast } from "react-toastify";
 import axios from "../../axiosConfig";
-import { useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { setUser } from "../../store/slices/userSlice";
 import ResetPasswordModal from "../../wrappers/AuthVerification/ResetPasswordModal";
-import AnimatedModal from "../../components/AnimatedModal";
 import CircularProgress from "@mui/material/CircularProgress";
 import Visibility from "@mui/icons-material/Visibility";
 import VisibilityOff from "@mui/icons-material/VisibilityOff";
 
 const LoginForm = ({ onBack }) => {
   const [loginError, setLoginError] = useState(null);
-  const [showWelcome, setShowWelcome] = useState(false);
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
   // const [resetPhone, setResetPhone] = useState("");
   // const [resetCode, setResetCode] = useState("");
@@ -32,7 +29,6 @@ const LoginForm = ({ onBack }) => {
   const [showPassword, setShowPassword] = useState(false);
 
   const dispatch = useDispatch();
-  const navigate = useNavigate();
 
   const {
     register,
@@ -54,20 +50,8 @@ const LoginForm = ({ onBack }) => {
       });
       const { token, user } = response.data;
 
-      localStorage.setItem("user", JSON.stringify(user));
-      localStorage.setItem("token", token);
-
+      localStorage.removeItem("POS_TOKEN");
       dispatch(setUser({ user, token }));
-
-      setShowWelcome(true);
-      setTimeout(() => {
-        setShowWelcome(false);
-        if (["admin", "superadmin"].includes(user.role)) {
-          navigate("/admin/dashboard");
-        } else {
-          navigate("/inicio", { replace: true });
-        }
-      }, 1200);
     } catch (error) {
       const status = error.response?.status;
       const message =
@@ -302,12 +286,6 @@ const LoginForm = ({ onBack }) => {
 
         </Stack>
 
-        <AnimatedModal
-          isOpen={showWelcome}
-          onRequestClose={() => setShowWelcome(false)}
-          message="¡Bienvenido de nuevo! 😄"
-          tipo="welcome"
-        />
       </Box>
 
       {/* MODAL FUERA DEL FORM */}

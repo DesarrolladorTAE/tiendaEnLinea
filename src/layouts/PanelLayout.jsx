@@ -16,7 +16,7 @@ import PanelNotifications from "../components/account/PanelNotifications";
 import SupportDialog from "../components/account/SupportDialog";
 import AppLoading from "../components/loading/AppLoading";
 import { moneyMXN } from "./panelTheme";
-import { ThemeMenuItem } from "../components/ThemeToggle";
+import { ThemeMenuItem, usePanelColorMode } from "../components/ThemeToggle";
 import "./panel.css";
 import "../pages/home/dashboard.css";
 
@@ -41,8 +41,9 @@ const groups = [
   ]],
 ];
 
-export default function PanelLayout() {
-  const { user, token } = useSelector((state) => state.user);
+export default function PanelLayout({ children }) {
+  const { user, token, isAuthenticated } = useSelector((state) => state.user);
+  usePanelColorMode(isAuthenticated);
   const { enabled, favoritos, comparaciones } = useAccountProducts();
   const [drawer, setDrawer] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
@@ -146,12 +147,12 @@ export default function PanelLayout() {
                 <>
                   <Tooltip title="Mi cuenta">
                     <Button aria-label="Menú de mi cuenta" aria-haspopup="menu" aria-expanded={Boolean(accountMenu)} onClick={(event) => setAccountMenu(event.currentTarget)}>
-                      <Avatar src={avatarSrc(user.avatar_url)} alt="" sx={{ width: 32, height: 32, bgcolor: "secondary.main", color: "secondary.contrastText" }}>{name[0]?.toUpperCase() || "U"}</Avatar>
+                      <Avatar src={avatarSrc(user.avatar_url)} alt="" sx={{ width: 32, height: 32, bgcolor: "action.selected", color: "text.primary" }}>{name[0]?.toUpperCase() || "U"}</Avatar>
                       <span className="tlr-panel-account-name">{name}</span>
                     </Button>
                   </Tooltip>
                   <Menu anchorEl={accountMenu} open={Boolean(accountMenu)} onClose={() => setAccountMenu(null)}>
-                    <ThemeMenuItem />
+                    {isAuthenticated && <ThemeMenuItem />}
                     <MenuItem disabled={signingOut} onClick={signOut}>Cerrar sesión</MenuItem>
                   </Menu>
                 </>
@@ -159,7 +160,9 @@ export default function PanelLayout() {
             </div>
           </header>
           <main className="tlr-panel-content">
-            <Suspense fallback={<AppLoading fullScreen={false} />}><Outlet /></Suspense>
+            <Suspense fallback={<AppLoading fullScreen={false} />}>
+              {children ?? <Outlet />}
+            </Suspense>
           </main>
         </div>
         <Drawer open={drawer} onClose={() => setDrawer(false)} slotProps={{ paper: { sx: { width: "min(280px, 85vw)", bgcolor: "background.default", p: 2 } } }}>

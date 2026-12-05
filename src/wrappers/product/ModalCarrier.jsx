@@ -80,6 +80,7 @@ const ModalCarrier = ({ isOpen, onClose, carrier, productos }) => {
   };
 
   const pasos = ["Datos", "Procesando", "Comprobante"];
+  const isPackage = carrier?.Categoria?.toLowerCase() === "paquetes";
 
   return (
     <Dialog
@@ -89,17 +90,15 @@ const ModalCarrier = ({ isOpen, onClose, carrier, productos }) => {
       maxWidth="md"
       fullWidth
       scroll="paper"
-      PaperProps={{
-        sx: {
-          borderRadius: fullScreen ? 0 : 4,
-          overflow: "hidden",
-          border: "1px solid rgba(15,23,42,0.10)",
-          boxShadow: "0 26px 70px rgba(2,6,23,0.18)",
-          backgroundColor: "background.paper",
-          height: fullScreen ? "100dvh" : "auto",
-          maxHeight: fullScreen ? "100dvh" : { xs: "92vh", md: "90vh" },
-          display: "flex",
-          flexDirection: "column",
+      aria-labelledby="recharge-dialog-title"
+      slotProps={{
+        paper: {
+          sx: {
+            borderRadius: fullScreen ? 0 : undefined,
+            border: fullScreen ? 0 : undefined,
+            maxHeight: fullScreen ? "100dvh" : "90vh",
+            bgcolor: "background.paper",
+          },
         },
       }}
     >
@@ -107,25 +106,26 @@ const ModalCarrier = ({ isOpen, onClose, carrier, productos }) => {
       <DialogTitle sx={{ p: { xs: 2, md: 2.5 }, bgcolor: "background.paper" }}>
         <Box display="flex" justifyContent="space-between" alignItems="center" gap={1.5} flexWrap="wrap">
           <Box sx={{ minWidth: 0 }}>
-            <Box sx={{ fontWeight: 950, color: "text.primary", fontSize: { xs: 16, md: 18 } }}>
-              Enviar recarga a{" "}
+            <Box component="span" id="recharge-dialog-title" sx={{ display: "block", fontWeight: 800, color: "text.primary" }}>
+              {isPackage ? "Comprar paquete de" : "Enviar recarga a"}{" "}
               <Box component="span" sx={{ color: "primary.main" }}>
-                {carrier?.Nombre || "Carrier"}
+                {carrier?.Nombre}
               </Box>
             </Box>
             <Box sx={{ mt: 0.4, color: "text.secondary", fontSize: 13 }}>
-              Confirma los datos y envía la recarga.
+              {isPackage ? "Selecciona el paquete y confirma los datos." : "Confirma los datos y envía la recarga."}
             </Box>
           </Box>
 
           <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <Box
+            {carrier?.Logotipo && <Box
               sx={{
                 width: { xs: 88, sm: 110 },
                 height: { xs: 44, sm: 50 },
                 borderRadius: 2.2,
-                border: "1px solid rgba(15,23,42,0.10)",
-                background: "var(--tlr-surface, rgba(2,6,23,0.02))",
+                border: 1,
+                borderColor: "divider",
+                bgcolor: "common.white",
                 display: "grid",
                 placeItems: "center",
                 overflow: "hidden",
@@ -135,7 +135,7 @@ const ModalCarrier = ({ isOpen, onClose, carrier, productos }) => {
               <Box
                 component="img"
                 src={carrier?.Logotipo}
-                alt={carrier?.Nombre}
+                alt=""
                 sx={{
                   maxWidth: "92%",
                   maxHeight: "80%",
@@ -144,16 +144,15 @@ const ModalCarrier = ({ isOpen, onClose, carrier, productos }) => {
                   display: "block",
                 }}
               />
-            </Box>
+            </Box>}
 
             <IconButton
               aria-label="Cerrar recarga"
               onClick={onClose}
               sx={{
                 borderRadius: 2,
-                border: "1px solid rgba(15,23,42,0.10)",
-                background: "var(--tlr-surface, rgba(2,6,23,0.02))",
-                "&:hover": { background: "rgba(2,6,23,0.06)" },
+                border: 1,
+                borderColor: "divider",
               }}
             >
               <CloseRoundedIcon />
@@ -161,7 +160,7 @@ const ModalCarrier = ({ isOpen, onClose, carrier, productos }) => {
           </Box>
         </Box>
 
-        <Divider sx={{ mt: 2, borderColor: "rgba(15,23,42,0.08)" }} />
+        <Divider sx={{ mt: 2 }} />
 
         <Box sx={{ pt: 1.8 }}>
           <Stepper
@@ -174,8 +173,8 @@ const ModalCarrier = ({ isOpen, onClose, carrier, productos }) => {
                 color: "text.secondary",
               },
               "& .MuiStepLabel-label.Mui-active": { color: "primary.main" },
-              "& .MuiStepLabel-label.Mui-completed": { color: "rgba(11,18,32,0.80)" },
-              "& .MuiStepConnector-line": { borderColor: "rgba(0,123,255,0.22)" },
+              "& .MuiStepLabel-label.Mui-completed": { color: "text.primary" },
+              "& .MuiStepConnector-line": { borderColor: "divider" },
             }}
           >
             {pasos.map((label, index) => (
@@ -196,7 +195,7 @@ const ModalCarrier = ({ isOpen, onClose, carrier, productos }) => {
           WebkitOverflowScrolling: "touch",
           overscrollBehavior: "contain",
           touchAction: "pan-y",
-          background: "var(--tlr-surface, #fff)",
+          bgcolor: "background.paper",
         }}
       >
         {etapa === 1 && (

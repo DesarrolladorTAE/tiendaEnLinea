@@ -6,10 +6,8 @@
 }
 
 [data-theme="dark"] .tlr-alert-dialog {
-  --tlr-alert-primary: #82caff;
-  --tlr-alert-primary-text: #09243a;
-  --tlr-alert-danger: #ff9aa9;
-  --tlr-alert-danger-text: #32101a;
+  --tlr-alert-primary: var(--tlr-solid-blue);
+  --tlr-alert-danger: var(--tlr-solid-red);
 }
 
 .swal2-container.tlr-alert-layer {
@@ -85,7 +83,7 @@
 .tlr-alert-dialog .swal2-cancel,
 .tlr-alert-dialog .MuiButton-textPrimary {
   background: transparent;
-  color: var(--tlr-alert-primary);
+  color: var(--tlr-link, var(--tlr-alert-primary));
 }
 
 .tlr-alert-dialog .swal2-confirm {
@@ -103,6 +101,6 @@
 }
 
 .tlr-alert-dialog button:focus-visible {
-  outline: 2px solid var(--tlr-alert-primary);
+  outline: 2px solid var(--tlr-link, var(--tlr-alert-primary));
   outline-offset: 2px;
 }

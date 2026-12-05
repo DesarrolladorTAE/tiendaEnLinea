@@ -227,7 +227,7 @@ function ActivitySummary({ label, activity, periodAmount }) {
 function Companies({ rows }) {
   const { palette } = useTheme();
   const [activeIndex, setActiveIndex] = useState(null);
-  const colors = [palette.primary.main, palette.info.main, palette.secondary.main];
+  const colors = [palette.primary.main, palette.info.main, palette.success.main, palette.warning.main];
   const entries = (rows ?? []).map((row, index) => ({
     id: row.carrier_id ?? index,
     name: row.compania || row.nombre || "Sin compañía",
@@ -255,7 +255,7 @@ function Companies({ rows }) {
               </ResponsiveContainer>
             </Box>
             <Box aria-hidden="true" sx={{ position: "absolute", inset: 0, display: "grid", placeContent: "center", textAlign: "center", pointerEvents: "none" }}>
-              <Typography fontWeight={800} variant="h5">{formatValue(total)}</Typography>
+              <Typography fontWeight={800} variant="h5" color="text.primary">{formatValue(total)}</Typography>
               <Typography variant="caption" color="text.secondary">Operaciones</Typography>
             </Box>
           </Box>
