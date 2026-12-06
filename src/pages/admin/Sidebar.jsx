@@ -8,7 +8,7 @@ import useDynamicFormsAccess from "../../hooks/useDynamicFormsAccess";
 import { formLink, formsPath } from "../../services/admin/dynamicForms";
 import { vehicleRecordsPath, vehicleRecordsUrl } from "../../services/admin/vehicleRecords";
 
-const Sidebar = ({ onNavigate, storeOnly = false, showWhiteLabel = false, showWorkers = false, showProductQuotes = false }) => {
+const Sidebar = ({ onNavigate, storeOnly = false, showWhiteLabel = false, showWorkers = false }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const vehicleAccess = useVehicleRecordsAccess(!storeOnly);
@@ -120,8 +120,7 @@ const Sidebar = ({ onNavigate, storeOnly = false, showWhiteLabel = false, showWo
             (item.path !== "/admin/marca-blanca" || showWhiteLabel) &&
             (item.path !== vehicleRecordsPath || vehicleAccess.canRead) &&
             (item.path !== formsPath || formsAccess.read) &&
-            (item.path !== "/admin/trabajadores-areas" || showWorkers) &&
-            (item.path !== "/admin/cotizaciones" || showProductQuotes),
+            (item.path !== "/admin/trabajadores-areas" || showWorkers),
           ))}
         </div>
 

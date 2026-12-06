@@ -30,7 +30,6 @@ const adminNavItems = [
   { path: "/admin/Almacenes", label: "Almacenes", icon: WarehouseOutlinedIcon },
   { path: "/admin/trabajadores-areas", label: "Trabajadores", icon: BadgeOutlinedIcon },
   { path: "/admin/categorias", label: "Categorías", icon: CategoryOutlinedIcon },
-  { path: "/admin/cotizaciones", label: "Cotizaciones", icon: ReceiptLongOutlinedIcon },
   { path: "/admin/pos", label: "Punto de Venta", icon: PointOfSaleOutlinedIcon },
   { path: "/admin/integraciones/telorecargo", label: "Recargas Telorecargo", icon: SmartphoneOutlinedIcon },
   { path: "/admin/reportes", label: "Reportes", icon: BarChartOutlinedIcon },

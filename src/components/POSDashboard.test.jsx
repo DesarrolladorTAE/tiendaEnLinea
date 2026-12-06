@@ -50,18 +50,24 @@ const catalog = (...keys) => ({ data: { data: keys.map((key, sort_order) => ({
   key, sort_order, available: true, enabled: true, visible: true, store_enabled: true, source: "pos", operational_enabled: true,
 })) } });
 
-test.each(["actual", "clasico"])("muestra cotizaciones en %s desde Profesional incluso con caja cerrada", async interfaceDesign => {
+test.each([["actual", false], ["clasico", false], ["actual", true], ["clasico", true]])("muestra Cotizaciones en %s con caja cerrada (acceso desde administración: %s)", async (interfaceDesign, posDesdeAdmin) => {
   mockCanSell = false;
   posClient.get.mockImplementation(async path => path.startsWith("/branches/12/product-quotes")
-    ? { data: { data: [] } } : catalog("cash", "sales"));
+    ? { data: { data: [] } } : catalog("cash", "sales", "product_quotes"));
   const host = document.createElement("div");
   const root = createRoot(host);
   try {
-    await act(async () => root.render(<MemoryRouter><POSDashboard posLocationId={7} posBranchId={12} posPlanId={3} interfaceDesign={interfaceDesign} /></MemoryRouter>));
+    await act(async () => root.render(<MemoryRouter><POSDashboard posLocationId={7} posBranchId={12} interfaceDesign={interfaceDesign} posDesdeAdmin={posDesdeAdmin} /></MemoryRouter>));
     const entry = [...host.querySelectorAll("button")].find(item => item.textContent.includes("Cotizaciones"));
     expect(entry).toBeDefined();
     await act(async () => entry.click());
     expect(host.textContent).toContain("Nueva cotización");
+    expect(host.querySelector('header[aria-labelledby="quote-section-heading"]').classList.contains("bg-dark")).toBe(true);
+    if (interfaceDesign === "clasico") {
+      expect(document.querySelector('[aria-modal="true"]')).toBeNull();
+      await act(async () => host.querySelector('[aria-label="Abrir carrito de cotización"]').click());
+      expect(document.querySelector('[aria-labelledby="quote-cart-title"]').textContent).toContain("Partidas y cliente");
+    }
     expect(posClient.get).toHaveBeenCalledWith("/branches/12/product-quotes/products", expect.anything());
   } finally {
     act(() => root.unmount());
@@ -69,14 +75,28 @@ test.each(["actual", "clasico"])("muestra cotizaciones en %s desde Profesional i
   }
 });
 
-test("excluye cotizaciones del plan Negocio, incluso con URL directa", async () => {
-  posClient.get.mockClear();
-  posClient.get.mockResolvedValue(catalog("sales", "product_quotes"));
+test.each(["actual", "clasico"])("respeta sort_order en el menú %s", async interfaceDesign => {
+  const response = catalog("history", "product_quotes", "sales");
+  response.data.data.reverse();
+  posClient.get.mockResolvedValue(response);
   const host = document.createElement("div");
   const root = createRoot(host);
   try {
-    await act(async () => root.render(<MemoryRouter initialEntries={["/prueba/pos?seccion=cotizaciones"]}><POSDashboard posLocationId={7} posBranchId={12} posPlanId={2} /></MemoryRouter>));
-    expect(host.textContent).toContain("requiere el plan Profesional");
+    await act(async () => root.render(<MemoryRouter><POSDashboard posLocationId={7} posBranchId={12} interfaceDesign={interfaceDesign} /></MemoryRouter>));
+    const name = interfaceDesign === "clasico" ? "Módulos" : "Secciones";
+    const items = [...host.querySelectorAll(`nav[aria-label="${name} del punto de venta"] button`)];
+    expect(items.map(item => item.textContent.match(/^(Historial|Cotizaciones|Venta)/)?.[0])).toEqual(["Historial", "Cotizaciones", "Venta"]);
+  } finally { act(() => root.unmount()); }
+});
+
+test("excluye cotizaciones con el módulo oculto, incluso al entrar al POS desde administración por URL directa", async () => {
+  posClient.get.mockClear();
+  posClient.get.mockResolvedValue(catalog("sales"));
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(<MemoryRouter initialEntries={["/admin/prueba/pos?seccion=cotizaciones"]}><POSDashboard posLocationId={7} posBranchId={12} posDesdeAdmin /></MemoryRouter>));
+    expect(host.textContent).toContain("no está habilitado");
     expect(posClient.get.mock.calls.some(([path]) => path.includes("/product-quotes"))).toBe(false);
   } finally { act(() => root.unmount()); }
 });
@@ -298,7 +318,7 @@ test("classic cards show only authorized modules and preserve the cart when retu
   try {
     await act(async () => root.render(<MemoryRouter><POSDashboard posName="Centro" posLocationId={7} interfaceDesign="clasico" /></MemoryRouter>));
     expect(host.querySelector('nav[aria-label="Secciones del punto de venta"]')).toBeNull();
-    expect([...host.querySelectorAll('nav[aria-label="Módulos del punto de venta"] button')].map(item => item.querySelector("span").textContent)).toEqual(["Venta", "Historial"]);
+    expect([...host.querySelectorAll('nav[aria-label="Módulos del punto de venta"] button')].map(item => item.querySelector("span").textContent)).toEqual(["Historial", "Venta"]);
     expect(card("Venta")).toBeDefined(); expect(card("Historial")).toBeDefined(); expect(card("Clientes")).toBeUndefined();
     await act(async () => card("Venta").click());
     await act(async () => button(host, "Productos en carrito: 0").click());

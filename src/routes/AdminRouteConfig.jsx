@@ -1,7 +1,6 @@
 import React, { lazy } from "react";
 import { Navigate } from "react-router-dom";
 
-const ProductQuotesPage = lazy(() => import("../pages/admin/ProductQuotesPage"));
 const ProductList = lazy(() => import("../pages/admin/ProductList"));
 const ProductForm = lazy(() => import("../pages/admin/ProductForm"));
 const ProductDetails = lazy(() => import("../pages/admin/ProductDetails"));
@@ -96,7 +95,6 @@ export const adminRouteConfig = [
   { path: "etiquetas", element: <Etiquetas /> },
   { path: "inventario", element: <InventoryByWarehouse /> },
   { path: "pos", element: <POS /> },
-  { path: "cotizaciones", element: <ProductQuotesPage /> },
   { path: "ventas", element: <Ventas /> },
   { path: "compra", element: <Entradas /> },
   { path: "ticket", element: <Ticket /> },

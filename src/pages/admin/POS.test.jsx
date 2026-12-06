@@ -2,6 +2,7 @@ import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import client from "../../config/axiosClient";
+import { showError, showSuccess } from "../../utils/alerts";
 import POS from "./POS";
 
 let mockSecurity = false;
@@ -12,7 +13,7 @@ jest.mock("../../utils/posServices", () => ({
   get posServicesEnabled() { return mockSecurity; },
 }));
 jest.mock("../../config/axiosClient", () => ({ __esModule: true, default: { get: jest.fn(), put: jest.fn(), post: jest.fn() } }));
-jest.mock("../../utils/alerts", () => ({ showSuccess: jest.fn().mockResolvedValue(), showConfirm: jest.fn(), alertFromAxiosError: jest.fn() }));
+jest.mock("../../utils/alerts", () => ({ showSuccess: jest.fn().mockResolvedValue(), showError: jest.fn().mockResolvedValue(), showConfirm: jest.fn(), alertFromAxiosError: jest.fn() }));
 jest.mock("../../hooks/useLimitePOS", () => () => ({ limitePermitido: 10 }));
 jest.mock("../../context/AdminUiContext", () => {
   const context = { selectedBranch: { id: 1, name: "Centro" }, setSelectedBranch: jest.fn(), setHideLayout: jest.fn() };
@@ -24,11 +25,13 @@ jest.mock("../../components/adminpos/POSModulesDialog", () => ({ onSaved }) => (
   <button onClick={onSaved}>Guardar visibilidad de prueba</button>
 ));
 
-test("abre y guarda la configuración de cotizaciones en un modal de Punto de Venta", async () => {
+test("muestra la configuración de Cotizaciones solo cuando la terminal tiene el módulo visible", async () => {
   global.IS_REACT_ACT_ENVIRONMENT = true;
   const settings = { accent_color: "#F5A623", valid_days: 7, footer_note: "Precios sujetos a confirmación." };
+  let quoteVisible = false;
   client.get.mockImplementation(async url => ({ data: { data: url.endsWith("/settings")
-    ? settings : url === "/branches/1/pos" ? [{ id: 10, name: "Terminal Uno" }] : [] } }));
+    ? settings : url === "/branches/1/pos" ? [{ id: 10, name: "Terminal Uno" }]
+      : url === "/pos/modules/enabled" && quoteVisible ? [{ key: "product_quotes", visible: true }] : [] } }));
   client.put.mockResolvedValue({ data: { settings } });
   const host = document.createElement("div");
   document.body.appendChild(host);
@@ -39,13 +42,30 @@ test("abre y guarda la configuración de cotizaciones en un modal de Punto de Ve
     expect(button()).toBeUndefined();
     mockPlan = 3;
     await act(async () => root.render(<MemoryRouter><POS /></MemoryRouter>));
+    expect(button()).toBeUndefined();
+    const action = label => [...host.querySelectorAll("button")].find(node => node.textContent === label);
+    act(() => action("Módulos de este POS").click());
+    quoteVisible = true;
+    await act(async () => action("Guardar visibilidad de prueba").click());
     await act(async () => button().click());
     const dialog = document.querySelector('[role="dialog"]');
     expect(dialog.textContent).toContain("Configuración de cotizaciones");
     expect(dialog.textContent).toContain("Centro");
+    client.put.mockRejectedValueOnce({ response: { data: { message: "Formato inválido." } } });
+    await act(async () => dialog.querySelector('button[type="submit"]').click());
+    expect(showError).toHaveBeenCalledWith("Formato inválido.");
+    expect(document.querySelector('[aria-labelledby="quote-settings-title"]')).toBe(dialog);
+    let confirm;
+    showSuccess.mockImplementationOnce(() => new Promise(resolve => { confirm = resolve; }));
     await act(async () => dialog.querySelector('button[type="submit"]').click());
     expect(client.put).toHaveBeenCalledWith("/branches/1/product-quotes/settings", settings, expect.anything());
-    expect(dialog.textContent).toContain("Formato guardado");
+    expect(showSuccess).toHaveBeenCalledWith("Formato guardado para las próximas cotizaciones.");
+    expect(document.querySelector('[aria-labelledby="quote-settings-title"]')).toBe(dialog);
+    await act(async () => confirm());
+    expect(document.querySelector('[aria-labelledby="quote-settings-title"]')).toBeNull();
+    quoteVisible = false;
+    await act(async () => action("Guardar visibilidad de prueba").click());
+    expect(button()).toBeUndefined();
   } finally {
     mockPlan = 2;
     act(() => root.unmount());

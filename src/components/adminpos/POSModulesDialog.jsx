@@ -6,6 +6,8 @@ import {
 import { useTheme } from "@mui/material/styles";
 import TuneRoundedIcon from "@mui/icons-material/TuneRounded";
 import SaveRoundedIcon from "@mui/icons-material/SaveRounded";
+import Swal from "sweetalert2";
+import { showError, showSuccess } from "../../utils/alerts";
 import client from "../../config/axiosClient";
 import { posControlledEnabled, posServicesEnabled } from "../../utils/posServices";
 import { posHeaderButton, posMobileCard, posSectionIcon } from "../POS/posSectionStyles";
@@ -71,24 +73,55 @@ export default function POSModulesDialog({ pos, onClose, onSaved }) {
     setSaving(true);
     setError("");
     setSaved(false);
+    let storeQuotesSaved = false;
     try {
+      const quoteActivation = isSpecific && updates.find(module => module.key === "product_quotes" && module.enabled === true);
+      if (quoteActivation) {
+        const scope = await Swal.fire({
+          icon: "question",
+          title: "¿Activar Cotizaciones para todos los puntos de venta?",
+          text: "Se activará en esta terminal y en los puntos de venta que heredan la configuración de la tienda.",
+          showCancelButton: true,
+          confirmButtonText: "Sí",
+          cancelButtonText: "No",
+          focusCancel: true,
+          keydownListenerCapture: true,
+          customClass: { popup: "swal-popup-override" },
+        });
+        if (!scope.isConfirmed) return;
+        await client.put("/pos/modules", { modules: [quoteActivation] });
+        storeQuotesSaved = true;
+      }
+
       const response = await client.put("/pos/modules", {
         ...(isSpecific ? { pos_location_id: posId } : {}),
         modules: updates,
       });
-      setCatalog(readCatalog(response));
       setChanges({});
       setSaved(true);
       onSaved?.();
+      if (Array.isArray(response.data?.data)) setCatalog(readCatalog(response));
+      else {
+        setCatalog(null);
+        setAttempt(value => value + 1);
+      }
+      await showSuccess("Módulos guardados correctamente.");
+      onClose?.();
     } catch (err) {
-      setError(errorMessage(err, "No se pudieron guardar los módulos."));
+      const failure = errorMessage(err, "No se pudieron guardar los módulos.");
+      const message = storeQuotesSaved ? `La activación general se guardó. La terminal sigue pendiente. ${failure}` : failure;
+      if (storeQuotesSaved) onSaved?.();
+      setError(message);
+      await showError(message);
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <Dialog open onClose={saving ? undefined : onClose} fullWidth maxWidth="md" fullScreen={mobile} aria-labelledby="pos-modules-title">
+    <Dialog open disableEnforceFocus={saving} onClose={(_, reason) => {
+      if (!saving && reason === "escapeKeyDown") onClose?.();
+    }} fullWidth maxWidth="md" fullScreen={mobile} aria-labelledby="pos-modules-title">
       <DialogTitle id="pos-modules-title" sx={{ bgcolor: "#1d2025", borderTop: "3px solid #ffc107", color: "#fff !important", fontWeight: 800, display: "flex", gap: 1.5, alignItems: "center" }}>
         <Box component="span" sx={posSectionIcon}><TuneRoundedIcon /></Box>
         {isSpecific ? `Módulos de ${pos.name || `POS #${posId}`}` : "Módulos generales del POS"}
@@ -152,7 +185,7 @@ export default function POSModulesDialog({ pos, onClose, onSaved }) {
       </DialogContent>
       <DialogActions sx={{ p: 2, flexWrap: "wrap", justifyContent: "flex-end", gap: 1 }}>
         <Button disabled={saving} onClick={onClose} sx={{ minHeight: 44, textTransform: "none" }}>Cerrar</Button>
-        <Button variant="contained" sx={posHeaderButton} startIcon={<SaveRoundedIcon />} disabled={saving || !updates.length} onClick={save}>
+        <Button type="button" variant="contained" sx={posHeaderButton} startIcon={<SaveRoundedIcon />} disabled={saving || !updates.length} onClick={save}>
           {saving ? "Guardando…" : "Guardar módulos"}
         </Button>
       </DialogActions>

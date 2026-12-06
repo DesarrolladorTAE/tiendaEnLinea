@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Alert, Button, CircularProgress, Paper, Stack, TextField, Typography } from "@mui/material";
 import RequestQuoteOutlinedIcon from "@mui/icons-material/RequestQuoteOutlined";
 import adminClient from "../../config/axiosClient";
+import { showError, showSuccess } from "../../utils/alerts";
 import { productQuotes, quoteError } from "../../services/productQuotes";
 import CashDialog, { cashPanel } from "../cash/CashDialog";
 import { useVehicleMutation } from "../vehicles/VehicleRecordFields";
@@ -14,7 +15,7 @@ const formValues = settings => ({
   footer_note: settings.footer_note ?? "",
 });
 
-function QuoteSettingsForm({ api, settings, mutation }) {
+function QuoteSettingsForm({ api, settings, mutation, onClose }) {
   const [value, setValue] = useState(() => formValues(settings));
   const [feedback, setFeedback] = useState(null);
   const days = Number(value.valid_days);
@@ -30,12 +31,15 @@ function QuoteSettingsForm({ api, settings, mutation }) {
       setFeedback(null);
       try {
         const payload = { ...value, valid_days: days, footer_note: value.footer_note.trim() };
-        const saved = await api.saveSettings(payload, signal);
+        await api.saveSettings(payload, signal);
         if (signal.aborted) return;
-        setValue(formValues({ ...payload, ...saved }));
-        setFeedback({ severity: "success", message: "Formato guardado para las próximas cotizaciones." });
+        await showSuccess("Formato guardado para las próximas cotizaciones.");
+        if (!signal.aborted) onClose?.();
       } catch (error) {
-        if (!signal.aborted) setFeedback({ severity: "error", message: quoteError(error, "No se pudo guardar el formato.") });
+        if (signal.aborted) return;
+        const message = quoteError(error, "No se pudo guardar el formato.");
+        setFeedback({ severity: "error", message });
+        await showError(message);
       }
     });
   };
@@ -68,6 +72,6 @@ export default function ProductQuoteSettingsDialog({ branch, onClose }) {
     posName={branch.name || `Sucursal #${branch.id}`} closeLabel="Cerrar configuración de cotizaciones" busy={mutation.busy} onClose={onClose}>
     {settings.loading && <CircularProgress size={24} aria-label="Cargando formato de cotizaciones" />}
     {settings.error && <Alert severity="error" action={<Button onClick={settings.refresh}>Reintentar</Button>}>{quoteError(settings.error, "No se pudo consultar el formato.")}</Alert>}
-    {settings.data && <QuoteSettingsForm api={api} settings={settings.data} mutation={mutation} />}
+    {settings.data && <QuoteSettingsForm api={api} settings={settings.data} mutation={mutation} onClose={onClose} />}
   </CashDialog>;
 }

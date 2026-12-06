@@ -7,7 +7,7 @@ import {
   Select, FormControlLabel, Checkbox, Chip, Switch, Grow, Zoom, Slide
 } from "@mui/material";
 import { alpha, keyframes } from "@mui/material/styles";
-import { posHeaderButton, posHeaderInput, posHeaderOutline, posMobileCard, posSectionHeader, posSectionIcon, posSectionTitle } from "./POS/posSectionStyles";
+import { posHeaderButton, posHeaderInput, posHeaderOutline, posMobileCard, posClassicSectionHeader, posSectionHeader, posSectionIcon, posSectionTitle } from "./POS/posSectionStyles";
 import AddIcon from "@mui/icons-material/Add";
 import SearchIcon from "@mui/icons-material/Search";
 import ClearIcon from "@mui/icons-material/Clear";
@@ -238,7 +238,7 @@ export default function NotasInternas({ classic = false } = {}) {
   return (
     <Box sx={{ minWidth: 0, maxWidth: 1500, mx: "auto" }}>
         {/* Header / Filtros */}
-        <Paper elevation={0} sx={classic ? { ...posSectionHeader, bgcolor: "#e2edf2", color: "#172033", border: "1px solid #c4d1d7" } : posSectionHeader}>
+        <Paper elevation={0} sx={classic ? posClassicSectionHeader : posSectionHeader}>
           <Grid container spacing={2} alignItems="center">
             <Grid size={{ xs: 12, lg: classic ? 12 : 4 }}>
               <Stack direction="row" spacing={1.5} alignItems="center">

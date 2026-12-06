@@ -3,6 +3,10 @@ export const posSectionHeader = {
   bgcolor: "#1d2025", color: "#fff", border: "1px solid #30343b", borderTop: "3px solid #ffc107",
 };
 
+export const posClassicSectionHeader = {
+  ...posSectionHeader, bgcolor: "#e2edf2", color: "#172033", border: "1px solid #c4d1d7",
+};
+
 export const posSectionTitle = {
   color: "#fff !important", fontSize: { xs: 24, md: 32 }, fontWeight: 800, lineHeight: 1.2,
 };

@@ -197,7 +197,7 @@ export default function POS() {
   const [modulesPos, setModulesPos] = useState(null);
   const [terminalStatus, setTerminalStatus] = useState(null);
   const [modulesRevision, setModulesRevision] = useState(0);
-  const [cashVisibility, setCashVisibility] = useState(null);
+  const [moduleVisibility, setModuleVisibility] = useState(null);
   const [assignPos, setAssignPos] = useState(null);
   const [assignLoading, setAssignLoading] = useState(false);
   const [assignWarehouseIds, setAssignWarehouseIds] = useState([]);
@@ -215,8 +215,10 @@ export default function POS() {
   }, [rows, q]);
 
   const terminalIds = rows.map(({ id }) => String(id)).filter((id) => /^\d+$/.test(id)).join(",");
-  const visibilityKey = `${terminalIds}:${modulesRevision}`;
-  const visibleCashIds = cashVisibility?.key === visibilityKey ? cashVisibility.ids : null;
+  const visibilityKey = `${activeBranch?.id}:${terminalIds}:${modulesRevision}`;
+  const terminalModules = moduleVisibility?.key === visibilityKey ? moduleVisibility.byTerminal : null;
+  const hasVisibleModule = (id, key) => terminalModules?.get(String(id))?.has(key) === true;
+  const hasVisibleQuotes = id => showQuotes && hasVisibleModule(id, "product_quotes");
 
   useEffect(() => {
     if (!terminalIds) return;
@@ -226,15 +228,14 @@ export default function POS() {
         params: { pos_location_id: id },
         signal: controller.signal,
       });
-      return Array.isArray(data?.data) && data.data.some(({ key, visible }) => key === "cash" && visible === true)
-        ? id
-        : null;
+      const modules = Array.isArray(data?.data) ? data.data : [];
+      return [id, new Set(modules.filter(module => module.visible === true && module.enabled !== false).map(module => module.key))];
     });
     void Promise.allSettled(requests).then((results) => {
       if (controller.signal.aborted) return;
-      setCashVisibility({
+      setModuleVisibility({
         key: visibilityKey,
-        ids: new Set(results.filter(({ status }) => status === "fulfilled").map(({ value }) => value).filter(Boolean)),
+        byTerminal: new Map(results.filter(({ status }) => status === "fulfilled").map(({ value }) => value)),
       });
     });
     return () => controller.abort();
@@ -321,7 +322,7 @@ export default function POS() {
 
   const iniciarSesionPOS = (pos) => {
     if (posServicesEnabled && pos.is_active === false) return;
-    navigate("/admin/prueba/pos", { state: { pos, branchName: activeBranch?.name } });
+    navigate("/admin/prueba/pos", { state: { pos: { ...pos, branch_id: pos.branch_id ?? activeBranch?.id }, branchName: activeBranch?.name } });
   };
 
   const saveTerminalStatus = async () => {
@@ -549,7 +550,7 @@ export default function POS() {
                   onChange={event => setQ(event.target.value)}
                   slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchRoundedIcon /></InputAdornment> } }} />
                 <Stack direction={{ xs: "column", sm: "row" }} gap={1} sx={{ flexShrink: 0 }}>
-                  <Button variant="outlined" startIcon={<RefreshRoundedIcon />} onClick={() => fetchPOS({ silent: false })} disabled={loading} sx={outlinedAction}>Recargar</Button>
+                  <Button variant="outlined" startIcon={<RefreshRoundedIcon />} onClick={() => { setModulesRevision(value => value + 1); void fetchPOS({ silent: false }); }} disabled={loading} sx={outlinedAction}>Recargar</Button>
                   <Button variant="contained" disableElevation startIcon={<AddRoundedIcon />} onClick={() => openEditor()}
                     disabled={!canCreate} sx={adminSectionPrimaryAction}>Nuevo POS</Button>
                 </Stack>
@@ -627,8 +628,8 @@ export default function POS() {
                             <Button variant="outlined" onClick={() => setTerminalStatus({ pos })}>
                               {pos.is_active ? "Desactivar terminal" : "Activar terminal"}
                             </Button>}
-                          {showQuotes && <Button variant="outlined" startIcon={<RequestQuoteOutlinedIcon />} onClick={() => setQuoteSettings(true)} sx={outlinedAction}>Cotizaciones</Button>}
-                          {visibleCashIds?.has(String(pos.id)) && <Button variant="outlined" startIcon={<PointOfSaleOutlinedIcon />} onClick={() => setCashPos(pos)} sx={outlinedAction}>Caja</Button>}
+                          {hasVisibleQuotes(pos.id) && <Button variant="outlined" startIcon={<RequestQuoteOutlinedIcon />} onClick={() => setQuoteSettings(true)} sx={outlinedAction}>Cotizaciones</Button>}
+                          {hasVisibleModule(pos.id, "cash") && <Button variant="outlined" startIcon={<PointOfSaleOutlinedIcon />} onClick={() => setCashPos(pos)} sx={outlinedAction}>Caja</Button>}
                         </>}
                       </Box>
                     </CardContent>
@@ -652,8 +653,8 @@ export default function POS() {
             Icon: LockOutlinedIcon,
             action: pos => setTerminalStatus({ pos }),
           }] : []),
-          ...(showQuotes ? [{ label: "Cotizaciones", Icon: RequestQuoteOutlinedIcon, action: () => setQuoteSettings(true) }] : []),
-          ...(visibleCashIds?.has(String(terminalMenu.pos.id)) ? [{ label: "Caja", Icon: PointOfSaleOutlinedIcon, action: setCashPos }] : []),
+          ...(hasVisibleQuotes(terminalMenu.pos.id) ? [{ label: "Cotizaciones", Icon: RequestQuoteOutlinedIcon, action: () => setQuoteSettings(true) }] : []),
+          ...(hasVisibleModule(terminalMenu.pos.id, "cash") ? [{ label: "Caja", Icon: PointOfSaleOutlinedIcon, action: setCashPos }] : []),
         ].map(({ label, Icon, action }) => (
           <MenuItem key={label} onClick={() => {
             setTerminalMenu(null);
@@ -764,7 +765,7 @@ export default function POS() {
 
         {/* ✅ Modal de asignación */}
         {quoteSettings && showQuotes && activeBranch?.id && <ProductQuoteSettingsDialog key={activeBranch.id} branch={activeBranch} onClose={() => setQuoteSettings(false)} />}
-        {cashPos && visibleCashIds?.has(String(cashPos.id)) && <AdminCashDialog key={cashPos.id} pos={cashPos} onClose={() => setCashPos(null)} />}
+        {cashPos && hasVisibleModule(cashPos.id, "cash") && <AdminCashDialog key={cashPos.id} pos={cashPos} onClose={() => setCashPos(null)} />}
         {modulesPos && <POSModulesDialog key={modulesPos.id} pos={modulesPos} onClose={() => setModulesPos(null)} onSaved={() => setModulesRevision((value) => value + 1)} />}
         <AssignWarehousesDialog
           open={assignOpen}

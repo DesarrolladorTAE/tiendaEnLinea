@@ -33,7 +33,6 @@ import CreditoFiadoPOS from "./CreditoFiadoPOS";
 import PosCashPage from "./cash/PosCashPage";
 import useCashStatus from "../hooks/POS/useCashStatus";
 import usePOSTerminal from "../hooks/POS/usePOSTerminal";
-import { canUseProductQuotes } from "../utils/storePlan";
 import useVisiblePOSModules from "../hooks/POS/useVisiblePOSModules";
 import EventOutlinedIcon from "@mui/icons-material/EventOutlined";
 import { posControlledEnabled, posServicesEnabled } from "../utils/posServices";
@@ -90,6 +89,8 @@ const classicCards = {
   caja: { color: "#2647a5", description: "Abre y administra la caja" },
 };
 
+const classicHistoryLinks = { venta: "Ventas", ventas_pendientes: "Pendientes", credito_fiado: "Crédito", facturas: "Facturas" };
+
 const classicLink = { borderRadius: 3, textTransform: "none", fontWeight: 800 };
 
 function ClassicMenu({ modules, visibleSections, changeSection }) {
@@ -102,10 +103,9 @@ function ClassicMenu({ modules, visibleSections, changeSection }) {
       display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))", lg: "repeat(3, minmax(0, 1fr))" },
       gap: { xs: 1.5, md: 3 }, pt: { xs: 1, md: 2 },
     }}>
-      {Object.keys(classicCards).map(id => {
-        const section = visibleSections.find(item => item.id === id);
-        if (!section) return null;
-        const { title, color, description, icon } = classicCards[id];
+      {visibleSections.map(section => {
+        const { id } = section;
+        const { title, color, description, icon } = classicCards[id] ?? {};
         return (
           <Button key={id} onClick={() => changeSection(id)} sx={{
             minHeight: { xs: 150, sm: 180, md: 220 }, p: 2, flexDirection: "column", gap: 1,
@@ -183,7 +183,7 @@ function SalesCashGate({ cash, posName }) {
   );
 }
 
-export default function POSDashboard({ posName, posDesdeAdmin, posLocationId, posBranchId, posPlanId = 0, session, interfaceDesign = "actual", onRefreshInterface }) {
+export default function POSDashboard({ posName, posDesdeAdmin, posLocationId, posBranchId, session, interfaceDesign = "actual", onRefreshInterface }) {
   const location = useLocation();
   const [params, setParams] = useSearchParams();
   const [cart, setCart] = useState([]);
@@ -232,15 +232,17 @@ export default function POSDashboard({ posName, posDesdeAdmin, posLocationId, po
   const tours = scopedCatalog?.rows?.filter((row) => row.service_type === "tour") ?? [];
   const serviceOperationsAvailable = operational && orderAuthorized &&
     Boolean(scopedCatalog?.rows?.some((row) => row.service_type !== "tour"));
-  const quoteEntitled = posPlanId ? canUseProductQuotes(posPlanId) : authorizedKeys.includes(quoteSection.key);
+  const quoteEntitled = (modules.keys ?? []).includes(quoteSection.key);
   const quoteTerminal = usePOSTerminal(quoteEntitled && !validServiceBranch, posLocationId, posBranchId, session);
   const quoteBranchId = validServiceBranch ? Number(posBranchId) : quoteTerminal.data?.branch_id;
   const showQuotes = quoteEntitled && Boolean(quoteBranchId);
   const baseSections = sections.filter(({ id }) => id !== "reportes_servicios" || tours.length > 0);
   const availableSections = operational ? [...baseSections,
     ...operationalSections.filter(({ key }) => key === "vehicle_records" ? authorizedKeys.includes(key) : serviceOperationsAvailable)] : baseSections;
-  const visibleSections = (modules.keys ?? []).flatMap((key) => availableSections.filter((item) => item.key === key));
-  if (showQuotes) visibleSections.push(quoteSection);
+  const visibleSections = (modules.keys ?? []).flatMap(key => key === quoteSection.key && showQuotes
+    ? [quoteSection]
+    : availableSections.filter(item => item.key === key));
+
   const deniedOperational = operationalSections.some(({ id }) => id === requestedSection) &&
     (!operational || (modules.keys && !visibleSections.some(({ id }) => id === requestedSection)));
   const section = visibleSections.find(({ id }) => id === requestedSection)
@@ -295,7 +297,7 @@ export default function POSDashboard({ posName, posDesdeAdmin, posLocationId, po
   const renderSection = () => {
     if (requestedSection === quoteSection.id && !showQuotes) {
       if (quoteTerminal.loading || modules.refreshing) return <CircularProgress aria-label="Consultando acceso a cotizaciones" />;
-      return <Alert severity="info">Cotizaciones requiere el plan Profesional o superior y una sucursal activa.</Alert>;
+      return <Alert severity="info">Cotizaciones no está habilitado para esta terminal o su sucursal.</Alert>;
     }
     if (["agenda", "reportes_servicios"].includes(requestedSection) && catalogEnabled && validServiceBranch && !scopedCatalog) {
       return <CircularProgress aria-label="Consultando servicios" />;
@@ -326,7 +328,8 @@ export default function POSDashboard({ posName, posDesdeAdmin, posLocationId, po
             session={session} moduleKeys={authorizedKeys} />
         </React.Suspense>;
       case "cotizaciones":
-        return <POSProductQuotes key={JSON.stringify([quoteBranchId, posLocationId, session])} branchId={quoteBranchId} classic={classic} />;
+        return <POSProductQuotes key={JSON.stringify([quoteBranchId, posLocationId, session])} branchId={quoteBranchId} branchName={location.state?.branchName} posLocationId={posLocationId} classic={classic}
+          checkout={{ start: startCheckout, finish: finishCheckout, verify: cash.verifyCheckout, refresh: cash.refresh }} />;
       case "caja":
         return <PosCashPage cash={cash} posId={posLocationId} />;
       case "pedidos_web":
@@ -342,11 +345,10 @@ export default function POSDashboard({ posName, posDesdeAdmin, posLocationId, po
               sx={{ ...classicLink, minHeight: 46, bgcolor: "grey.900", "&:hover": { bgcolor: "grey.800" } }}>
               Regresar al panel
             </Button>
-            {[["venta", "Ventas"], ["ventas_pendientes", "Pendientes"], ["credito_fiado", "Crédito"], ["facturas", "Facturas"]].map(([id, label]) => {
-              const item = visibleSections.find(section => section.id === id);
-              return item && <Button key={id} variant="outlined" startIcon={item.icon} onClick={() => changeSection(id)}
-                sx={{ ...classicLink, minHeight: 46 }}>{label}</Button>;
-            })}
+            {visibleSections.filter(({ id }) => id in classicHistoryLinks).map(({ id, icon }) => (
+              <Button key={id} variant="outlined" startIcon={icon} onClick={() => changeSection(id)}
+                sx={{ ...classicLink, minHeight: 46 }}>{classicHistoryLinks[id]}</Button>
+            ))}
           </Stack>
         )} />;
       case "ventas_pendientes":
@@ -458,10 +460,10 @@ export default function POSDashboard({ posName, posDesdeAdmin, posLocationId, po
             p: 2, mb: 2, bgcolor: "#fff", border: "1px solid #ddd", borderRadius: 3,
             boxShadow: "0 12px 28px #0001", display: "flex", justifyContent: "center", flexWrap: "wrap", gap: 1,
           }}>
-            {["historial", "facturas"].map(id => {
-              const item = visibleSections.find(section => section.id === id);
+            {visibleSections.filter(({ id }) => id === "historial" || id === "facturas").map(item => {
+              const { id } = item;
               const color = id === "historial" ? "#f59e0b" : "#ef4248";
-              return item && <Button key={id} variant="contained" startIcon={item.icon}
+              return <Button key={id} variant="contained" startIcon={item.icon}
                 onClick={() => changeSection(id)} sx={{ ...classicLink, minWidth: 160, bgcolor: color, "&:hover": { bgcolor: color, filter: "brightness(.94)" } }}>{item.title}</Button>;
             })}
             <Button variant="outlined" startIcon={<DashboardRoundedIcon />} onClick={goToClassicMenu}

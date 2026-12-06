@@ -21,6 +21,7 @@ export default function CashDialog({ titleId, posName, title = "Caja", Icon = Po
   return (
     <Dialog
       open
+      disableEnforceFocus={busy}
       onClose={busy ? undefined : onClose}
       fullWidth
       fullScreen={fullScreen}

@@ -6,8 +6,6 @@ import axiosClientPOS from "../config/axiosClientPOS";
 
 import POSDashboard from "../components/POSDashboard";
 import POSLoginModal from "../components/POSLoginModal";
-import { useTienda } from "../context/TiendaContext";
-import { storePlanId } from "../utils/storePlan";
 import { posControlledEnabled, posServicesEnabled } from "../utils/posServices";
 // import SupportTicketButton from "../components/SupportTicketButton";
 
@@ -24,8 +22,6 @@ const POSWrapper = () => {
   const [posLocationId, setPosLocationId] =
     useState(null);
 
-  const { tienda } = useTienda();
-  const [posPlanId, setPosPlanId] = useState(0);
   const [posBranchId, setPosBranchId] = useState(null);
   const [interfaceDesign, setInterfaceDesign] = useState("actual");
   const [sessionRevision, setSessionRevision] = useState(1);
@@ -48,7 +44,6 @@ const POSWrapper = () => {
   }, [fromAdmin]);
 
   const setPosContext = (posMeOrPosObj) => {
-    setPosPlanId(storePlanId(posMeOrPosObj) || storePlanId(posMeOrPosObj?.store));
     setPosBranchId(Number(posMeOrPosObj?.branch_id) || null);
     setInterfaceDesign(posMeOrPosObj?.interface_design === "clasico" ? "clasico" : "actual");
     const id =
@@ -212,7 +207,6 @@ const POSWrapper = () => {
             posDesdeAdmin={fromAdmin}
             posLocationId={posLocationId}
             posBranchId={posBranchId}
-            posPlanId={posPlanId || (fromAdmin ? storePlanId(tienda) : 0)}
             session={localStorage.getItem("MTELMX_POS_SESSION_SOURCE") === "administrative" ? null : sessionRevision}
             interfaceDesign={interfaceDesign}
             onRefreshInterface={async () => { const { data } = await axiosClientPOS.post("/pos/me"); setPosContext({ ...data, id: data?.id ?? data?.pos_id ?? posLocationId, branch_id: data?.branch_id ?? posBranchId }); }}

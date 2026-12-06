@@ -21,7 +21,10 @@ export default function useVisiblePOSModules(posId) {
       const data = visible.value?.data;
       if (!Array.isArray(data?.data)) throw new Error("Catálogo inválido");
       if (!controller.signal.aborted) {
-        const keys = [...new Set(data.data.filter((module) => module?.visible === true).map(({ key }) => key))];
+        const order = module => module.sort_order == null || !Number.isFinite(Number(module.sort_order)) ? Infinity : Number(module.sort_order);
+        const visibleModules = data.data.filter(module => module?.visible === true);
+        visibleModules.sort((first, second) => order(first) - order(second));
+        const keys = [...new Set(visibleModules.map(({ key }) => key))];
         const capabilities = full.value?.data?.data;
         const rows = Array.isArray(capabilities) ? capabilities : [];
         const operationalKeys = [...new Set((posControlledEnabled ? rows : data.data).filter(isOperationalPOSModule).map(({ key }) => key))];
