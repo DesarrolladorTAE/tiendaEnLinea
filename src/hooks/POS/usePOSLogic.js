@@ -1,5 +1,6 @@
 // src/hooks/POS/usePOSLogic.js
 import { useState, useEffect, useCallback, useRef } from "react";
+import useProductSearchPreference from "../useProductSearchPreference";
 import axiosClient from "../../config/axiosClientPOS";
 import { showError, showSuccess } from "../../utils/alerts";
 import { isSoldByWeight, weightInGrams } from "../../utils/posWeight";
@@ -10,7 +11,6 @@ import { notifyInventoryChanged, subscribeInventoryChanges } from "../../utils/i
 
 export function usePOSLogic({ setTicketData, setShowTicket, cart, setCart, verifyCheckout, refreshCash }) {
   const [search, setSearch] = useState("");
-  const [searchField, setSearchField] = useState("all");
   const [products, setProducts] = useState([]);
   const inventoryCache = useRef(new Map());
   const checkoutBusy = useRef(false);
@@ -34,6 +34,7 @@ export function usePOSLogic({ setTicketData, setShowTicket, cart, setCart, verif
   const [posLocationId, setPosLocationId] = useState(
     Number(localStorage.getItem("POS_LOCATION_ID")) || null,
   );
+  const [searchField, setSearchField] = useProductSearchPreference(posLocationId, "pos");
   const previousPosId = useRef(posLocationId);
 
   useEffect(() => {

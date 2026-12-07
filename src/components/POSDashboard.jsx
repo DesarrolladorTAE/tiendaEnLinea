@@ -100,7 +100,7 @@ function ClassicMenu({ modules, visibleSections, changeSection }) {
 
   return (
     <Box component="nav" aria-label="Módulos del punto de venta" sx={{
-      display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))", lg: "repeat(3, minmax(0, 1fr))" },
+      display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", lg: "repeat(3, minmax(0, 1fr))" },
       gap: { xs: 1.5, md: 3 }, pt: { xs: 1, md: 2 },
     }}>
       {visibleSections.map(section => {
@@ -108,14 +108,14 @@ function ClassicMenu({ modules, visibleSections, changeSection }) {
         const { title, color, description, icon } = classicCards[id] ?? {};
         return (
           <Button key={id} onClick={() => changeSection(id)} sx={{
-            minHeight: { xs: 150, sm: 180, md: 220 }, p: 2, flexDirection: "column", gap: 1,
+            minHeight: { xs: 96, sm: 120, md: 220 }, minWidth: 0, p: { xs: 1.25, md: 2 }, flexDirection: "column", gap: 1,
             bgcolor: color, color: "#fff", borderRadius: "16px", textTransform: "none",
             boxShadow: "0 5px 12px #0005", "&:hover": { bgcolor: color, filter: "brightness(.94)" },
-            "& .MuiSvgIcon-root": { fontSize: 36 },
+            "& .MuiSvgIcon-root": { fontSize: { xs: 28, md: 36 } },
           }}>
             {icon ?? section.icon}
-            <Typography component="span" sx={{ color: "inherit !important", fontWeight: 900, fontSize: 19 }}>{title ?? section.title}</Typography>
-            <Typography component="span" sx={{ color: "inherit !important", fontSize: 14, maxWidth: 205, lineHeight: 1.3 }}>{description}</Typography>
+            <Typography component="span" sx={{ color: "inherit !important", fontWeight: 900, fontSize: { xs: 14, sm: 16, md: 19 }, lineHeight: 1.2, overflowWrap: "anywhere" }}>{title ?? section.title}</Typography>
+            <Typography component="span" sx={{ display: { xs: "none", md: "block" }, color: "inherit !important", fontSize: 14, maxWidth: 205, lineHeight: 1.3 }}>{description}</Typography>
           </Button>
         );
       })}
@@ -328,7 +328,7 @@ export default function POSDashboard({ posName, posDesdeAdmin, posLocationId, po
             session={session} moduleKeys={authorizedKeys} />
         </React.Suspense>;
       case "cotizaciones":
-        return <POSProductQuotes key={JSON.stringify([quoteBranchId, posLocationId, session])} branchId={quoteBranchId} branchName={location.state?.branchName} posLocationId={posLocationId} classic={classic}
+        return <POSProductQuotes key={JSON.stringify([quoteBranchId, posLocationId, session])} branchId={quoteBranchId} posName={posName} posLocationId={posLocationId} classic={classic}
           checkout={{ start: startCheckout, finish: finishCheckout, verify: cash.verifyCheckout, refresh: cash.refresh }} />;
       case "caja":
         return <PosCashPage cash={cash} posId={posLocationId} />;

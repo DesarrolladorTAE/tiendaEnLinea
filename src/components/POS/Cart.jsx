@@ -35,8 +35,7 @@ import AccessTimeRoundedIcon from "@mui/icons-material/AccessTimeRounded";
 import ShoppingCartRoundedIcon from "@mui/icons-material/ShoppingCartRounded";
 import PaymentsRoundedIcon from "@mui/icons-material/PaymentsRounded";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
-import CheckBoxRoundedIcon from "@mui/icons-material/CheckBoxRounded";
-import CheckBoxOutlineBlankRoundedIcon from "@mui/icons-material/CheckBoxOutlineBlankRounded";
+import PaymentMethodButton, { paymentMethods as METHODS, paymentDetailsStyle } from "./PaymentMethodButton";
 import { availableWeight, isSoldByWeight, weightError, weightInGrams, weightedSubtotal } from "../../utils/posWeight";
 import PersonAddAlt1RoundedIcon from "@mui/icons-material/PersonAddAlt1Rounded";
 
@@ -50,13 +49,6 @@ import { showError } from "../../utils/alerts";
 import axiosClient from "../../config/axiosClientPOS";
 
 const CARDLIKE = ["td", "tc", "transferencia"];
-const METHODS = [
-  { key: "efectivo", label: "Efectivo" },
-  { key: "td", label: "Tarjeta Débito" },
-  { key: "tc", label: "Tarjeta Crédito" },
-  { key: "transferencia", label: "Transferencia" },
-];
-
 const toNumber = (v) => {
   if (v == null) return NaN;
   const s = String(v).replace(/\s+/g, "").replace(",", ".");
@@ -1265,20 +1257,11 @@ export default function CartSidebar({
 
                         return (
                           <Box key={key}>
-                            <Button
-                              fullWidth
-                              variant="outlined"
-                              aria-pressed={isChecked}
-                              disabled={!isChecked && selectedCount >= 3}
-                              onClick={() => toggleMethod(key)}
-                              sx={{ minHeight: 48, justifyContent: "flex-start", textTransform: "none", fontWeight: 800, borderRadius: 1, borderColor: isChecked ? "#d49a00" : "#c8c8c8", color: "#1c1f24", bgcolor: isChecked ? "#fff4d0" : "#fff", "&:hover": { bgcolor: "#fff5d9", borderColor: "#d49a00" }, "&.Mui-disabled": { color: "#888", borderColor: "#dedede" } }}
-                            >
-                              {isChecked ? <CheckBoxRoundedIcon aria-hidden="true" sx={{ mr: 1.25, color: "#b48100" }} /> : <CheckBoxOutlineBlankRoundedIcon aria-hidden="true" sx={{ mr: 1.25, color: "#777" }} />}
-                              {label}
-                            </Button>
+                            <PaymentMethodButton label={label} selected={isChecked}
+                              disabled={!isChecked && selectedCount >= 3} onClick={() => toggleMethod(key)} />
 
                             {isChecked && (
-                              <Box sx={{ p: 1.25, pt: 0.75, mb: 0.5, border: "1px solid #e5d6ab", borderTop: 0, borderRadius: "0 0 4px 4px", bgcolor: "#fffdf7" }}>
+                              <Box sx={paymentDetailsStyle}>
                                 {selectedCount === 1 ? (
                                   key === "efectivo" ? (
                                     <>

@@ -1,17 +1,19 @@
 import React, { useState } from "react";
-import { Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography } from "@mui/material";
+import { Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from "@mui/material";
+import PaymentMethodButton, { paymentMethods, paymentDetailsStyle } from "../POS/PaymentMethodButton";
+import PointOfSaleRoundedIcon from "@mui/icons-material/PointOfSaleRounded";
+import { classicQuoteDialog, classicQuoteDialogTitle, quoteDialogLayout } from "./quoteStyles";
 import { quoteError, quoteLabel, quoteMoney } from "../../services/productQuotes";
 import { notifyInventoryChanged } from "../../utils/inventoryEvents";
 import { useVehicleMutation } from "../vehicles/VehicleRecordFields";
 import useQuoteQuery from "./useQuoteQuery";
 
-const methods = { efectivo: "Efectivo", td: "Tarjeta de débito", tc: "Tarjeta de crédito", transferencia: "Transferencia" };
-const payment = () => ({ method: "efectivo", amount: "", referencia: "", ultimos_4: "" });
+const payment = (method = "efectivo") => ({ method, amount: "", referencia: "", ultimos_4: "" });
 const cents = value => /^\d+(?:[.,]\d{1,2})?$/.test(String(value ?? "").trim())
   ? Math.round(Number(String(value).trim().replace(",", ".")) * 100)
   : NaN;
 
-export default function QuoteConversion({ api, quote, checkout, onClose, onConverted, onConflict }) {
+export default function QuoteConversion({ api, quote, checkout, classic, onClose, onConverted, onConflict }) {
   const preview = useQuoteQuery(api, "conversionPreview", quote.id);
   const mutation = useVehicleMutation();
   const [payments, setPayments] = useState(() => [payment()]);
@@ -24,7 +26,12 @@ export default function QuoteConversion({ api, quote, checkout, onClose, onConve
   const valid = Number.isSafeInteger(amountDue) && total >= amountDue && nonCash <= amountDue &&
     payments.every(row => Number.isSafeInteger(cents(row.amount)) && cents(row.amount) > 0 &&
       (row.method === "efectivo" || (row.referencia.trim() && /^\d{4}$/.test(row.ultimos_4))));
-  const change = (index, field, value) => setPayments(rows => rows.map((row, offset) => offset === index ? { ...row, [field]: value } : row));
+  const change = (method, field, value) => setPayments(rows => rows.map(row => row.method === method ? { ...row, [field]: value } : row));
+  const toggleMethod = method => setPayments(rows => {
+    if (!rows.some(row => row.method === method)) return [...rows, payment(method)];
+    if (rows.length > 1) return rows.filter(row => row.method !== method);
+    return method === "efectivo" ? rows : [payment()];
+  });
   const refresh = () => {
     setError("");
     setUncertain(false);
@@ -71,8 +78,8 @@ export default function QuoteConversion({ api, quote, checkout, onClose, onConve
     });
   };
 
-  return <Dialog open onClose={mutation.busy ? undefined : onClose} fullWidth maxWidth="sm" aria-labelledby="quote-conversion-title">
-    <DialogTitle id="quote-conversion-title">Convertir {quoteLabel(quote)} en venta</DialogTitle>
+  return <Dialog open disableScrollLock onClose={mutation.busy ? undefined : onClose} fullWidth scroll="paper" maxWidth="sm" aria-labelledby="quote-conversion-title" sx={classic ? classicQuoteDialog : quoteDialogLayout}>
+    <DialogTitle id="quote-conversion-title" sx={classic ? classicQuoteDialogTitle : undefined}>{classic && <PointOfSaleRoundedIcon />} Convertir {quoteLabel(quote)} en venta</DialogTitle>
     <Box component="form" onSubmit={submit}>
       <DialogContent dividers>
         <Stack spacing={2}>
@@ -86,22 +93,22 @@ export default function QuoteConversion({ api, quote, checkout, onClose, onConve
               <Typography fontWeight={700}>{item.product_name ?? item.name ?? item.product?.name ?? `Producto #${item.product_id}`}</Typography>
               <Typography variant="body2">{item.quantity} × {quoteMoney(item.unit_price)}{item.warehouse_name || item.warehouse_id ? ` · ${item.warehouse_name ?? `Almacén #${item.warehouse_id}`}` : ""}</Typography>
             </Box>)}
-            <Stack component="fieldset" disabled={mutation.busy} spacing={2} sx={{ border: 0, m: 0, p: 0, minWidth: 0 }}>
-              <Typography component="legend" fontWeight={800}>Pagos</Typography>
-              {payments.map((row, index) => <Stack key={index} spacing={1}>
-                <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
-                  <TextField select label="Método de pago" value={row.method} onChange={event => change(index, "method", event.target.value)} fullWidth>
-                    {Object.entries(methods).map(([key, name]) => <MenuItem key={key} value={key}>{name}</MenuItem>)}
-                  </TextField>
-                  <TextField label="Importe" value={row.amount} onChange={event => change(index, "amount", event.target.value)} inputProps={{ inputMode: "decimal" }} fullWidth required />
-                </Stack>
-                {row.method !== "efectivo" && <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
-                  <TextField label="Referencia" required value={row.referencia} onChange={event => change(index, "referencia", event.target.value)} fullWidth />
-                  <TextField label="Últimos 4 dígitos" required value={row.ultimos_4} onChange={event => change(index, "ultimos_4", event.target.value)} inputProps={{ inputMode: "numeric", maxLength: 4, pattern: "[0-9]{4}" }} fullWidth />
-                </Stack>}
-                {payments.length > 1 && <Button onClick={() => setPayments(rows => rows.filter((_, offset) => offset !== index))}>Quitar pago</Button>}
-              </Stack>)}
-              <Button variant="outlined" onClick={() => setPayments(rows => [...rows, payment()])}>Agregar pago</Button>
+            <Stack component="fieldset" disabled={mutation.busy} spacing={0.75} sx={{ border: 0, m: 0, p: 0, minWidth: 0 }}>
+              <Typography component="legend" variant="subtitle2" fontWeight={800}>Método(s) de pago</Typography>
+              {paymentMethods.map(({ key, label }) => {
+                const row = payments.find(item => item.method === key);
+                return <Box key={key}>
+                  <PaymentMethodButton label={label} selected={Boolean(row)} disabled={mutation.busy} onClick={() => toggleMethod(key)} />
+                  {row && <Stack spacing={1} sx={paymentDetailsStyle}>
+                    <TextField label={key === "efectivo" ? "Efectivo recibido" : "Importe"} size="small" value={row.amount}
+                      onChange={event => change(key, "amount", event.target.value)} inputProps={{ inputMode: "decimal" }} fullWidth required />
+                    {key !== "efectivo" && <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
+                      <TextField label="Referencia" size="small" required value={row.referencia} onChange={event => change(key, "referencia", event.target.value)} fullWidth />
+                      <TextField label="Últimos 4 dígitos" size="small" required value={row.ultimos_4} onChange={event => change(key, "ultimos_4", event.target.value)} inputProps={{ inputMode: "numeric", maxLength: 4, pattern: "[0-9]{4}" }} fullWidth />
+                    </Stack>}
+                  </Stack>}
+                </Box>;
+              })}
             </Stack>
             {Number.isFinite(total) && total < amountDue && <Typography variant="body2">Falta {quoteMoney((amountDue - total) / 100)}</Typography>}
             {nonCash > amountDue && <Alert severity="info">Sólo el efectivo puede exceder el importe a cobrar.</Alert>}
@@ -112,7 +119,7 @@ export default function QuoteConversion({ api, quote, checkout, onClose, onConve
       </DialogContent>
       <DialogActions>
         <Button disabled={mutation.busy} onClick={onClose}>Cerrar</Button>
-        <Button type="submit" variant="contained" disabled={!valid || uncertain || mutation.busy}>{mutation.busy ? "Confirmando…" : "Confirmar venta"}</Button>
+        <Button type="submit" variant="contained" disableElevation={classic} disabled={!valid || uncertain || mutation.busy}>{mutation.busy ? "Confirmando…" : "Confirmar venta"}</Button>
       </DialogActions>
     </Box>
   </Dialog>;

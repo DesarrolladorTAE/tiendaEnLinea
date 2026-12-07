@@ -29,12 +29,12 @@ function orderCategories(categories) {
   return ordered;
 }
 
-export default function CategoriesRail({ categories, selectedCategoryId, onSelect, loading, classic = false }) {
+export default function CategoriesRail({ categories, selectedCategoryId, onSelect, loading, classic = false, vertical = false }) {
   const filters = [{ id: null, name: "Todas", depth: 0 }, ...orderCategories(categories)];
   return (
     <Paper component="section" aria-label="Categorías" variant="outlined" sx={{
       display: "flex", flexDirection: "column", borderRadius: 3, minWidth: 0, overflow: "hidden",
-      bgcolor: "#fff", contain: classic ? { md: "size" } : { lg: "size" },
+      bgcolor: "#fff", contain: vertical ? undefined : classic ? { md: "size" } : { lg: "size" },
     }}>
       <Stack direction="row" spacing={1} alignItems="center" sx={{ flexShrink: 0, px: 1.5, py: 1.25, bgcolor: classic ? "#fff" : "#1d2025", borderTop: classic ? "none" : "3px solid #ffc107" }}>
         {!classic && <CategoryOutlinedIcon fontSize="small" sx={{ color: "#ffc107" }} />}
@@ -46,7 +46,7 @@ export default function CategoriesRail({ categories, selectedCategoryId, onSelec
       {loading ? (
         <Typography role="status" variant="body2" sx={{ px: 1.5, py: 2 }}>Cargando categorías…</Typography>
       ) : (
-        <Box sx={{ display: "flex", flex: 1, minHeight: 0, flexDirection: classic ? { xs: "row", md: "column" } : { xs: "row", lg: "column" }, gap: 0.75, p: 1.25, overflow: "auto" }}>
+        <Box sx={{ display: "flex", flex: 1, minHeight: 0, flexDirection: vertical ? "column" : classic ? { xs: "row", md: "column" } : { xs: "row", lg: "column" }, gap: 0.75, p: 1.25, overflow: "auto" }}>
           {filters.map(({ id, name, depth, parentName }) => {
             const active = String(id) === String(selectedCategoryId);
             return (
@@ -61,7 +61,7 @@ export default function CategoriesRail({ categories, selectedCategoryId, onSelec
                   flexShrink: 0,
                   justifyContent: "flex-start",
                   minHeight: classic ? 34 : 44,
-                  ml: { lg: Math.min(depth, 4) * 2 },
+                  ml: vertical ? Math.min(depth, 4) * 2 : { lg: Math.min(depth, 4) * 2 },
                   px: 1.25,
                   border: "1px solid",
                   borderColor: active ? "#e5ab00" : "#e5e7eb",
@@ -81,8 +81,8 @@ export default function CategoriesRail({ categories, selectedCategoryId, onSelec
                   textAlign: "left",
                   lineHeight: 1.2,
                   fontWeight: active ? 800 : 600,
-                  whiteSpace: { xs: "nowrap", lg: "normal" },
-                  maxWidth: { xs: "min(68vw, 250px)", lg: "100%" },
+                  whiteSpace: vertical ? "normal" : { xs: "nowrap", lg: "normal" },
+                  maxWidth: vertical ? "100%" : { xs: "min(68vw, 250px)", lg: "100%" },
                   "&:hover": { bgcolor: classic ? (active ? "#34465d" : "#edf2f7") : active ? "#ffe082" : "#fff5d7", borderColor: classic ? "#98a6b5" : "#e5ab00" },
                   "&.Mui-focusVisible": { outline: "2px solid #8f7000", outlineOffset: -3 },
                 }}

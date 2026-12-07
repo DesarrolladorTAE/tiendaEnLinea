@@ -1,13 +1,17 @@
 import React, { useMemo, useState } from "react";
 import { Alert, Autocomplete, Badge, Box, Button, CircularProgress, Drawer, IconButton, MenuItem, Pagination, Paper, Stack, Tab, Tabs, TextField, Typography, useMediaQuery, useTheme } from "@mui/material";
+import PointOfSaleOutlinedIcon from "@mui/icons-material/PointOfSaleOutlined";
+import CategoryOutlinedIcon from "@mui/icons-material/CategoryOutlined";
 import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import { FiPackage } from "react-icons/fi";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import ShoppingCartRoundedIcon from "@mui/icons-material/ShoppingCartRounded";
+import RequestQuoteOutlinedIcon from "@mui/icons-material/RequestQuoteOutlined";
 import AddShoppingCartOutlinedIcon from "@mui/icons-material/AddShoppingCartOutlined";
 import { posHeaderButton, posMobileCard } from "../POS/posSectionStyles";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import posClient from "../../config/axiosClientPOS";
+import useProductSearchPreference from "../../hooks/useProductSearchPreference";
 import { useDebounce } from "../../hooks/useDebounce";
 import { activeVariant, hasProductVariants } from "../../utils/productInventory";
 import { productQuotes, quoteCategories, quoteError, quoteImage, quoteMoney } from "../../services/productQuotes";
@@ -18,8 +22,7 @@ import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import QuoteHistory from "./QuoteHistory";
 import useQuoteQuery from "./useQuoteQuery";
 
-const classicPanel = { borderColor: "#cfe3fa", borderTop: "1px solid #cfe3fa", bgcolor: "#fff", boxShadow: "0 8px 22px #1734570d" };
-const classicButton = { minHeight: 44, borderRadius: 2, textTransform: "none", fontWeight: 800 };
+import { classicQuotePanel as classicPanel, classicQuoteButton as classicButton } from "./quoteStyles";
 
 const emptyCustomer = { customer_name: "", customer_phone: "", customer_email: "", notes: "" };
 const decimal = value => /^\d+(?:[.,]\d+)?$/.test(String(value ?? "").trim())
@@ -34,10 +37,10 @@ function lineAmounts(line) {
   return { quantity, price, override, valid, cents: valid && Number.isFinite(price) && price >= 0 ? Math.round(quantity * price * 100) : null };
 }
 
-export default function POSProductQuotes({ branchId, branchName, posLocationId, classic, checkout }) {
+export default function POSProductQuotes({ branchId, posName, posLocationId, classic, checkout }) {
   const api = useMemo(() => productQuotes(posClient, branchId), [branchId]);
   const [search, setSearch] = useState("");
-  const [searchField, setSearchField] = useState("all");
+  const [searchField, setSearchField] = useProductSearchPreference(posLocationId, "pos");
   const [category, setCategory] = useState(null);
   const term = useDebounce(search.trim(), 300);
   const [page, setPage] = useState(1);
@@ -54,6 +57,13 @@ export default function POSProductQuotes({ branchId, branchName, posLocationId, 
   const clients = useQuoteQuery(api, !client && clientTerm && clientTerm === clientSearch.trim() ? "clients" : null, clientTerm);
   const canIssueForCustomer = Boolean(client?.id ?? client?.client_id) || Boolean(customer.customer_name.trim());
   const wideScreen = useMediaQuery(useTheme().breakpoints.up("md"));
+  const [categoryOpen, setCategoryOpen] = useState(false);
+  const mobileCategories = classic && !wideScreen;
+  const selectCategory = id => {
+    setCategory(id);
+    setPage(1);
+    setCategoryOpen(false);
+  };
   const [cartOpen, setCartOpen] = useState(false);
   const [view, setView] = useState("new");
   const [issued, setIssued] = useState(null);
@@ -164,10 +174,13 @@ export default function POSProductQuotes({ branchId, branchName, posLocationId, 
     <header className="bg-dark text-white p-4 shadow rounded border border-light" aria-labelledby="quote-section-heading">
       <div className="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
         <div>
-          <h2 id="quote-section-heading" className="text-white mb-1"><span aria-hidden="true">🛒 </span>Cotizaciones</h2>
-          {branchId && <div className="small"><span className="badge bg-warning text-dark">
-            <span aria-hidden="true">📍 </span>Sucursal: {branchName || `#${branchId}`}
-          </span></div>}
+          <h2 id="quote-section-heading" className="text-white mb-1 d-flex align-items-center gap-2">
+            <ShoppingCartRoundedIcon aria-hidden="true" /> Cotizaciones
+          </h2>
+          <div className="small"><span className="badge bg-warning text-dark d-inline-flex align-items-center gap-1">
+            <PointOfSaleOutlinedIcon aria-hidden="true" sx={{ fontSize: 16 }} />
+            {posName || (posLocationId ? `POS #${posLocationId}` : "Punto de venta")}
+          </span></div>
         </div>
         {view === "new" && <Box sx={{ display: "flex", alignItems: "center", width: { xs: "100%", sm: "auto" }, p: 0.75, borderRadius: "18px", border: "1px solid rgba(255,255,255,0.1)", background: "linear-gradient(120deg, #292c30, #202226)", boxShadow: "0 6px 20px rgba(0,0,0,0.15), inset 0 1px 0 rgba(255,255,255,0.035)" }}>
           <Box role="status" aria-live="polite" sx={{ display: "flex", alignItems: "center", gap: 1.5, px: 1.25, py: 0.75, flex: 1 }}>
@@ -175,10 +188,10 @@ export default function POSProductQuotes({ branchId, branchName, posLocationId, 
               <FiPackage size={21} aria-hidden="true" />
             </Box>
             <Box>
-              <Typography sx={{ color: "#a8adb5", fontSize: 11 }}>En esta página</Typography>
+              <Typography sx={{ color: "#a8adb5", fontSize: 11 }}>{term || category != null ? "Resultados de la búsqueda" : "Total del catálogo"}</Typography>
               {results.loading || term !== search.trim() ? <Typography sx={{ color: "#fff", fontSize: 13 }}>Consultando…</Typography> :
                 <Stack direction="row" alignItems="baseline" spacing={0.75}>
-                  <Typography sx={{ color: "#fff", fontSize: 26, fontWeight: 700, lineHeight: 1.2 }}>{results.data?.rows.length ?? "—"}</Typography>
+                  <Typography sx={{ color: "#fff", fontSize: 26, fontWeight: 700, lineHeight: 1.2 }}>{results.data?.total?.toLocaleString("es-MX") ?? "—"}</Typography>
                   <Typography sx={{ color: "#d0d3d8", fontSize: 12 }}>productos</Typography>
                 </Stack>}
             </Box>
@@ -204,14 +217,14 @@ export default function POSProductQuotes({ branchId, branchName, posLocationId, 
     </header>
     <Box role="tabpanel" id="quote-new-panel" aria-labelledby="quote-new-tab" hidden={view !== "new"}>
     <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: classic ? "210px minmax(0, 1fr)" : "minmax(0, 1fr)", lg: classic ? "210px minmax(0, 1fr)" : "210px minmax(0, 1fr) minmax(320px, 0.85fr)" }, gap: 2, alignItems: "stretch" }}>
-      <CategoriesRail classic={classic} categories={categories} selectedCategoryId={category} loading={categoryQuery.loading}
-        onSelect={id => { setCategory(id); setPage(1); }} />
-      <Stack component={Paper} variant="outlined" spacing={2} sx={{ ...posMobileCard, ...(classic && classicPanel), p: 2 }}>
+      {!mobileCategories && <CategoriesRail classic={classic} categories={categories} selectedCategoryId={category} loading={categoryQuery.loading}
+        onSelect={selectCategory} />}
+      <Stack component={Paper} variant="outlined" spacing={2} sx={{ ...posMobileCard, ...(classic && classicPanel), p: classic ? { xs: 1, sm: 2 } : 2 }}>
         {!classic && <Typography variant="subtitle1" fontWeight={900} sx={{ bgcolor: "#1c1f24", color: "#ffba08", mx: -2, mt: -2, px: 2, py: 1 }}>Productos</Typography>}
         {(term !== search.trim() || results.loading) && <CircularProgress size={24} aria-label="Consultando productos" />}
         {term === search.trim() && results.error && <Alert severity="error" action={<Button onClick={results.refresh}>Reintentar</Button>}>{quoteError(results.error, "No se pudo buscar productos.")}</Alert>}
         {term === search.trim() && results.data?.rows.length === 0 && <Typography color="text.secondary">No se encontraron productos.</Typography>}
-        <Box sx={{ display: "grid", gridTemplateColumns: classic ? { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))", md: "repeat(3, minmax(0, 1fr))", lg: "repeat(4, minmax(0, 1fr))" } : "minmax(0, 1fr)", gap: classic ? 1.25 : 2 }}>
+        <Box sx={{ display: "grid", gridTemplateColumns: classic ? { xs: "repeat(2, minmax(0, 1fr))", md: "repeat(3, minmax(0, 1fr))", lg: "repeat(4, minmax(0, 1fr))" } : "minmax(0, 1fr)", gap: classic ? { xs: 1, sm: 1.25 } : 2 }}>
         {term === search.trim() && results.data?.rows.map(product => {
           const variants = (Array.isArray(product.variants) ? product.variants : []).filter(activeVariant);
           const variant = variants.find(row => String(row.id) === variantIds[product.id]);
@@ -219,11 +232,15 @@ export default function POSProductQuotes({ branchId, branchName, posLocationId, 
           const price = variant?.price ?? variant?.unit_price ?? product.price ?? product.unit_price;
           const added = lines.some(line => line.key === `${product.id}:${variant?.id ?? ""}`);
           const image = quoteImage(variant) ?? quoteImage(product);
-          return <Stack key={product.id} spacing={1} direction={classic ? "column" : { xs: "column", sm: "row" }} alignItems={classic ? "stretch" : { sm: "center" }} sx={classic ? { p: 1.5, border: "1px solid #cfe3fa", borderRadius: 3, minWidth: 0, background: "linear-gradient(#eef5fa, #fff)" }
+          return <Stack key={product.id} spacing={1} direction={classic ? "column" : { xs: "column", sm: "row" }} alignItems={classic ? "stretch" : { sm: "center" }} sx={classic ? { p: { xs: 1, sm: 1.5 }, border: "1px solid #cfe3fa", borderRadius: 3, minWidth: 0, background: "linear-gradient(#eef5fa, #fff)" }
              : { borderTop: 1, borderColor: "divider", pt: 1.5, justifyContent: "space-between" }}>
             <Stack direction={classic ? "column" : "row"} alignItems={classic ? "stretch" : "center"} spacing={1}>
-              <Box sx={{ display: "grid", placeItems: "center", height: classic ? 108 : 52, width: classic ? "100%" : 52, flexShrink: 0, borderRadius: 2, bgcolor: "#eef2f6", overflow: "hidden" }}>
-                {image ? <Box component="img" src={image} alt={product.name} sx={{ width: "100%", height: "100%", objectFit: "contain" }} /> : <Inventory2OutlinedIcon color="disabled" />}
+              <Box sx={{ display: "grid", placeItems: "center", flexShrink: 0, borderRadius: 2, bgcolor: "#eef2f6", overflow: "hidden",
+                ...(classic ? { position: "relative", width: "100%", aspectRatio: { xs: "1 / 1", sm: "4 / 3" }, maxHeight: 180 } : { width: 52, height: 52 }),
+              }}>
+                {image ? <Box component="img" src={image} alt={product.name} sx={{ display: "block", width: "100%", height: "100%", objectFit: "contain",
+                  ...(classic && { position: "absolute", inset: 0, p: 0.75, boxSizing: "border-box" }),
+                }} /> : <Inventory2OutlinedIcon color="disabled" />}
               </Box>
               <Box sx={{ minWidth: 0 }}>
                 <Typography fontWeight={classic ? 900 : 700} sx={{ overflowWrap: "anywhere" }}>{product.name}</Typography>
@@ -248,6 +265,22 @@ export default function POSProductQuotes({ branchId, branchName, posLocationId, 
       {!classic && quoteCart}
     </Box>
     </Box>
+    {mobileCategories && view === "new" && <>
+      <IconButton aria-label="Abrir categorías" title="Categorías" aria-haspopup="dialog" aria-expanded={categoryOpen}
+        onClick={() => setCategoryOpen(true)} sx={{
+          position: "fixed", left: 20, bottom: 96, zIndex: theme => theme.zIndex.speedDial,
+          width: 56, height: 56, bgcolor: "#273445", color: "#fff", boxShadow: "0 18px 40px #0003",
+          "&:hover": { bgcolor: "#34465d" },
+        }}>
+        <Badge color="warning" variant="dot" invisible={category == null}><CategoryOutlinedIcon /></Badge>
+      </IconButton>
+      <Drawer anchor="left" open={categoryOpen} onClose={() => setCategoryOpen(false)}
+        slotProps={{ paper: { role: "dialog", "aria-modal": "true", "aria-label": "Elegir categoría", sx: { width: "min(85vw, 320px)", p: 1.5 } } }}>
+        <IconButton aria-label="Cerrar categorías" onClick={() => setCategoryOpen(false)} sx={{ alignSelf: "flex-end" }}><CloseRoundedIcon /></IconButton>
+        <CategoriesRail classic vertical categories={categories} selectedCategoryId={category} loading={categoryQuery.loading}
+          onSelect={selectCategory} />
+      </Drawer>
+    </>}
     {classic && view === "new" && <>
       <IconButton aria-label={cartOpen ? "Cerrar carrito de cotización" : "Abrir carrito de cotización"}
         aria-haspopup="dialog" aria-expanded={cartOpen} onClick={() => setCartOpen(open => !open)} sx={{
@@ -256,7 +289,7 @@ export default function POSProductQuotes({ branchId, branchName, posLocationId, 
           background: "linear-gradient(135deg, #f59e0b, #fbbf24)", color: "#111827",
           border: "1px solid #0002", boxShadow: "0 18px 40px #0003",
         }}>
-        <Badge badgeContent={lines.length} color="error"><ShoppingCartRoundedIcon /></Badge>
+        <Badge badgeContent={lines.length} color="error"><RequestQuoteOutlinedIcon /></Badge>
       </IconButton>
       <Drawer anchor={wideScreen ? "right" : "bottom"} open={cartOpen}
         onClose={mutation.busy ? undefined : () => setCartOpen(false)}

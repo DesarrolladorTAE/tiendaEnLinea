@@ -1,12 +1,14 @@
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { Simulate } from "react-dom/test-utils";
+import { showError, showSuccess } from "../../utils/alerts";
 import { saveAs } from "file-saver";
 import client from "../../config/axiosClientPOS";
 import POSProductQuotes from "./POSProductQuotes";
 
 jest.mock("../../config/axiosClientPOS", () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn() } }));
 jest.mock("../../config/axiosClient", () => ({ __esModule: true, default: {} }));
+jest.mock("../../utils/alerts", () => ({ showError: jest.fn().mockResolvedValue(), showSuccess: jest.fn().mockResolvedValue() }));
 jest.mock("file-saver", () => ({ saveAs: jest.fn() }));
 
 beforeEach(() => jest.clearAllMocks());
@@ -26,8 +28,14 @@ test("en tarjetas, mantiene el catálogo visible y abre sólo el carrito desde l
     expect(host.textContent).toContain("Harina");
     expect(host.textContent).toContain("OE 000123");
     expect(host.querySelector('img[alt="Harina"]').getAttribute("src")).toBe("/harina.png");
-    const ingredients = [...host.querySelectorAll("button")].find(node => node.textContent === "Ingredientes");
+    expect(host.querySelector('section[aria-label="Categorías"]')).toBeNull();
+    await act(async () => host.querySelector('[aria-label="Abrir categorías"]').click());
+    const picker = document.querySelector('[role="dialog"][aria-label="Elegir categoría"]');
+    const ingredients = [...picker.querySelectorAll("button")].find(node => node.textContent === "Ingredientes");
     expect(ingredients).toBeDefined();
+    await act(async () => ingredients.click());
+    expect(host.querySelector('[aria-label="Abrir categorías"]').getAttribute("aria-expanded")).toBe("false");
+    expect(host.querySelector('[aria-label="Agregar Servicio 000123 a la cotización"]')).toBeNull();
     const filter = host.querySelector('[role="combobox"]');
     act(() => Simulate.mouseDown(filter, { button: 0 }));
     act(() => Simulate.click([...document.querySelectorAll('[role="option"]')].find(node => node.textContent === "Número OE")));
@@ -79,16 +87,17 @@ test.each([false, true])("convierte usando el importe neto y conserva el pago di
   try {
     await act(async () => root.render(<POSProductQuotes branchId={12} classic={classic} />));
     await act(async () => host.querySelector("#quote-history-tab").click());
-    await act(async () => [...host.querySelectorAll("button")].find(node => node.textContent === "Convertir en venta").click());
+    await act(async () => host.querySelector('[aria-label="Convertir COT-P50-000001 en venta"]').click());
     const dialog = document.querySelector('[aria-labelledby="quote-conversion-title"]');
     const button = text => [...dialog.querySelectorAll("button")].find(node => node.textContent === text);
     expect(dialog.textContent).toContain("Importe a cobrar $63.75");
     expect(dialog.textContent).toContain("Total bruto $70.00");
     expect(dialog.textContent).toContain("Almacén #8");
     expect(button("Confirmar venta").disabled).toBe(true);
-    act(() => button("Agregar pago").click());
-    act(() => Simulate.mouseDown(dialog.querySelectorAll('[role="combobox"]')[1], { button: 0 }));
-    act(() => Simulate.click([...document.querySelectorAll('[role="option"]')].find(node => node.textContent === "Transferencia")));
+    expect([...dialog.querySelectorAll('button[aria-pressed]')].map(node => node.textContent)).toEqual(["Efectivo", "Tarjeta Débito", "Tarjeta Crédito", "Transferencia"]);
+    expect(button("Efectivo").getAttribute("aria-pressed")).toBe("true");
+    act(() => button("Transferencia").click());
+    expect(button("Transferencia").getAttribute("aria-pressed")).toBe("true");
     const inputs = [...dialog.querySelectorAll("input")].filter(node => node.getAttribute("aria-hidden") !== "true");
     enter(inputs[0], "20.00");
     enter(inputs[1], "43.75");
@@ -100,10 +109,73 @@ test.each([false, true])("convierte usando el importe neto y conserva el pago di
       { method: "efectivo", amount: "20.00" }, { method: "transferencia", amount: "43.75", referencia: "TR-1", ultimos_4: "1234" },
     ] }, expect.anything());
     expect(host.textContent).toContain("Venta #101 registrada.");
-    expect(host.textContent).not.toContain("Convertir en venta");
+    expect(host.querySelector('[aria-label="Convertir COT-P50-000001 en venta"]')).toBeNull();
   } finally {
     act(() => root.unmount());
     host.remove();
+    delete global.IS_REACT_ACT_ENVIRONMENT;
+  }
+});
+
+test("muestra el total del catálogo aunque la API sólo devuelva una página", async () => {
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  client.get.mockResolvedValue({ data: { products: [{ id: 1, name: "Harina" }], meta: { total: 24, last_page: 2 } } });
+  try {
+    await act(async () => root.render(<POSProductQuotes branchId={12} />));
+    const counter = host.querySelector('header [role="status"]');
+    expect(counter.textContent).toContain("Total del catálogo");
+    expect(counter.textContent).toContain("24");
+  } finally {
+    act(() => root.unmount());
+    delete global.IS_REACT_ACT_ENVIRONMENT;
+  }
+});
+
+test("filtra el historial completo por cliente, mes y estado", async () => {
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  jest.useFakeTimers();
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  const base = "/branches/12/product-quotes";
+  const firstPage = [
+    { id: 11, number: "COT-11", customer_name: "María López", issued_at: "2026-10-05", sale_id: 101 },
+    { id: 12, number: "COT-12", customer_name: "Otra persona", issued_at: "2026-11-05", sale_id: 102 },
+  ];
+  const secondPage = [
+    { id: 13, number: "COT-13", customer_name: "María López", issued_at: "2026-11-07", sale_id: 103 },
+    { id: 14, number: "COT-14", customer_name: "María López", issued_at: "2026-11-10", status: "expired" },
+  ];
+  client.get.mockImplementation(async (path, config) => ({ data: path === base ? {
+    quotes: config.params.page === 1 ? firstPage : secondPage, meta: { last_page: 2 },
+  } : { products: [] } }));
+  const enter = (input, value) => act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  try {
+    await act(async () => root.render(<POSProductQuotes branchId={12} />));
+    await act(async () => host.querySelector("#quote-history-tab").click());
+    const history = host.querySelector("#quote-history-panel");
+    enter(history.querySelector('input[type="text"]'), "Maria");
+    enter(history.querySelector('input[type="month"]'), "2026-11");
+    await act(async () => jest.advanceTimersByTime(300));
+    const statusFilter = history.querySelector('[role="combobox"]');
+    expect(statusFilter.textContent).toBe("Todos");
+    const bodyStyle = document.body.getAttribute("style");
+    act(() => Simulate.mouseDown(statusFilter, { button: 0 }));
+    expect(document.body.getAttribute("style")).toBe(bodyStyle);
+    await act(async () => Simulate.click([...document.querySelectorAll('[role="option"]')].find(node => node.textContent === "Convertida")));
+    expect(history.textContent).toContain("COT-13");
+    expect(history.textContent).toContain("Convertida");
+    expect(history.textContent).not.toMatch(/COT-1[124]/);
+    expect(client.get).toHaveBeenCalledWith(base, expect.objectContaining({ params: { page: 2 } }));
+  } finally {
+    act(() => root.unmount());
+    host.remove();
+    jest.useRealTimers();
     delete global.IS_REACT_ACT_ENVIRONMENT;
   }
 });
@@ -196,19 +268,25 @@ test("emite productos sin stock con variantes y descarga el documento sin regist
     expect(host.querySelector('table[aria-label="Cotizaciones emitidas"]').textContent).toContain("COT-77");
     await act(async () => host.querySelector('[aria-label="Descargar PDF de COT-77"]').click());
     expect(client.get).toHaveBeenCalledWith(base + "/77/pdf", expect.objectContaining({ responseType: "blob" }));
-    expect(saveAs).toHaveBeenCalledWith(pdf, "cotizacion-77.pdf");
-    await act(async () => [...host.querySelectorAll("button")].find(button => button.textContent === "Ver detalle").click());
+    expect(saveAs).toHaveBeenCalledWith(pdf, "COT-77.pdf");
+    await act(async () => host.querySelector('[aria-label="Ver detalle de COT-77"]').click());
     expect(document.querySelector('[role="dialog"]').textContent).toContain("2 × $20.00 · $40.00");
-    await act(async () => [...document.querySelectorAll('[role="dialog"] button')].find(button => button.textContent === "Enviar por WhatsApp").click());
+    const detail = document.querySelector('[role="dialog"]');
+    expect([...detail.querySelectorAll("button")].map(button => button.textContent)).toEqual(["Cerrar"]);
+    act(() => detail.querySelector("button").click());
+    await act(async () => host.querySelector('[aria-label="Enviar COT-77 por WhatsApp"]').click());
     const form = document.querySelector('[aria-labelledby="quote-whatsapp-title"] form');
     const input = form.querySelector('input[type="tel"]');
-    act(() => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "+52 (55) 1234-5678");
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
+    expect(form.querySelector('button[type="submit"]').disabled).toBe(true);
+    act(() => Simulate.paste(input, { clipboardData: { getData: () => "+52 (55) 1234-5678" } }));
+    expect(input.value).toBe("5512345678");
+    client.post.mockRejectedValueOnce({ response: { status: 502, data: { message: "No disponible." } } });
     await act(async () => form.querySelector('button[type="submit"]').click());
-    expect(client.post).toHaveBeenCalledWith(base + "/77/send-whatsapp", { phone: "525512345678" }, expect.anything());
-    expect(host.textContent).toContain("enviada por WhatsApp");
+    expect(showError).toHaveBeenCalledWith("No disponible.");
+    expect(input.value).toBe("5512345678");
+    await act(async () => form.querySelector('button[type="submit"]').click());
+    expect(client.post).toHaveBeenCalledWith(base + "/77/send-whatsapp", { phone: "5512345678" }, expect.anything());
+    expect(showSuccess).toHaveBeenCalledWith("Cotización COT-77 enviada por WhatsApp.");
   } finally {
     act(() => root.unmount());
     host.remove();

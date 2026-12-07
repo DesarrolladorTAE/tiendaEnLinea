@@ -380,7 +380,7 @@ export default function POS({ cash, cart, setCart, posName, branchId, branchName
         if (isSoldByWeight(matches[0])) setScannedWeightProduct(matches[0].id);
         else handleAdd(matches[0]);
       }
-      else if (matches.length === 0 && specialist && code) { setSearchField("sku"); setSearch(code); }
+      else if (matches.length === 0 && specialist && code) { setSearchField("sku", { persist: false }); setSearch(code); }
       else showError(`❌ Producto no encontrado: ${code}`);
 
       setBarcode("");

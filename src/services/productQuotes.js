@@ -18,8 +18,51 @@ function readCollection(body, key) {
   const rows = Array.isArray(collection) ? collection : collection?.data;
   if (!Array.isArray(rows)) throw new Error("La API devolvió una lista inválida.");
   const meta = collection?.meta ?? payload?.meta ?? body?.meta ?? collection;
-  return { rows, lastPage: Number(meta?.last_page ?? payload?.last_page ?? body?.last_page) || 1 };
+  const lastPage = Number(meta?.last_page ?? payload?.last_page ?? body?.last_page) || 1;
+  const rawTotal = meta?.total ?? collection?.total ?? payload?.total ?? body?.total;
+  const total = rawTotal != null && rawTotal !== "" && Number.isSafeInteger(Number(rawTotal)) && Number(rawTotal) >= 0
+    ? Number(rawTotal)
+    : lastPage === 1 ? rows.length : null;
+  return { rows, lastPage, total };
 }
+
+const quoteDateFormat = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Mexico_City", year: "numeric", month: "2-digit", day: "2-digit",
+});
+
+export function quoteDateKey(value) {
+  if (!value) return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const date = new Date(value);
+  if (Number.isNaN(date.valueOf())) return "";
+  const parts = Object.fromEntries(quoteDateFormat.formatToParts(date).map(({ type, value }) => [type, value]));
+  return parts.year + "-" + parts.month + "-" + parts.day;
+}
+
+const quoteStatuses = {
+  converted: "converted", convertida: "converted", paid: "converted",
+  canceled: "cancelled", cancelled: "cancelled", cancelada: "cancelled",
+  expired: "expired", vencida: "expired",
+  active: "active", valid: "active", vigente: "active",
+  issued: "issued", emitida: "issued",
+};
+
+export function quoteStatus(row, now = new Date()) {
+  if (row.sale_id || row.converted_at) return "converted";
+  const explicit = quoteStatuses[String(row.status ?? "").toLowerCase()];
+  if (explicit && explicit !== "issued" && explicit !== "active") return explicit;
+  const expiry = row.valid_until ?? row.expires_at;
+  const end = quoteDateKey(expiry);
+  if (end) {
+    const expired = /^\d{4}-\d{2}-\d{2}$/.test(expiry)
+      ? end < quoteDateKey(now)
+      : new Date(expiry) < now;
+    return expired ? "expired" : "active";
+  }
+  return explicit ?? "issued";
+}
+
+const normalizedCustomer = text => String(text ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("es-MX");
 
 const readRecord = (body, key) => {
   const data = body?.data ?? body;
@@ -45,7 +88,7 @@ export function productQuotes(client, branchId) {
           (!search || field === "all" || includes(product[field]) || product.variants?.some(variant => includes(variant[field])))));
         if (current >= result.lastPage || !result.rows.length) break;
       }
-      return { rows: matches.slice((page - 1) * 12, page * 12), lastPage: Math.max(1, Math.ceil(matches.length / 12)) };
+      return { rows: matches.slice((page - 1) * 12, page * 12), lastPage: Math.max(1, Math.ceil(matches.length / 12)), total: matches.length };
     },
     async categories(posId, signal) {
       const { data } = await client.get("categories/by-pos", { params: { mode: "flat", pos_location_id: posId }, signal });
@@ -67,9 +110,23 @@ export function productQuotes(client, branchId) {
       const { data } = await client.post(`${path}/${id}/send-whatsapp`, phone ? { phone } : {}, { signal });
       return readRecord(data);
     },
-    async list(page, signal) {
-      const { data } = await client.get(path, { params: { page }, signal });
-      return readCollection(data, "quotes");
+    async list(page, customer, month, status, signal) {
+      const readPage = async pageNumber => {
+        const { data } = await client.get(path, { params: { page: pageNumber }, signal });
+        return readCollection(data, "quotes");
+      };
+      if (!customer && !month && !status) return readPage(page);
+      const filtered = [];
+      const name = normalizedCustomer(customer);
+      const now = new Date();
+      for (let current = 1; !signal.aborted; current++) {
+        const result = await readPage(current);
+        filtered.push(...result.rows.filter(row => (!name || normalizedCustomer(row.customer_name).includes(name)) &&
+          (!month || quoteDateKey(row.issued_at ?? row.created_at).slice(0, 7) === month) &&
+          (!status || quoteStatus(row, now) === status)));
+        if (current >= result.lastPage || !result.rows.length) break;
+      }
+      return { rows: filtered.slice((page - 1) * 12, page * 12), lastPage: Math.max(1, Math.ceil(filtered.length / 12)) };
     },
     async issue(payload, signal) {
       const { data } = await client.post(path, payload, { signal });
@@ -79,9 +136,10 @@ export function productQuotes(client, branchId) {
       const { data } = await client.get(`${path}/${id}`, { signal });
       return readRecord(data, "quote");
     },
-    async download(id, signal) {
-      const { data } = await client.get(`${path}/${id}/pdf`, { signal, responseType: "blob" });
-      saveAs(data, `cotizacion-${id}.pdf`);
+    async download(quote, signal) {
+      const { data } = await client.get(`${path}/${quote.id}/pdf`, { signal, responseType: "blob" });
+      const folio = String(quote.folio || quote.number || "").trim().replace(/[^\p{L}\p{N}_-]/gu, "-");
+      saveAs(data, `${folio || `cotizacion-${quote.id}`}.pdf`);
     },
     async settings(signal) {
       const { data } = await client.get(path + "/settings", { signal });
