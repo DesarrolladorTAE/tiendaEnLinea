@@ -4,7 +4,6 @@ import ScrollToTop from "./helpers/scroll-top";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import AdminRoutes from "./routes/AdminRoutes";
 import SuperAdminRoutes from "./routes/SuperAdminRoutes";
-import WhatsappButton from "./components/WhatsappButton";
 import { Toaster } from "react-hot-toast";
 import GtmPageViewTracker from "./components/tracking/GtmPageViewTracker.jsx";
 import { DESKTOP_PROJECT_PATH, PROJECTS_PATH } from "./pages/projects/projectCatalog.mjs";
@@ -172,7 +171,6 @@ const App = () => {
         </Suspense>
       </ScrollToTop>
 
-      {!customStoreSlug && <WhatsappButton />}
     </Router>
   );
 };

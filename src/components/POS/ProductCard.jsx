@@ -29,6 +29,7 @@ import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import Inventory2RoundedIcon from "@mui/icons-material/Inventory2Rounded";
 import WarehouseRoundedIcon from "@mui/icons-material/WarehouseRounded";
 import ShoppingCartRoundedIcon from "@mui/icons-material/ShoppingCartRounded";
+import ClassicProductCard, { classicProductAction } from "./ClassicProductCard";
 import StyleRoundedIcon from "@mui/icons-material/StyleRounded";
 
 const posDialogPaper = {
@@ -413,21 +414,34 @@ export default function ProductCard({
 
   const selectProduct = weighted ? () => setOpenWeight(true) : hasVariants ? openDetails : addSimpleOne;
   const actionLabel = weighted ? `Capturar peso de ${product.name}` : hasVariants ? `Ver variantes de ${product.name}` : `Agregar ${product.name}`;
+  const weightedPrice = weighted && !hasVariants && productWarehouseRows.length === 1
+    ? productWarehouseRows[0].price ?? product.price
+    : null;
+  const originalPrice = weighted ? weightedPrice : product.price;
 
   return (
     <>
       {openWeight && <WeightProductDialog product={product} cart={cart} onAdd={onAdd} onClose={() => setOpenWeight(false)} />}
-      {classic ? <Paper variant="outlined" sx={{ p: 1.5, height: "100%", display: "flex", flexDirection: "column", borderRadius: 4, borderColor: "#cfe3fa", background: "linear-gradient(#eef5fa, #fff)" }}>
-        <Box sx={{ height: 120, borderRadius: 3, overflow: "hidden", background: "linear-gradient(#e9eff4 45%, #c7cbcc)", display: "grid", placeItems: "center" }}>{productImg ? <Box component="img" src={productImg} alt="" sx={{ width: "100%", height: "100%", objectFit: "cover" }} onError={event => { event.currentTarget.style.display = "none"; event.currentTarget.nextSibling.style.display = "grid"; }} /> : null}<Box aria-label="Sin imagen" sx={{ display: productImg ? "none" : "grid", placeItems: "center", color: "#777f81" }}><Inventory2RoundedIcon sx={{ fontSize: 30 }} /></Box></Box>
-        <Typography sx={{ fontWeight: 900, fontSize: 17, mt: 1, lineHeight: 1.2, overflowWrap: "anywhere", minHeight: "2.4em", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }} title={product.name}>{product.name}</Typography>
-        <Typography variant="caption" color="text.secondary" sx={{ mt: 0.75 }}>SKU: {product.sku || "-"}</Typography>
-        <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mt: 1, mb: 1.5 }}><Typography sx={{ fontWeight: 900, fontSize: 20 }}>{weighted ? (hasVariants || productWarehouseRows.length !== 1 ? "Precio por kg" : `$${salePriceAfterDiscount(productWarehouseRows[0].price ?? product.price, product.discount).toFixed(2)}/kg`) : `$${priceFinalProduct}`}</Typography><Chip size="small" label={`Físico: ${stock ?? "-"}${weighted && stock != null ? " kg" : ""}`} sx={{ fontWeight: 800, bgcolor: "#e0f5ed", color: "#155e48" }} /></Stack>
-        <Button variant="contained" startIcon={<ShoppingCartRoundedIcon />} disabled={!hasVariants && (stock === null || pieces >= stock)} onClick={selectProduct} aria-label={actionLabel} sx={{ bgcolor: "#1976d2", textTransform: "none", fontWeight: 900, borderRadius: 2, "&:hover": { bgcolor: "#135da5" } }}>{weighted ? "Capturar peso" : hasVariants ? "Ver variantes" : "Agregar"}</Button>
-      </Paper> : <TableRow hover>
+      {classic ? <ClassicProductCard name={product.name} image={productImg} sku={product.sku}
+        price={weighted ? (weightedPrice == null ? "Precio por kg" : `$${salePriceAfterDiscount(weightedPrice, product.discount).toFixed(2)}/kg`) : `$${priceFinalProduct}`}
+        promotion={hasDiscount && <Stack direction="row" flexWrap="wrap" useFlexGap gap={0.5} alignItems="center" sx={{ mb: 0.5 }}>
+          <Chip size="small" label={`−${Number(product.discount)}%`} aria-label={`${Number(product.discount)}% de descuento`}
+            sx={{ height: 20, bgcolor: "#fef3c7", color: "#854d0e", fontWeight: 800 }} />
+          {originalPrice != null && originalPrice !== "" && <Typography component="s" variant="caption" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>
+            ${money(originalPrice)}{weighted && "/kg"}
+          </Typography>}
+        </Stack>}
+        stock={<Chip size="small" label={`Físico: ${stock ?? "-"}${weighted && stock != null ? " kg" : ""}`} sx={{
+          fontWeight: 800, bgcolor: "#e0f5ed", color: "#155e48", maxWidth: "100%",
+          height: { xs: "auto", md: 24 }, minHeight: 24,
+          "& .MuiChip-label": { whiteSpace: { xs: "normal", md: "nowrap" }, overflowWrap: { xs: "anywhere", md: "normal" } },
+        }} />}>
+        <Button variant="contained" startIcon={<ShoppingCartRoundedIcon />} disabled={!hasVariants && (stock === null || pieces >= stock)} onClick={selectProduct} aria-label={actionLabel} sx={classicProductAction}>{weighted ? "Capturar peso" : hasVariants ? "Ver variantes" : "Agregar"}</Button>
+      </ClassicProductCard> : <TableRow hover>
         <TableCell sx={{ overflowWrap: "anywhere", color: "text.secondary" }}>
           <Stack direction="row" spacing={1} alignItems="center">
-            {productImg && <Box component="img" src={productImg} alt="" onError={(event) => { event.currentTarget.style.display = "none"; event.currentTarget.nextSibling.style.display = "flex"; }} sx={{ width: 44, height: 44, objectFit: "contain", borderRadius: 2, bgcolor: "#fff", border: "1px solid rgba(0,0,0,0.06)", flexShrink: 0 }} />}
-            <Box aria-label="Sin imagen" sx={{ display: productImg ? "none" : "flex", width: 44, height: 44, alignItems: "center", justifyContent: "center", bgcolor: "action.hover", borderRadius: 2, flexShrink: 0 }}><Inventory2RoundedIcon fontSize="small" color="disabled" /></Box>
+            {productImg && <Box component="img" src={productImg} alt="" onError={(event) => { event.currentTarget.style.display = "none"; event.currentTarget.nextSibling.style.display = "flex"; }} sx={{ width: { xs: 32, md: 44 }, height: { xs: 32, md: 44 }, objectFit: "contain", borderRadius: 2, bgcolor: "#fff", border: "1px solid rgba(0,0,0,0.06)", flexShrink: 0 }} />}
+            <Box aria-label="Sin imagen" sx={{ display: productImg ? "none" : "flex", width: { xs: 32, md: 44 }, height: { xs: 32, md: 44 }, alignItems: "center", justifyContent: "center", bgcolor: "action.hover", borderRadius: 2, flexShrink: 0 }}><Inventory2RoundedIcon fontSize="small" color="disabled" /></Box>
           </Stack>
         </TableCell>
         <TableCell sx={{ overflowWrap: "anywhere" }}>
@@ -439,7 +453,8 @@ export default function ProductCard({
               textAlign: "left",
               justifyContent: "flex-start",
               width: "100%",
-              py: 0.5,
+              minHeight: { xs: 44, md: 0 },
+              py: { xs: 0.25, md: 0.5 },
               color: "primary.main",
               "&:hover, &.Mui-focusVisible": { textDecoration: "underline" },
               "&.Mui-disabled": { color: "text.primary" },
@@ -447,12 +462,12 @@ export default function ProductCard({
           >
             <Box>
               <Typography variant="body2" fontWeight={800}>{product.name}</Typography>
-              <Typography display="block" variant="caption" color="text.secondary">SKU: {product.sku || "-"}</Typography>
+              <Typography display={{ xs: product.sku ? "block" : "none", md: "block" }} variant="caption" color="text.secondary">SKU: {product.sku || "-"}</Typography>
               {(weighted || hasVariants) && <Typography variant="caption" color="text.secondary">{weighted ? "Capturar peso" : "Ver variantes"}</Typography>}
             </Box>
           </ButtonBase>
         </TableCell>
-        <TableCell align="right" sx={{ fontWeight: 800, color: "text.primary" }}>{stock ?? "—"}{weighted && stock != null && " kg"}</TableCell>
+        <TableCell align="right" sx={{ fontWeight: 800, color: "text.primary", overflowWrap: { xs: "anywhere", md: "normal" } }}>{stock ?? "—"}{weighted && stock != null && " kg"}</TableCell>
       </TableRow>}
 
       {/* MODAL ALMACÉN (producto simple multi) — solo aparece si hay 2+ almacenes */}

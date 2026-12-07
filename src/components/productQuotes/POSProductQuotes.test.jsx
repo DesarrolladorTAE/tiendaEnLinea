@@ -4,14 +4,121 @@ import { Simulate } from "react-dom/test-utils";
 import { showError, showSuccess } from "../../utils/alerts";
 import { saveAs } from "file-saver";
 import client from "../../config/axiosClientPOS";
+import adminClient from "../../config/axiosClient";
 import POSProductQuotes from "./POSProductQuotes";
+import ProductQuoteSettingsDialog from "./ProductQuoteSettingsDialog";
 
 jest.mock("../../config/axiosClientPOS", () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn() } }));
-jest.mock("../../config/axiosClient", () => ({ __esModule: true, default: {} }));
+jest.mock("../../config/axiosClient", () => ({ __esModule: true, default: { get: jest.fn() } }));
 jest.mock("../../utils/alerts", () => ({ showError: jest.fn().mockResolvedValue(), showSuccess: jest.fn().mockResolvedValue() }));
 jest.mock("file-saver", () => ({ saveAs: jest.fn() }));
 
 beforeEach(() => jest.clearAllMocks());
+
+const businessQuota = {
+  plan: "negocio", unlimited: false, limit: 30, used: 12, remaining: 18,
+  next_reset_at: "2027-02-20T00:00:00-06:00", can_create: true, timezone: "America/Mexico_City",
+};
+
+test.each([false, true])("consulta la disponibilidad desde Historial (clásico: %s)", async classic => {
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  const path = "/branches/12/product-quotes/quota";
+  const unlimited = { plan: "profesional", unlimited: true, limit: null, used: null, remaining: null, can_create: true };
+  client.get.mockImplementation(async url => ({ data: url === path ? businessQuota : [] }));
+  try {
+    await act(async () => root.render(<POSProductQuotes branchId={12} classic={classic} />));
+    await act(async () => host.querySelector("#quote-history-tab").click());
+    expect(client.get.mock.calls.some(([url]) => url === path)).toBe(false);
+    const trigger = [...host.querySelectorAll("button")].find(button => button.textContent === "Disponibilidad");
+    await act(async () => trigger.click());
+    const dialog = () => document.querySelector('[aria-labelledby="quote-quota-title"]');
+    expect(dialog().querySelector('[role="status"]').textContent).toContain("18");
+    expect(dialog().textContent).toContain("12 de 30 emitidas");
+    expect(dialog().textContent).toContain("20 de febrero de 2027");
+    await act(async () => [...dialog().querySelectorAll("button")].find(button => button.textContent === "Cerrar").click());
+    client.get.mockImplementation(async url => ({ data: url === path ? unlimited : [] }));
+    await act(async () => trigger.click());
+    expect(dialog().textContent).toContain("Plan Profesional");
+    expect(dialog().textContent).toContain("Sin límite");
+    expect(dialog().textContent).not.toContain("Próximo restablecimiento");
+  } finally {
+    act(() => root.unmount());
+    host.remove();
+  }
+});
+
+test("la configuración del administrador muestra el cupo y conserva los cambios del PDF entre pestañas", async () => {
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  const path = "/branches/12/product-quotes/quota";
+  adminClient.get.mockImplementation(async url => ({ data: url === path ? { data: { quota: businessQuota } } : { valid_days: 7 } }));
+  try {
+    await act(async () => root.render(<ProductQuoteSettingsDialog branch={{ id: 12, name: "Centro" }} onClose={jest.fn()} />));
+    const days = document.querySelector('#quote-format-panel input[type="number"]');
+    act(() => Simulate.change(days, { target: { value: "14" } }));
+    await act(async () => document.querySelector("#quote-quota-tab").click());
+    const panel = document.querySelector("#quote-quota-panel");
+    expect(panel.hidden).toBe(false);
+    expect(panel.textContent).toContain("Hasta 30 cotizaciones por período mensual");
+    expect(panel.textContent).toContain("Demo, Profesional y Avanzado");
+    expect(panel.textContent).toContain("12 de 30 emitidas");
+    expect(adminClient.get).toHaveBeenCalledWith(path, expect.objectContaining({ signal: expect.anything() }));
+    await act(async () => document.querySelector("#quote-format-tab").click());
+    expect(days.value).toBe("14");
+  } finally {
+    act(() => root.unmount());
+    host.remove();
+  }
+});
+
+function mockDesktopViewport() {
+  const originalMatchMedia = window.matchMedia;
+  window.matchMedia = media => ({
+    media,
+    matches: media === "(min-width:900px)",
+    addListener: jest.fn(),
+    removeListener: jest.fn(),
+    addEventListener: jest.fn(),
+    removeEventListener: jest.fn(),
+  });
+  return () => { window.matchMedia = originalMatchMedia; };
+}
+
+test("en móvil del estilo Actual, filtra desde la burbuja de categorías", async () => {
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  client.get.mockResolvedValue({ data: { products: [
+    { id: 123, name: "Harina", price: 20, categories: [{ id: 2, name: "Ingredientes" }] },
+    { id: 124, name: "Servicio", price: 100, categories: [{ id: 3, name: "Servicios" }] },
+  ] } });
+  try {
+    await act(async () => root.render(<POSProductQuotes branchId={12} classic={false} />));
+    expect(host.querySelector('table[aria-label="Productos para cotizar"]')).not.toBeNull();
+    expect(host.querySelector('section[aria-label="Categorías"]')).toBeNull();
+    const bubble = host.querySelector('[aria-label="Abrir categorías"]');
+    await act(async () => bubble.click());
+    const picker = document.querySelector('[role="dialog"][aria-label="Elegir categoría"]');
+    const ingredients = [...picker.querySelectorAll("button")].find(node => node.textContent === "Ingredientes");
+    await act(async () => ingredients.click());
+    expect(bubble.getAttribute("aria-expanded")).toBe("false");
+    expect(host.querySelector('[aria-label="Agregar Harina a la cotización"]')).not.toBeNull();
+    expect(host.querySelector('[aria-label="Agregar Servicio a la cotización"]')).toBeNull();
+    expect(host.querySelector("form")).toBeNull();
+    await act(async () => host.querySelector('[aria-label="Agregar Harina a la cotización"]').click());
+    expect(host.querySelector('[aria-label="Agregar Harina a la cotización"]').title).toBe("Agregado");
+    const cartBubble = host.querySelector('[aria-label="Abrir carrito de cotización"]');
+    expect(cartBubble.textContent).toContain("1");
+    await act(async () => cartBubble.click());
+    expect(document.querySelector('[aria-labelledby="quote-cart-title"] input[aria-label="Cantidad de Harina"]').value).toBe("1");
+  } finally {
+    act(() => root.unmount());
+    host.remove();
+  }
+});
 
 test("en tarjetas, mantiene el catálogo visible y abre sólo el carrito desde la burbuja", async () => {
   global.IS_REACT_ACT_ENVIRONMENT = true;
@@ -25,6 +132,7 @@ test("en tarjetas, mantiene el catálogo visible y abre sólo el carrito desde l
   ] } });
   try {
     await act(async () => root.render(<POSProductQuotes branchId={12} classic />));
+    expect(host.querySelector('table[aria-label="Productos para cotizar"]')).toBeNull();
     expect(host.textContent).toContain("Harina");
     expect(host.textContent).toContain("OE 000123");
     expect(host.querySelector('img[alt="Harina"]').getAttribute("src")).toBe("/harina.png");
@@ -181,6 +289,7 @@ test("filtra el historial completo por cliente, mes y estado", async () => {
 });
 
 test("busca clientes de la sucursal y conserva la relación por client_id", async () => {
+  const restoreViewport = mockDesktopViewport();
   global.IS_REACT_ACT_ENVIRONMENT = true;
   jest.useFakeTimers();
   const host = document.createElement("div");
@@ -208,6 +317,7 @@ test("busca clientes de la sucursal y conserva la relación por client_id", asyn
     expect(client.post).toHaveBeenCalledWith(base, { client_id: 9, items: [{ product_id: 123, quantity: 1 }] }, expect.anything());
   } finally {
     act(() => root.unmount());
+    restoreViewport();
     host.remove();
     jest.useRealTimers();
     delete global.IS_REACT_ACT_ENVIRONMENT;
@@ -215,6 +325,7 @@ test("busca clientes de la sucursal y conserva la relación por client_id", asyn
 });
 
 test("emite productos sin stock con variantes y descarga el documento sin registrar una venta", async () => {
+  const restoreViewport = mockDesktopViewport();
   global.IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div");
   document.body.appendChild(host);
@@ -242,6 +353,7 @@ test("emite productos sin stock con variantes y descarga el documento sin regist
   try {
     await act(async () => root.render(<POSProductQuotes branchId={12} />));
     expect(host.querySelector("#quote-history-panel").hidden).toBe(true);
+    expect(host.querySelector('[aria-label="Abrir carrito de cotización"]')).toBeNull();
     click('[aria-label="Agregar Harina a la cotización"]');
     await act(async () => host.querySelector("#quote-history-tab").click());
     expect(host.textContent).toContain("No hay cotizaciones en esta página.");
@@ -254,7 +366,14 @@ test("emite productos sin stock con variantes y descarga el documento sin regist
     click('[aria-label="Agregar Masa a la cotización"]');
     change('input[aria-label="Cantidad de Harina"]', "2");
     change('input[aria-label="Cantidad de Masa · Integral"]', "1.5");
-    change('input[aria-label="Precio acordado de Masa · Integral"]', "42.50");
+    expect(host.querySelector('input[aria-label="Precio personalizado de Masa · Integral"]')).toBeNull();
+    click('[aria-label="Personalizar precio de Masa · Integral"]');
+    expect(host.querySelector('input[aria-label="Precio personalizado de Masa · Integral"]').value).toBe("44");
+    change('input[aria-label="Precio personalizado de Masa · Integral"]', "42.50");
+    click('[aria-label="Usar precio de catálogo de Masa · Integral"]');
+    expect(host.textContent).toContain("Total estimado $106.00");
+    click('[aria-label="Personalizar precio de Masa · Integral"]');
+    change('input[aria-label="Precio personalizado de Masa · Integral"]', "42.50");
     expect(host.textContent).toContain("Total estimado $103.75");
     expect(host.querySelector('button[type="submit"]').disabled).toBe(true);
     change('input[required]', "María López");
@@ -289,6 +408,7 @@ test("emite productos sin stock con variantes y descarga el documento sin regist
     expect(showSuccess).toHaveBeenCalledWith("Cotización COT-77 enviada por WhatsApp.");
   } finally {
     act(() => root.unmount());
+    restoreViewport();
     host.remove();
     delete global.IS_REACT_ACT_ENVIRONMENT;
   }

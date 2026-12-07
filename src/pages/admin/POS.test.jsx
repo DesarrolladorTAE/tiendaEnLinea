@@ -25,7 +25,7 @@ jest.mock("../../components/adminpos/POSModulesDialog", () => ({ onSaved }) => (
   <button onClick={onSaved}>Guardar visibilidad de prueba</button>
 ));
 
-test("muestra la configuración de Cotizaciones solo cuando la terminal tiene el módulo visible", async () => {
+test("Negocio puede configurar Cotizaciones por sucursal y conserva el acceso directo en terminales habilitadas", async () => {
   global.IS_REACT_ACT_ENVIRONMENT = true;
   const settings = { accent_color: "#F5A623", valid_days: 7, footer_note: "Precios sujetos a confirmación." };
   let quoteVisible = false;
@@ -40,10 +40,11 @@ test("muestra la configuración de Cotizaciones solo cuando la terminal tiene el
   try {
     await act(async () => root.render(<MemoryRouter><POS /></MemoryRouter>));
     expect(button()).toBeUndefined();
-    mockPlan = 3;
-    await act(async () => root.render(<MemoryRouter><POS /></MemoryRouter>));
-    expect(button()).toBeUndefined();
     const action = label => [...host.querySelectorAll("button")].find(node => node.textContent === label);
+    await act(async () => action("Configurar cotizaciones").click());
+    const branchDialog = document.querySelector('[aria-labelledby="quote-settings-title"]');
+    expect(branchDialog.textContent).toContain("Límites por plan");
+    await act(async () => branchDialog.querySelector('[aria-label="Cerrar configuración de cotizaciones"]').click());
     act(() => action("Módulos de este POS").click());
     quoteVisible = true;
     await act(async () => action("Guardar visibilidad de prueba").click());

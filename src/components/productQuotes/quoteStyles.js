@@ -42,10 +42,11 @@ export const classicQuoteDialogTitle = {
 };
 
 export const classicQuoteFilter = {
-  "& .MuiInputLabel-root, & .MuiInputLabel-root.Mui-focused": { color: "#fdd835" },
-  "& .MuiOutlinedInput-root": { bgcolor: "#1a1a1a", color: "#fff", borderRadius: "12px",
-    "& fieldset, &:hover fieldset, &.Mui-focused fieldset": { borderColor: "#fff" },
+  "& .MuiInputLabel-root": { color: "#475569" },
+  "& .MuiInputLabel-root.Mui-focused": { color: "#1d4ed8" },
+  "& .MuiOutlinedInput-root": { bgcolor: "#fff", color: "#172033", borderRadius: 2,
+    "& fieldset": { borderColor: "#aab7c7" },
+    "&:hover fieldset": { borderColor: "#64748b" },
+    "&.Mui-focused fieldset": { borderColor: "#1d4ed8" },
   },
-  "& .MuiSvgIcon-root": { color: "#fff" },
-  "& input[type=month]": { colorScheme: "dark" },
 };

@@ -33,6 +33,8 @@ import Cart from "./POS/Cart";
 import { usePOSLogic } from "../hooks/POS/usePOSLogic";
 import TicketDialog from "./POS/TicketDialog";
 import CategoriesRail from "./POS/CategoriesRail";
+import FloatingCategories from "./POS/FloatingCategories";
+import { classicProductGrid } from "./POS/ClassicProductCard";
 import ProductSearchBar from "./products-list/ProductSearchBar";
 import { FiPackage } from "react-icons/fi";
 
@@ -45,6 +47,7 @@ export default function POS({ cash, cart, setCart, posName, branchId, branchName
   checkoutPending, startCheckout, finishCheckout, onRecoveryReceipt, classic = false }) {
   const theme = useTheme();
   const isMdUp = useMediaQuery(theme.breakpoints.up("md"));
+  const mobileCategories = !isMdUp;
 
   const [ticketData, setTicketData] = useState(null);
   const [showTicket, setShowTicket] = useState(false);
@@ -424,7 +427,7 @@ export default function POS({ cash, cart, setCart, posName, branchId, branchName
     <Box
       sx={{
         pb: { xs: 12, md: 4 },
-        bgcolor: classic ? "#fff" : undefined,
+        bgcolor: classic ? { md: "#fff" } : undefined,
       }}
     >
       {weightProduct && <WeightProductDialog key={weightProduct.id} product={weightProduct} cart={cart} onAdd={handleAdd} onClose={() => setScannedWeightProduct(null)} />}
@@ -452,17 +455,17 @@ export default function POS({ cash, cart, setCart, posName, branchId, branchName
         {linkState === "pending" && <Button onClick={() => orderFlow.retry()}>Verificar y reintentar vínculo</Button>}
         {linkState === "conflict" && <Button onClick={() => orderFlow.retry(true)}>Consultar estado de la orden</Button>}
       </>}>Venta #{orderFlow.link.reference.sale} registrada · {({ linked: "Vinculada", checking: "Verificando vínculo", pending: "Vinculación pendiente", conflict: "Conflicto de vinculación", denied: "Vinculación sin autorización" })[linkState]}</Alert>}
-      {!searchVehicle && (classic ? <Paper variant="outlined" sx={{ p: 1.5, mb: 2, borderRadius: 2 }}><ProductSearchBar searchTerm={search} setSearchTerm={setSearch} searchField={searchField} setSearchField={setSearchField} showOeNumber onFocus={() => setScannerEnabled(false)} onBlur={() => { if (!isTouchDevice) setScannerEnabled(true); }} /></Paper> : <Box component="section" aria-labelledby="pos-product-list-title" className="bg-dark text-white shadow rounded" sx={{ p: { xs: 1.5, sm: 1.75 }, mb: 1.5, "& .mb-3": { mb: "0 !important" }, "& .MuiOutlinedInput-root": { borderRadius: "6px" }, "& .MuiInputBase-input": { py: 1 } }}>
-        <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1} mb={1}>
+      {!searchVehicle && (classic ? <Paper variant="outlined" sx={{ p: 1.5, mb: 2, borderRadius: 2, "& .mb-3": { mb: "0 !important" } }}><ProductSearchBar classic searchTerm={search} setSearchTerm={setSearch} searchField={searchField} setSearchField={setSearchField} showOeNumber onFocus={() => setScannerEnabled(false)} onBlur={() => { if (!isTouchDevice) setScannerEnabled(true); }} /></Paper> : <Box component="section" aria-labelledby="pos-product-list-title" className="bg-dark text-white shadow rounded" sx={{ p: { xs: 1.5, sm: 1.75 }, mb: 1.5, "& .mb-3": { mb: "0 !important" }, "& .MuiOutlinedInput-root": { borderRadius: "6px" }, "& .MuiInputBase-input": { py: 1 } }}>
+        <Stack direction={{ xs: "column", md: "row" }} justifyContent="space-between" alignItems={{ xs: "stretch", md: "center" }} gap={1} mb={1}>
           <Box sx={{ minWidth: 0 }}>
             <Typography id="pos-product-list-title" component="h2" sx={{ color: "#fff !important", fontSize: { xs: 20, sm: 24 }, fontWeight: 800, lineHeight: 1.2, mb: 0.4 }}>
               <span aria-hidden="true">🛒 </span>Productos
             </Typography>
             {(branchName || branchId || posName) && (
-              <span className="badge bg-warning text-dark">
+              <Box component="span" className="badge bg-warning text-dark" sx={{ maxWidth: "100%", whiteSpace: { xs: "normal", md: "nowrap" }, overflowWrap: { xs: "anywhere", md: "normal" }, textAlign: "left" }}>
                 <span aria-hidden="true">📍 </span>
                 {branchName ? `Sucursal: ${branchName}` : branchId ? `Sucursal #${branchId}` : posName}
-              </span>
+              </Box>
             )}
           </Box>
           <Stack direction="row" spacing={1} alignItems="center" sx={{
@@ -472,9 +475,9 @@ export default function POS({ cash, cart, setCart, posName, branchId, branchName
             <Box sx={{ width: 32, height: 32, borderRadius: "6px", display: "grid", placeItems: "center", flexShrink: 0, color: "#f6ce73", bgcolor: "rgba(246,206,115,.1)", border: "1px solid rgba(246,206,115,.12)" }}>
               <FiPackage size={18} aria-hidden="true" />
             </Box>
-            <Box role="status" sx={{ flex: 1 }}>
+            <Box role="status" sx={{ flex: 1, minWidth: 0 }}>
               <Typography sx={{ color: "#a8adb5 !important", fontSize: 11 }}>{search.trim() || selectedCategoryId != null ? "Resultados" : "En este punto de venta"}</Typography>
-              <Stack direction="row" spacing={0.75} alignItems="baseline">
+              <Stack direction="row" useFlexGap spacing={0.75} alignItems="baseline" sx={{ flexWrap: { xs: "wrap", md: "nowrap" } }}>
                 <Typography sx={{ color: "#fff !important", fontSize: 19, fontWeight: 700, lineHeight: 1.2 }}>{Number(meta?.total ?? products.length).toLocaleString("es-MX")}</Typography>
                 <Typography sx={{ color: "#d0d3d8 !important", fontSize: 12 }}>productos</Typography>
               </Stack>
@@ -486,7 +489,7 @@ export default function POS({ cash, cart, setCart, posName, branchId, branchName
               aria-label={refreshingStock ? "Actualizando stock" : "Actualizar stock"}
               title="Actualizar stock"
               sx={{
-                width: 36, height: 36, flexShrink: 0, borderRadius: 1,
+                width: { xs: 44, md: 36 }, height: { xs: 44, md: 36 }, flexShrink: 0, borderRadius: 1,
                 bgcolor: "#1d4ed8", color: "#fff",
                 "&:hover": { bgcolor: "#2563eb" },
                 "&.Mui-disabled": { bgcolor: "#1e3a8a", color: "#bfdbfe" },
@@ -532,17 +535,17 @@ export default function POS({ cash, cart, setCart, posName, branchId, branchName
             md: "minmax(0, 1fr) minmax(290px, 0.95fr)",
             lg: "minmax(145px, 175px) minmax(0, 1fr) minmax(320px, 1fr)",
           },
-          gridTemplateAreas: classic ? { xs: '"categories" "products" "pagination"', md: '"categories products" "categories pagination"' } : {
-            xs: '"categories" "products" "pagination"',
+          gridTemplateAreas: classic ? { xs: '"products" "pagination"', md: '"categories products" "categories pagination"' } : {
+            xs: '"products" "pagination"',
             md: '"categories categories" "products cart" "pagination cart"',
             lg: '"categories products cart" "categories pagination cart"',
           },
-          gridTemplateRows: "auto auto min-content",
+          gridTemplateRows: mobileCategories ? "auto min-content" : "auto auto min-content",
           gap: 2,
           alignItems: "stretch",
         }}
       >
-        <Box sx={{ gridArea: "categories", minWidth: 0, display: searchVehicle ? "none" : "grid" }}>
+        {!mobileCategories && <Box sx={{ gridArea: "categories", minWidth: 0, display: searchVehicle ? "none" : "grid" }}>
           <CategoriesRail
             classic={classic}
             categories={categories}
@@ -550,7 +553,7 @@ export default function POS({ cash, cart, setCart, posName, branchId, branchName
             onSelect={setSelectedCategoryId}
             loading={loadingCategories}
           />
-        </Box>
+        </Box>}
 
         <Box aria-busy={refreshingStock} sx={{
           gridArea: "products", position: "relative", minWidth: 0,
@@ -601,7 +604,7 @@ export default function POS({ cash, cart, setCart, posName, branchId, branchName
                   <IconButton onClick={refreshStock} aria-label="Actualizar stock" size="small"><RefreshRoundedIcon /></IconButton>
                 </Stack>
               </Stack>
-              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", lg: "repeat(3, minmax(0, 1fr))" }, gap: 2 }}>
+              <Box sx={classicProductGrid}>
                 {products.map(product => (
                   <ProductCard key={product.id} classic product={product} cart={cart} onAdd={handleAdd}
                     getQuantityInCart={getQuantityInCart} getAvailableStock={getAvailableStock} getProductImage={getProductImage} />
@@ -702,6 +705,9 @@ export default function POS({ cash, cart, setCart, posName, branchId, branchName
 
       </Box>
 
+      {mobileCategories && !searchVehicle && <FloatingCategories classic={classic} categories={categories} selectedCategoryId={selectedCategoryId}
+        onSelect={setSelectedCategoryId} loading={loadingCategories} />}
+
       {(!isMdUp || classic) && (
         <>
           <Box sx={{ position: "fixed", right: 20, bottom: 96, zIndex: 1500 }}>
@@ -770,7 +776,7 @@ export default function POS({ cash, cart, setCart, posName, branchId, branchName
               }}
             >
               <Box>
-                <Typography variant="h6" sx={{ fontWeight: 900 }}>
+                <Typography variant="h6" sx={{ fontWeight: 900, color: classic ? undefined : "#fff !important" }}>
                   {showTicket ? "Ticket de venta" : "Tu orden"}
                 </Typography>
 

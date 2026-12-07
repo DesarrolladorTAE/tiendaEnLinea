@@ -98,12 +98,16 @@ function ClassicMenu({ modules, visibleSections, changeSection }) {
   if (!modules.keys) return <CircularProgress aria-label="Consultando módulos" />;
   if (!visibleSections.length) return <Alert severity="info">La tienda no tiene módulos visibles para este punto de venta.</Alert>;
 
+  const configurationLast = [...visibleSections].sort(
+    (first, second) => Number(first.id === "configuracion_pos") - Number(second.id === "configuracion_pos"),
+  );
+
   return (
     <Box component="nav" aria-label="Módulos del punto de venta" sx={{
       display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", lg: "repeat(3, minmax(0, 1fr))" },
       gap: { xs: 1.5, md: 3 }, pt: { xs: 1, md: 2 },
     }}>
-      {visibleSections.map(section => {
+      {configurationLast.map(section => {
         const { id } = section;
         const { title, color, description, icon } = classicCards[id] ?? {};
         return (

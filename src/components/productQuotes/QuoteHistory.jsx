@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from "@mui/material";
-import { posHeaderOutline, posMobileCard, posTableHeader } from "../POS/posSectionStyles";
+import { posMobileCard, posTableHeader } from "../POS/posSectionStyles";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import PointOfSaleRoundedIcon from "@mui/icons-material/PointOfSaleRounded";
 import { showError, showSuccess } from "../../utils/alerts";
@@ -8,6 +8,7 @@ import { useDebounce } from "../../hooks/useDebounce";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import HistoryOutlinedIcon from "@mui/icons-material/HistoryOutlined";
 import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
+import SpeedOutlinedIcon from "@mui/icons-material/SpeedOutlined";
 import { classicQuotePanel, classicQuoteDialog, classicQuoteDialogTitle, classicQuoteFilter, quoteDialogLayout } from "./quoteStyles";
 import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import DownloadOutlinedIcon from "@mui/icons-material/DownloadOutlined";
@@ -17,6 +18,7 @@ import QuoteConversion from "./QuoteConversion";
 import { quoteCategories, quoteError, quoteImage, quoteLabel, quoteMoney, quoteStatus, quoteTotal } from "../../services/productQuotes";
 import { useVehicleMutation } from "../vehicles/VehicleRecordFields";
 import useQuoteQuery from "./useQuoteQuery";
+import QuoteQuotaSummary from "./QuoteQuotaSummary";
 
 function dateLabel(value) {
   if (!value) return null;
@@ -32,6 +34,8 @@ const phoneDigits = value => String(value ?? "").replace(/\D/g, "").slice(-10);
 
 export default function QuoteHistory({ api, issued, posStyle, checkout }) {
   const [conversion, setConversion] = useState(null);
+  const [quotaOpen, setQuotaOpen] = useState(false);
+  const quota = useQuoteQuery(api, quotaOpen ? "quota" : null);
   const [saleId, setSaleId] = useState(null);
   const [conversionNotice, setConversionNotice] = useState("");
   const [page, setPage] = useState(1);
@@ -87,7 +91,12 @@ export default function QuoteHistory({ api, issued, posStyle, checkout }) {
   const classic = posStyle === "classic";
   const dialogStyle = classic ? classicQuoteDialog : quoteDialogLayout;
   const actionStyle = { width: { xs: 42, sm: 36 }, height: { xs: 42, sm: 36 }, minWidth: "0 !important", minHeight: "0 !important" };
-  const rowActions = row => <Stack direction="row" useFlexGap flexWrap="wrap" spacing={0.25}>
+  const rowActions = row => <Stack direction="row" useFlexGap flexWrap="wrap" spacing={0.25} sx={classic ? {
+    display: { md: "grid" },
+    gridTemplateColumns: { md: "repeat(4, 36px)" },
+    justifyContent: { md: "center" },
+    alignItems: { md: "center" },
+  } : undefined}>
     <IconButton title="Ver detalle" aria-label={`Ver detalle de ${quoteLabel(row)}`} size="small" sx={actionStyle}
       onClick={() => { setDownloadError(""); setSelected(row.id); }}><VisibilityOutlinedIcon fontSize="small" /></IconButton>
     <IconButton title="Descargar PDF" aria-label={`Descargar PDF de ${quoteLabel(row)}`} size="small" sx={actionStyle}
@@ -99,17 +108,25 @@ export default function QuoteHistory({ api, issued, posStyle, checkout }) {
   </Stack>;
 
   return <Stack component={Paper} variant="outlined" spacing={1.5} sx={{ ...(posStyle && posMobileCard), ...(classic && classicQuotePanel), p: { xs: 1, sm: 2 }, minWidth: 0 }}>
-    <Box className={classic ? "bg-dark text-white shadow rounded border border-light" : undefined} sx={classic ? { p: { xs: 1.25, sm: 1.75 } } : undefined}>
-    <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1} sx={{ mb: 1.25 }}>
-      <Typography component="h2" variant="h6" fontWeight={800} sx={classic ? { display: "flex", alignItems: "center", gap: 1, color: "#fff !important" } : undefined}>
-        {classic && <HistoryOutlinedIcon sx={{ color: "#ffc107" }} />} Cotizaciones emitidas
+    <Box sx={classic ? { p: { xs: 1.25, sm: 1.75 }, bgcolor: "#f5f8fb", border: "1px solid #cfe3fa", borderRadius: 2 } : undefined}>
+    <Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" useFlexGap gap={1} sx={{ mb: 1.25 }}>
+      <Typography component="h2" variant="h6" fontWeight={800} sx={classic ? { display: "flex", alignItems: "center", gap: 1, color: "#172033" } : undefined}>
+        {classic && <HistoryOutlinedIcon color="primary" />} Cotizaciones emitidas
       </Typography>
+      <Stack direction="row" gap={0.75} flexWrap="wrap">
+      <Button variant="outlined" startIcon={<SpeedOutlinedIcon />} onClick={() => { quota.refresh(); setQuotaOpen(true); }}
+        aria-haspopup="dialog" sx={{ minHeight: 44, textTransform: "none", fontWeight: 800,
+          ...(classic ? { borderColor: "#bed6ef", color: "#135da5", bgcolor: "#eef5fb" } :
+            { borderColor: "#edc663", color: "#493500", bgcolor: "#fff8e4", "&:hover": { bgcolor: "#fff0c5" } }) }}>
+        Disponibilidad
+      </Button>
       <Button variant={classic ? "outlined" : "text"} aria-label="Actualizar historial" title="Actualizar historial"
-        sx={{ ...(classic && posHeaderOutline), minWidth: { xs: 44, sm: "auto" }, minHeight: 44, px: { xs: 0.75, sm: 1.5 } }}
+        sx={{ minWidth: { xs: 44, sm: "auto" }, minHeight: 44, px: { xs: 0.75, sm: 1.5 } }}
         onClick={history.refresh} disabled={history.loading}>
         <RefreshRoundedIcon aria-hidden="true" sx={{ display: { xs: "block", sm: "none" } }} />
         <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>Actualizar</Box>
       </Button>
+      </Stack>
     </Stack>
     <Box sx={{ ...(classic && classicQuoteFilter), display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "minmax(0, 2fr) repeat(2, minmax(0, 1fr))" }, gap: 1 }}>
       <TextField label="Cliente" size="small" value={customer} sx={{ gridColumn: { xs: "1 / -1", sm: "auto" } }}
@@ -156,7 +173,10 @@ export default function QuoteHistory({ api, issued, posStyle, checkout }) {
         },
       }}>
         <TableHead sx={classic ? { "& th": { bgcolor: "#eef5fa", color: "#172033", fontWeight: 800 } } : posTableHeader}>
-          <TableRow><TableCell>Folio</TableCell><TableCell>Cliente</TableCell><TableCell>Emisión</TableCell><TableCell>Estado</TableCell><TableCell align="right">Total</TableCell><TableCell sx={{ width: 164 }}>Acciones</TableCell></TableRow>
+          <TableRow>
+            <TableCell>Folio</TableCell><TableCell>Cliente</TableCell><TableCell>Emisión</TableCell><TableCell>Estado</TableCell><TableCell align="right">Total</TableCell>
+            <TableCell sx={classic ? { width: { xs: 164, md: 184 }, textAlign: { md: "center" } } : { width: 164 }}>Acciones</TableCell>
+          </TableRow>
         </TableHead>
         <TableBody role="rowgroup">{rows.map(row => {
           const state = quoteStatus(row);
@@ -178,6 +198,19 @@ export default function QuoteHistory({ api, issued, posStyle, checkout }) {
       <Typography variant="caption" aria-live="polite">Página {page} de {history.data.lastPage}</Typography>
       <Button size="small" disabled={page >= history.data.lastPage} onClick={() => setPage(page + 1)}>Siguiente</Button>
     </Stack>}
+    <Dialog open={quotaOpen} disableScrollLock onClose={() => setQuotaOpen(false)} fullWidth maxWidth="xs" scroll="paper"
+      sx={dialogStyle} aria-labelledby="quote-quota-title">
+      <DialogTitle id="quote-quota-title" sx={classic ? classicQuoteDialogTitle : {
+        display: "flex", alignItems: "center", gap: 1.25, bgcolor: "#1d2025", borderTop: "3px solid #ffc107",
+        color: "#fff !important", fontWeight: 800, "& .MuiSvgIcon-root": { color: "#ffc107", flexShrink: 0 },
+      }}>
+        <SpeedOutlinedIcon aria-hidden="true" /> Cupo de cotizaciones
+      </DialogTitle>
+      <DialogContent dividers sx={{ p: { xs: 1.5, sm: 2.5 } }}>
+        <QuoteQuotaSummary query={quota} classic={classic} />
+      </DialogContent>
+      <DialogActions><Button onClick={() => setQuotaOpen(false)} sx={{ minHeight: 44, textTransform: "none", gridColumn: "1 / -1", justifySelf: "end" }}>Cerrar</Button></DialogActions>
+    </Dialog>
     <Dialog open={selected != null} disableScrollLock onClose={() => setSelected(null)} fullWidth scroll="paper" maxWidth="sm" sx={dialogStyle} aria-labelledby="quote-detail-title">
       <DialogTitle id="quote-detail-title" sx={classic ? classicQuoteDialogTitle : undefined}>{classic && <ReceiptLongOutlinedIcon />} {quote ? `Cotización ${quoteLabel(quote)}` : "Detalle de cotización"}</DialogTitle>
       <DialogContent dividers>

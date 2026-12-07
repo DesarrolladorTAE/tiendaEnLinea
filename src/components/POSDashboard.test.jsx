@@ -62,7 +62,7 @@ test.each([["actual", false], ["clasico", false], ["actual", true], ["clasico", 
     expect(entry).toBeDefined();
     await act(async () => entry.click());
     expect(host.textContent).toContain("Nueva cotización");
-    expect(host.querySelector('header[aria-labelledby="quote-section-heading"]').classList.contains("bg-dark")).toBe(true);
+    expect(host.querySelector('header[aria-labelledby="quote-section-heading"]').classList.contains("bg-dark")).toBe(interfaceDesign !== "clasico");
     if (interfaceDesign === "clasico") {
       expect(document.querySelector('[aria-modal="true"]')).toBeNull();
       await act(async () => host.querySelector('[aria-label="Abrir carrito de cotización"]').click());
@@ -76,7 +76,7 @@ test.each([["actual", false], ["clasico", false], ["actual", true], ["clasico", 
 });
 
 test.each(["actual", "clasico"])("respeta sort_order en el menú %s", async interfaceDesign => {
-  const response = catalog("history", "product_quotes", "sales");
+  const response = catalog("settings", "history", "product_quotes", "sales");
   response.data.data.reverse();
   posClient.get.mockResolvedValue(response);
   const host = document.createElement("div");
@@ -85,7 +85,11 @@ test.each(["actual", "clasico"])("respeta sort_order en el menú %s", async inte
     await act(async () => root.render(<MemoryRouter><POSDashboard posLocationId={7} posBranchId={12} interfaceDesign={interfaceDesign} /></MemoryRouter>));
     const name = interfaceDesign === "clasico" ? "Módulos" : "Secciones";
     const items = [...host.querySelectorAll(`nav[aria-label="${name} del punto de venta"] button`)];
-    expect(items.map(item => item.textContent.match(/^(Historial|Cotizaciones|Venta)/)?.[0])).toEqual(["Historial", "Cotizaciones", "Venta"]);
+    expect(items.map(item => item.textContent.match(/^(Configuración|Historial|Cotizaciones|Venta)/)?.[0])).toEqual(
+      interfaceDesign === "clasico"
+        ? ["Historial", "Cotizaciones", "Venta", "Configuración"]
+        : ["Configuración", "Historial", "Cotizaciones", "Venta"],
+    );
   } finally { act(() => root.unmount()); }
 });
 

@@ -56,8 +56,6 @@ import {
 
 import AssignWarehousesDialog from "./modals/AssignWarehousesDialog";
 import RequestQuoteOutlinedIcon from "@mui/icons-material/RequestQuoteOutlined";
-import { useTienda } from "../../context/TiendaContext";
-import { canUseProductQuotes, storePlanId } from "../../utils/storePlan";
 import ProductQuoteSettingsDialog from "../../components/productQuotes/ProductQuoteSettingsDialog";
 import AdminCashDialog from "../../components/cash/AdminCashDialog";
 import POSModulesDialog from "../../components/adminpos/POSModulesDialog";
@@ -145,8 +143,6 @@ export default function POS() {
   const location = useLocation();
   const [params] = useSearchParams();
 
-  const { tienda } = useTienda();
-  const showQuotes = canUseProductQuotes(storePlanId(tienda));
   const { limitePermitido: limite } = useLimitePOS();
   const { selectedBranch, setSelectedBranch, setHideLayout } = useAdminUi();
 
@@ -218,7 +214,7 @@ export default function POS() {
   const visibilityKey = `${activeBranch?.id}:${terminalIds}:${modulesRevision}`;
   const terminalModules = moduleVisibility?.key === visibilityKey ? moduleVisibility.byTerminal : null;
   const hasVisibleModule = (id, key) => terminalModules?.get(String(id))?.has(key) === true;
-  const hasVisibleQuotes = id => showQuotes && hasVisibleModule(id, "product_quotes");
+  const hasVisibleQuotes = id => hasVisibleModule(id, "product_quotes");
 
   useEffect(() => {
     if (!terminalIds) return;
@@ -550,6 +546,9 @@ export default function POS() {
                   onChange={event => setQ(event.target.value)}
                   slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchRoundedIcon /></InputAdornment> } }} />
                 <Stack direction={{ xs: "column", sm: "row" }} gap={1} sx={{ flexShrink: 0 }}>
+                  <Button variant="outlined" startIcon={<RequestQuoteOutlinedIcon />} onClick={() => setQuoteSettings(true)} sx={outlinedAction}>
+                    Configurar cotizaciones
+                  </Button>
                   <Button variant="outlined" startIcon={<RefreshRoundedIcon />} onClick={() => { setModulesRevision(value => value + 1); void fetchPOS({ silent: false }); }} disabled={loading} sx={outlinedAction}>Recargar</Button>
                   <Button variant="contained" disableElevation startIcon={<AddRoundedIcon />} onClick={() => openEditor()}
                     disabled={!canCreate} sx={adminSectionPrimaryAction}>Nuevo POS</Button>
@@ -764,7 +763,7 @@ export default function POS() {
       )}
 
         {/* ✅ Modal de asignación */}
-        {quoteSettings && showQuotes && activeBranch?.id && <ProductQuoteSettingsDialog key={activeBranch.id} branch={activeBranch} onClose={() => setQuoteSettings(false)} />}
+        {quoteSettings && activeBranch?.id && <ProductQuoteSettingsDialog key={activeBranch.id} branch={activeBranch} onClose={() => setQuoteSettings(false)} />}
         {cashPos && hasVisibleModule(cashPos.id, "cash") && <AdminCashDialog key={cashPos.id} pos={cashPos} onClose={() => setCashPos(null)} />}
         {modulesPos && <POSModulesDialog key={modulesPos.id} pos={modulesPos} onClose={() => setModulesPos(null)} onSaved={() => setModulesRevision((value) => value + 1)} />}
         <AssignWarehousesDialog

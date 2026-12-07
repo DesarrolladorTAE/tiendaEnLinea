@@ -145,6 +145,15 @@ export function productQuotes(client, branchId) {
       const { data } = await client.get(path + "/settings", { signal });
       return readRecord(data, "settings");
     },
+    async quota(signal) {
+      const { data } = await client.get(path + "/quota", { signal });
+      const quota = readRecord(data, "quota");
+      if (typeof quota?.plan !== "string" || typeof quota.unlimited !== "boolean" ||
+        (!quota.unlimited && ![quota.limit, quota.used, quota.remaining].every(value => Number.isSafeInteger(value) && value >= 0))) {
+        throw new Error("La API devolvió una disponibilidad inválida.");
+      }
+      return quota;
+    },
     async saveSettings(payload, signal) {
       const { data } = await client.put(path + "/settings", payload, { signal });
       return readRecord(data, "settings");

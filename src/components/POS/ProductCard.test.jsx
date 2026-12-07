@@ -69,11 +69,14 @@ test.each([false, true])("captures 350 g at the warehouse price in the POS layou
 test("classic product card shows image and price and adds the same inventory selection", () => {
   global.IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div"); document.body.appendChild(host); const root = createRoot(host), onAdd = jest.fn();
-  const product = { id: 2, name: "Producto", sku: "ABC", price: 100, stock: 5 };
+  const product = { id: 2, name: "Producto", sku: "ABC", price: 100, stock: 5, discount: 15 };
   try {
     act(() => root.render(<ProductCard classic product={product} cart={[]} onAdd={onAdd} getQuantityInCart={() => 0} getAvailableStock={productStock} getProductImage={() => "https://example.com/product.png"} />));
-    expect(host.querySelector("img").src).toContain("product.png"); expect(host.textContent).toContain("SKU: ABC"); expect(host.textContent).toContain("$100.00");
+    expect(host.querySelector("img").src).toContain("product.png"); expect(host.textContent).toContain("SKU: ABC");
+    expect(host.querySelector("s").textContent).toBe("$100.00");
+    expect(host.querySelector('[aria-label="15% de descuento"]').textContent).toBe("−15%");
+    expect(host.textContent).toContain("$85.00");
     act(() => host.querySelector('button[aria-label="Agregar Producto"]').click());
-    expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ product_id: 2, price: 100, quantity: 1 }));
+    expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ product_id: 2, price: 85, quantity: 1 }));
   } finally { act(() => root.unmount()); host.remove(); }
 });
