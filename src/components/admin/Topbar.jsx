@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   AppBar,
   Toolbar,
@@ -17,10 +17,12 @@ import {
   Stack,
   Tooltip,
   Popover,
+  CircularProgress,
 } from "@mui/material";
 import MenuIcon from "@mui/icons-material/Menu";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import MonetizationOnIcon from "@mui/icons-material/MonetizationOn";
+import RefreshRounded from "@mui/icons-material/RefreshRounded";
 import { useSelector } from "react-redux";
 import axios from "../../axiosConfig";
 import { toast } from "react-toastify";
@@ -28,6 +30,26 @@ import { useTheme } from "@mui/material/styles";
 
 const MOBILE_H = 104; // ✅ 2 filas
 const DESKTOP_H = 74;
+
+function leerSaldos(payload) {
+  const data = payload?.data ?? payload;
+  const saldo = {};
+  for (const campo of ["saldo_taecel", "saldo_virtual_asignado", "saldo_disponible"]) {
+    const valor = data?.[campo];
+    if (
+      (typeof valor !== "number" && !(typeof valor === "string" && valor.trim())) ||
+      !Number.isFinite(Number(valor))
+    ) {
+      throw new Error("Saldo inválido");
+    }
+    saldo[campo] = Number(valor);
+  }
+  return { ...saldo, updated_at: data.updated_at ?? data.actualizado_en ?? payload?.updated_at ?? payload?.actualizado_en };
+}
+
+const formatoActualizacion = new Intl.DateTimeFormat("es-MX", {
+  dateStyle: "short", timeStyle: "short", timeZone: "America/Mexico_City",
+});
 
 const Topbar = ({ onMenuClick, drawerWidth = 270 }) => {
   const notificaciones = useSelector((state) => state.user.notificaciones);
@@ -38,6 +60,13 @@ const Topbar = ({ onMenuClick, drawerWidth = 270 }) => {
   const isDesktop = useMediaQuery(theme.breakpoints.up("md"));
 
   const [saldoTaecel, setSaldoTaecel] = useState(null);
+  const [actualizando, setActualizando] = useState(false);
+  const actualizacionEnCurso = useRef(false);
+  const consultaInicial = useRef(null);
+  const fechaActualizacion = Date.parse(saldoTaecel?.updated_at);
+  const ultimaActualizacion = Number.isFinite(fechaActualizacion)
+    ? `Última actualización: ${formatoActualizacion.format(fechaActualizacion)} (CDMX)`
+    : "";
 
   // Saldo
   const [saldoAnchorEl, setSaldoAnchorEl] = useState(null);
@@ -64,25 +93,63 @@ const Topbar = ({ onMenuClick, drawerWidth = 270 }) => {
         n.visible_para?.includes("superadmin")
     ) || [];
 
-  const fetchSaldo = async () => {
-    try {
-      const res = await axios.get("/saldo-taecel");
-      if (res.data.success) {
-        setSaldoTaecel({
-          saldo_taecel: parseFloat(res.data.data.saldo_taecel),
-          saldo_virtual_asignado: parseFloat(res.data.data.saldo_virtual_asignado),
-          saldo_disponible: parseFloat(res.data.data.saldo_disponible),
-          updated_at: res.data.data.updated_at,
-        });
-      }
-    } catch {
-      toast.error("No se pudo consultar el saldo operativo");
-    }
-  };
-
   useEffect(() => {
-    fetchSaldo();
+    const controller = new AbortController();
+    consultaInicial.current = controller;
+    axios.get("/saldo-taecel", { signal: controller.signal })
+      .then(({ data }) => {
+        if (!controller.signal.aborted && data.success) setSaldoTaecel(leerSaldos(data));
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) toast.error("No se pudo consultar el saldo operativo");
+      });
+    return () => controller.abort();
   }, []);
+
+  async function actualizarSaldos() {
+    if (actualizacionEnCurso.current) return;
+    actualizacionEnCurso.current = true;
+    setActualizando(true);
+    try {
+      const { data } = await axios.post("/admin/taecel/saldos/actualizar", {}, { timeout: 30000 });
+      if (data?.success === false) throw new Error("Actualización rechazada");
+      const saldos = leerSaldos(data);
+      consultaInicial.current?.abort();
+      setSaldoTaecel(saldos);
+      toast.success("Saldos de Taecel actualizados");
+    } catch (error) {
+      if (error.response?.status !== 401) toast.error("No se pudieron actualizar los saldos de Taecel");
+    } finally {
+      actualizacionEnCurso.current = false;
+      setActualizando(false);
+    }
+  }
+
+  const etiquetaActualizar = actualizando ? "Actualizando saldos de Taecel" : "Actualizar saldos de Taecel";
+  const botonActualizar = (
+    <Tooltip title={
+      <>{etiquetaActualizar}{ultimaActualizacion && <><br />{ultimaActualizacion}</>}</>
+    }>
+      <span>
+        <IconButton
+          aria-label={etiquetaActualizar}
+          aria-busy={actualizando}
+          disabled={actualizando}
+          onClick={actualizarSaldos}
+          sx={{
+            borderRadius: 2,
+            color: "#bfdbfe",
+            bgcolor: alpha("#60a5fa", 0.12),
+            border: `1px solid ${alpha("#60a5fa", 0.22)}`,
+            "&:hover": { bgcolor: alpha("#60a5fa", 0.22) },
+            "&.Mui-disabled": { color: "#bfdbfe" },
+          }}
+        >
+          {actualizando ? <CircularProgress size={24} color="inherit" aria-hidden="true" /> : <RefreshRounded />}
+        </IconButton>
+      </span>
+    </Tooltip>
+  );
 
   const fullName = user ? `${user.name || ""} ${user.apellidos || ""}`.trim() : "";
 
@@ -295,10 +362,16 @@ const Topbar = ({ onMenuClick, drawerWidth = 270 }) => {
                             </Typography>
                           </Paper>
                         </Stack>
+                        {ultimaActualizacion && (
+                          <Typography variant="caption" sx={{ display: "block", mt: 1, color: "#bfdbfe" }}>
+                            {ultimaActualizacion}
+                          </Typography>
+                        )}
                       </Popover>
                     </>
                   )}
 
+                  {botonActualizar}
                   <Tooltip title="Notificaciones">
                     <IconButton
                       color="inherit"
@@ -459,6 +532,7 @@ const Topbar = ({ onMenuClick, drawerWidth = 270 }) => {
                   </Stack>
                 )}
 
+                {botonActualizar}
                 <Tooltip title="Notificaciones">
                   <IconButton color="inherit" onClick={handleNotifClick}>
                     <Badge badgeContent={getNotificationLabel()} color="error" overlap="circular">

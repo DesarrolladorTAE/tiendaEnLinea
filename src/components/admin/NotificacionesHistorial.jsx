@@ -118,71 +118,12 @@ const NotificacionesHistorial = ({ soloSolicitudes = false }) => {
     }
   };
 
-  const confirmarRecarga = async (id) => {
-    const c = await Swal.fire({
-      icon: "question",
-      title: "Confirmar recarga",
-      text: "Se aplicará el saldo al usuario. ¿Deseas continuar?",
-      showCancelButton: true,
-      confirmButtonText: "Sí, confirmar",
-      cancelButtonText: "Cancelar",
-      reverseButtons: true,
-    });
-
-    if (!c.isConfirmed) return;
-
-    try {
-      await axios.post(`/admin/recargas/${id}/confirmar`);
-      await Swal.fire({
-        icon: "success",
-        title: "Confirmada ✅",
-        text: "Recarga confirmada y saldo aplicado.",
-        confirmButtonText: "Listo",
-      });
-      setDialogOpen(false);
-      cargarMensajes();
-    } catch (err) {
-      Swal.fire({
-        icon: "error",
-        title: "Error al confirmar",
-        text: errMsg(err),
-        confirmButtonText: "Ok",
-      });
+  const resolverRecarga = async (id, accion) => {
+    await axios.post(`/admin/recargas/${id}/${accion}`);
+    if (soloSolicitudes) {
+      setMensajes((actuales) => actuales.filter((mensaje) => mensaje.transaccion_id !== id));
     }
-  };
-
-  const rechazarRecarga = async (id) => {
-    const c = await Swal.fire({
-      icon: "warning",
-      title: "Rechazar recarga",
-      text: "La recarga quedará rechazada. ¿Deseas continuar?",
-      showCancelButton: true,
-      destructive: true,
-      confirmButtonText: "Sí, rechazar",
-      cancelButtonText: "Cancelar",
-      reverseButtons: true,
-    });
-
-    if (!c.isConfirmed) return;
-
-    try {
-      await axios.post(`/admin/recargas/${id}/rechazar`);
-      await Swal.fire({
-        icon: "success",
-        title: "Rechazada",
-        text: "La recarga fue rechazada.",
-        confirmButtonText: "Ok",
-      });
-      setDialogOpen(false);
-      cargarMensajes();
-    } catch (err) {
-      Swal.fire({
-        icon: "error",
-        title: "Error al rechazar",
-        text: errMsg(err),
-        confirmButtonText: "Ok",
-      });
-    }
+    cargarMensajes();
   };
 
   useEffect(() => {
@@ -483,8 +424,8 @@ const NotificacionesHistorial = ({ soloSolicitudes = false }) => {
         open={dialogOpen}
         onClose={() => setDialogOpen(false)}
         recarga={recargaSeleccionada}
-        onConfirmar={confirmarRecarga}
-        onRechazar={rechazarRecarga}
+        onConfirmar={(id) => resolverRecarga(id, "confirmar")}
+        onRechazar={(id) => resolverRecarga(id, "rechazar")}
       />
     </>
   );

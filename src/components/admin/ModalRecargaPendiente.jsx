@@ -1,6 +1,7 @@
 // src/components/admin/ModalRecargaPendiente.jsx
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
+  Alert,
   Dialog,
   DialogTitle,
   DialogContent,
@@ -35,18 +36,30 @@ import FingerprintRoundedIcon from "@mui/icons-material/FingerprintRounded";
 import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
 import ZoomOutMapRoundedIcon from "@mui/icons-material/ZoomOutMapRounded";
 
-import Swal from "../../layouts/panelAlert";
+import { toast } from "react-toastify";
 import { motion } from "framer-motion";
 
 import { TransformWrapper, TransformComponent } from "react-zoom-pan-pinch";
 
 const MotionPaper = motion(Paper);
 
-const blurActive = () => {
-  try {
-    const el = document?.activeElement;
-    if (el && typeof el.blur === "function") el.blur();
-  } catch {}
+const acciones = {
+  confirmar: {
+    titulo: "Confirmar recarga",
+    mensaje: "Se aplicará el saldo al usuario. ¿Deseas continuar?",
+    boton: "Sí, confirmar",
+    color: "success",
+    resultado: "Recarga confirmada y saldo aplicado.",
+    error: "No se pudo confirmar la recarga.",
+  },
+  rechazar: {
+    titulo: "Rechazar recarga",
+    mensaje: "La recarga quedará rechazada. ¿Deseas continuar?",
+    boton: "Sí, rechazar",
+    color: "error",
+    resultado: "Recarga rechazada.",
+    error: "No se pudo rechazar la recarga.",
+  },
 };
 
 const moneyMX = (v) => {
@@ -134,6 +147,10 @@ const ModalRecargaPendiente = ({ open, onClose, recarga, onConfirmar, onRechazar
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
 
   const [loadingAction, setLoadingAction] = useState(false);
+  const [accion, setAccion] = useState(null);
+  const [errorAccion, setErrorAccion] = useState("");
+  const accionEnCurso = useRef(false);
+  const confirmacion = acciones[accion];
   const [scalePct, setScalePct] = useState(100); // ✅ aquí guardamos el zoom
 
   const safeRecarga = recarga ?? {};
@@ -155,69 +172,30 @@ const ModalRecargaPendiente = ({ open, onClose, recarga, onConfirmar, onRechazar
       : "Fecha no disponible";
 
   const cerrar = () => {
-    blurActive();
-    onClose?.();
+    if (!accion && !accionEnCurso.current) onClose?.();
   };
 
-  const handleConfirmar = async () => {
-    if (loadingAction || !safeRecarga?.id) return;
-    blurActive();
-
-    const res = await Swal.fire({
-      icon: "question",
-      title: "Confirmar recarga",
-      text: "Se aplicará el saldo al usuario. ¿Deseas continuar?",
-      showCancelButton: true,
-      confirmButtonText: "Sí, confirmar",
-      cancelButtonText: "Cancelar",
-      reverseButtons: true,
-    });
-    if (!res.isConfirmed) return;
-
-    setLoadingAction(true);
-    try {
-      await onConfirmar?.(safeRecarga.id);
-      blurActive();
-      await Swal.fire({
-        icon: "success",
-        title: "Confirmada ✅",
-        text: "Recarga confirmada.",
-        timer: 1100,
-        showConfirmButton: false,
-      });
-    } finally {
-      setLoadingAction(false);
-    }
+  const cancelarAccion = () => {
+    if (accionEnCurso.current) return;
+    setAccion(null);
+    setErrorAccion("");
   };
 
-  const handleRechazar = async () => {
-    if (loadingAction || !safeRecarga?.id) return;
-    blurActive();
-
-    const res = await Swal.fire({
-      icon: "warning",
-      title: "Rechazar recarga",
-      text: "La recarga quedará rechazada. ¿Deseas continuar?",
-      showCancelButton: true,
-      destructive: true,
-      confirmButtonText: "Sí, rechazar",
-      cancelButtonText: "Cancelar",
-      reverseButtons: true,
-    });
-    if (!res.isConfirmed) return;
-
+  const ejecutarAccion = async () => {
+    const guardar = accion === "confirmar" ? onConfirmar : onRechazar;
+    if (!confirmacion || !guardar || !safeRecarga.id || accionEnCurso.current) return;
+    accionEnCurso.current = true;
     setLoadingAction(true);
+    setErrorAccion("");
     try {
-      await onRechazar?.(safeRecarga.id);
-      blurActive();
-      await Swal.fire({
-        icon: "success",
-        title: "Rechazada",
-        text: "La recarga fue rechazada.",
-        timer: 1100,
-        showConfirmButton: false,
-      });
+      await guardar(safeRecarga.id);
+      setAccion(null);
+      onClose?.();
+      toast.success(confirmacion.resultado);
+    } catch (error) {
+      setErrorAccion(error.response?.data?.message || error.response?.data?.error || confirmacion.error);
     } finally {
+      accionEnCurso.current = false;
       setLoadingAction(false);
     }
   };
@@ -225,6 +203,7 @@ const ModalRecargaPendiente = ({ open, onClose, recarga, onConfirmar, onRechazar
   if (!open) return null;
 
   return (
+    <>
     <Dialog
       open={open}
       onClose={cerrar}
@@ -232,8 +211,6 @@ const ModalRecargaPendiente = ({ open, onClose, recarga, onConfirmar, onRechazar
       maxWidth="md"
       fullWidth
       keepMounted
-      disableRestoreFocus
-      disableEnforceFocus
       PaperProps={{
         sx: {
           borderRadius: isMobile ? 0 : 4,
@@ -580,7 +557,7 @@ const ModalRecargaPendiente = ({ open, onClose, recarga, onConfirmar, onRechazar
             variant="outlined"
             color="error"
             disabled={loadingAction || !safeRecarga?.id}
-            onClick={handleRechazar}
+            onClick={() => setAccion("rechazar")}
             fullWidth={isMobile}
             sx={{ borderRadius: 3, fontWeight: 950, py: 1.1 }}
             startIcon={
@@ -594,7 +571,7 @@ const ModalRecargaPendiente = ({ open, onClose, recarga, onConfirmar, onRechazar
             variant="contained"
             color="success"
             disabled={loadingAction || !safeRecarga?.id}
-            onClick={handleConfirmar}
+            onClick={() => setAccion("confirmar")}
             fullWidth={isMobile}
             sx={{
               borderRadius: 3,
@@ -611,6 +588,35 @@ const ModalRecargaPendiente = ({ open, onClose, recarga, onConfirmar, onRechazar
         </Stack>
       </DialogActions>
     </Dialog>
+    <Dialog
+      open={Boolean(confirmacion)}
+      onClose={cancelarAccion}
+      fullWidth
+      maxWidth="xs"
+      aria-labelledby="confirmacion-recarga-titulo"
+      aria-describedby="confirmacion-recarga-mensaje"
+      slotProps={{ paper: { role: "alertdialog" } }}
+      sx={{ zIndex: (theme) => theme.zIndex.modal + 1 }}
+    >
+      <DialogTitle id="confirmacion-recarga-titulo">{confirmacion?.titulo}</DialogTitle>
+      <DialogContent>
+        <Typography id="confirmacion-recarga-mensaje">{confirmacion?.mensaje}</Typography>
+        {errorAccion && <Alert severity="error" sx={{ mt: 2 }}>{errorAccion}</Alert>}
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={cancelarAccion} disabled={loadingAction} autoFocus>Cancelar</Button>
+        <Button
+          variant="contained"
+          color={confirmacion?.color}
+          onClick={ejecutarAccion}
+          disabled={loadingAction}
+          startIcon={loadingAction ? <CircularProgress size={16} color="inherit" /> : undefined}
+        >
+          {loadingAction ? "Procesando…" : confirmacion?.boton}
+        </Button>
+      </DialogActions>
+    </Dialog>
+    </>
   );
 };
 

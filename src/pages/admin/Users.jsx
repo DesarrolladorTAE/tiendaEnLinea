@@ -49,11 +49,14 @@ import EmailRoundedIcon from "@mui/icons-material/EmailRounded";
 import LocalPhoneRoundedIcon from "@mui/icons-material/LocalPhoneRounded";
 import ShieldRoundedIcon from "@mui/icons-material/ShieldRounded";
 import PercentRoundedIcon from "@mui/icons-material/PercentRounded";
+import VisibilityOutlined from "@mui/icons-material/VisibilityOutlined";
 
 import { motion } from "framer-motion";
 import { toast } from "react-toastify";
+import { useSelector } from "react-redux";
 import axios from "../../axiosConfig";
 import UserModal from "../../components/admin/UserModal";
+import AccesoCuentaDialog from "../../components/admin/AccesoCuentaDialog";
 
 const MotionPaper = motion(Paper);
 const MotionCard = motion(Card);
@@ -93,6 +96,10 @@ function roleColor(role) {
 
 const Users = () => {
   const theme = useTheme();
+  const { user: administrador, token } = useSelector((state) => state.user);
+  const puedeAbrirCuenta = administrador?.role === "superadmin" && Boolean(token) &&
+    token !== localStorage.getItem("POS_TOKEN");
+  const [cuentaTemporal, setCuentaTemporal] = useState(null);
   const isMdUp = useMediaQuery(theme.breakpoints.up("md")); // ✅ md+ = tabla
   const isSmDown = useMediaQuery(theme.breakpoints.down("sm")); // ✅ móvil
 
@@ -148,6 +155,22 @@ const Users = () => {
   };
 
   const cerrarModal = () => setModalOpen(false);
+
+  const botonAccesoCuenta = (usuario) => {
+    if (!puedeAbrirCuenta || !usuario.role || safeStr(usuario.role).toLowerCase() === "superadmin") return null;
+    return (
+      <Tooltip title="Acceso temporal">
+        <IconButton
+          color="primary"
+          aria-label={`Acceso temporal a la cuenta de ${usuario.name || usuario.email || usuario.id}`}
+          onClick={() => setCuentaTemporal({ usuario, token })}
+          sx={{ borderRadius: 2, bgcolor: alpha(theme.palette.primary.main, 0.06), border: "1px solid", borderColor: "divider" }}
+        >
+          <VisibilityOutlined />
+        </IconButton>
+      </Tooltip>
+    );
+  };
 
   const handleGuardarUsuario = async (formData) => {
     try {
@@ -587,6 +610,7 @@ const Users = () => {
                             </Stack>
 
                             <Stack direction="row" spacing={0.5}>
+                              {botonAccesoCuenta(user)}
                               <Tooltip title="Editar">
                                 <IconButton
                                   component={motion.button}
@@ -774,6 +798,7 @@ const Users = () => {
 
                             <TableCell align="center">
                               <Stack direction="row" spacing={0.5} justifyContent="center">
+                                {botonAccesoCuenta(user)}
                                 <Tooltip title="Editar">
                                   <IconButton
                                     component={motion.button}
@@ -841,6 +866,14 @@ const Users = () => {
           </>
         )}
       </MotionPaper>
+
+      {puedeAbrirCuenta && cuentaTemporal?.token === token && (
+        <AccesoCuentaDialog
+          usuario={cuentaTemporal.usuario}
+          tokenAdmin={token}
+          onClose={() => setCuentaTemporal(null)}
+        />
+      )}
 
       {/* Modal Create/Edit */}
       <UserModal
