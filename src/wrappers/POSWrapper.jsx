@@ -6,6 +6,7 @@ import axiosClientPOS from "../config/axiosClientPOS";
 
 import POSDashboard from "../components/POSDashboard";
 import POSLoginModal from "../components/POSLoginModal";
+import ActiveSystemAnnouncements from "../components/ActiveSystemAnnouncements";
 import { posControlledEnabled, posServicesEnabled } from "../utils/posServices";
 // import SupportTicketButton from "../components/SupportTicketButton";
 
@@ -201,6 +202,7 @@ const POSWrapper = () => {
 
       {isAuthenticated === true && posLocationId && (
         <>
+          <ActiveSystemAnnouncements key={sessionRevision} client={axiosClientPOS} tokenKey="POS_TOKEN" />
           <POSDashboard
             key={posControlledEnabled ? JSON.stringify([posLocationId, posBranchId, sessionRevision]) : posLocationId}
             posName={posName}

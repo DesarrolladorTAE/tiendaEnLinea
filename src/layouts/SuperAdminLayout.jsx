@@ -3,6 +3,8 @@ import { Outlet } from "react-router-dom";
 import { Drawer, IconButton, Box } from "@mui/material";
 import MenuIcon from "@mui/icons-material/Menu";
 import Sidebar from "../pages/superadmin/Sidebar";
+import ActiveSystemAnnouncements from "../components/ActiveSystemAnnouncements";
+import axiosSuperadmin from "../config/axiosSuperadmin";
 
 const drawerWidth = 240;
 
@@ -15,6 +17,7 @@ const SuperAdminLayout = () => {
 
   return (
     <Box sx={{ display: "flex", height: "100vh", overflow: "hidden" }}>
+      <ActiveSystemAnnouncements client={axiosSuperadmin} tokenKey="SUPERADMIN_TOKEN" storage={window.sessionStorage} />
       <Box
         component="nav"
         sx={{

@@ -13,6 +13,7 @@ const superadminNavItems = [
   { path: "ventas", label: "Ventas", icon: PaymentsRoundedIcon },
   { path: "suscripciones", label: "Suscripciones", icon: CardMembershipRoundedIcon },
   { path: "notificaciones", label: "Notificaciones", icon: NotificationsActiveRoundedIcon },
+  { path: "avisos", label: "Avisos del sistema", icon: NotificationsActiveRoundedIcon },
   { path: "banners", label: "Banners", icon: PhotoLibraryRoundedIcon },
   { path: "app-versiones", label: "Apps POS", icon: AndroidRoundedIcon },
   {path: "planes", label: "Planes", icon: WorkspacePremiumRoundedIcon,},

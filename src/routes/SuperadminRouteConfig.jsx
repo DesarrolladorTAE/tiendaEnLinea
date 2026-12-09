@@ -5,6 +5,7 @@ import { Navigate } from "react-router-dom";
 const Dashboard = lazy(() => import("../pages/superadmin/Dashboard"));
 const Vista = lazy(() => import("../pages/superadmin/VistaSuscripcionesSuperAdmin"));
 const Notificaciones = lazy(() => import("../pages/superadmin/Notificaciones"));
+const SystemAnnouncementsPage = lazy(() => import("../pages/superadmin/SystemAnnouncementsPage"));
 const Banners = lazy(() => import("../pages/superadmin/Banners"));
 const Tiendas = lazy(() => import("../pages/superadmin/Tiendas"));
 const VentasSA = lazy(() => import("../pages/superadmin/VentasSA"));
@@ -18,6 +19,7 @@ export const superadminRouteConfig = [
   { path: "dashboard", element: <Dashboard /> },
   { path: "suscripciones", element: <Vista /> },
   { path: "notificaciones", element: <Notificaciones /> },
+  { path: "avisos", element: <SystemAnnouncementsPage /> },
   { path: "tiendas", element: <Tiendas /> },
   { path: "ventas", element: <VentasSA /> },
   { path: "banners", element: <Banners /> },

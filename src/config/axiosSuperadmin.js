@@ -22,7 +22,7 @@ axiosSuperadmin.interceptors.response.use(
   (err) => {
     const status = err.response?.status;
 
-    if (status === 401) {
+    if (status === 401 && !err.config?.__skipAuthRedirect) {
       // Redirige a login de panel si el token del superadmin expira
       window.location.href = "/panel";
     }

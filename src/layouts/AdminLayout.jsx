@@ -7,6 +7,7 @@ import Sidebar from "../pages/admin/Sidebar";
 import { TiendaProvider, useTienda } from "../context/TiendaContext";
 import { AdminUiProvider, useAdminUi } from "../context/AdminUiContext";
 import axiosClient from "../config/axiosClient";
+import ActiveSystemAnnouncements from "../components/ActiveSystemAnnouncements";
 import { hasPremiumCatalog, WHITE_LABEL_DEMO_PLAN } from "../utils/whiteLabelAccess";
 import { canAccessWorkers, storePlanId } from "../utils/storePlan";
 
@@ -78,6 +79,7 @@ const AdminContent = () => {
 
   return (
     <Box sx={{ display: "flex", height: "100vh", overflow: "hidden" }}>
+      {!isPosWorkspace && <ActiveSystemAnnouncements client={axiosClient} tokenKey="AUTH_TOKEN" />}
       {/* Sidebar fijo en desktop */}
       {!layoutHidden ? (
         <Box
