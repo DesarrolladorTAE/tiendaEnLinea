@@ -23,6 +23,7 @@ import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import PublicOnlyRoute from "./routes/PublicOnlyRoute.jsx";
 import TermsModal from "./components/modals/TermsModal";
+import AvisosDialog from "./components/account/AvisosDialog";
 import AdminRoutes from "./routes/AdminRoutes";
 import AdminLayout from "./layouts/AdminLayout";
 import PanelLayout from "./layouts/PanelLayout";
@@ -67,6 +68,7 @@ const LandingPage = lazy(() => import("./pages/landing/LandingPage.jsx"));
 
 //Pages Admin
 const Notifications = lazy(() => import("./pages/admin/Notifications.jsx"));
+const Avisos = lazy(() => import("./pages/admin/Avisos.jsx"));
 const Purchases = lazy(() => import("./pages/admin/Purchases.jsx"));
 const Users = lazy(() => import("./pages/admin/Users.jsx"));
 
@@ -89,6 +91,8 @@ const AppContent = () => {
   const location = useLocation();
   const user = useSelector((state) => state.user.user);
   const token = useSelector((state) => state.user.token);
+  const adminPath = useMatch("/admin/*");
+  const pos = Boolean(token && token === localStorage.getItem("POS_TOKEN"));
   const [showTermsModal, setShowTermsModal] = useState(false);
 
   // Detecta si estamos en la ruta de login
@@ -164,6 +168,14 @@ const AppContent = () => {
           onAccept={aceptarTerminos}
         />
       )}
+      {user && token && (
+        <AvisosDialog
+          key={token}
+          admin={Boolean(adminPath && !pos && ["admin", "superadmin"].includes(user.role))}
+          pos={pos}
+          bloqueado={isLoginRoute || !user.terminos || showTermsModal}
+        />
+      )}
       <ViewReady><Suspense fallback={<AppLoading />}>
         <Routes>
           {Object.entries(LEGACY_ROUTES).map(([from, to]) => <Route key={from} path={from} element={<Navigate to={{ pathname: to, search: location.search, hash: location.hash }} replace />} />)}
@@ -203,6 +215,7 @@ const AppContent = () => {
               <Route index element={<Navigate to="dashboard" replace />} />
               <Route path="dashboard" element={<Dashboard />} />
               <Route path="notifications" element={<Notifications />} />
+              <Route path="avisos" element={<Avisos />} />
               <Route path="purchases" element={<Purchases />} />
               <Route path="users" element={<Users />} />
             </Route>

@@ -17,6 +17,7 @@ import DashboardIcon from "@mui/icons-material/Dashboard";
 import PeopleIcon from "@mui/icons-material/People";
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
 import NotificationsIcon from "@mui/icons-material/Notifications";
+import CampaignOutlined from "@mui/icons-material/CampaignOutlined";
 import StorefrontIcon from "@mui/icons-material/Storefront";
 import LogoutIcon from "@mui/icons-material/Logout";
 import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
@@ -123,6 +124,7 @@ const Sidebar = ({ open, onClose, variant = "temporary" }) => {
       icon: <NotificationsIcon />,
       path: "/admin/notifications",
     },
+    { text: "Avisos generales", icon: <CampaignOutlined />, path: "/admin/avisos" },
   ];
 
   const handleLogout = () => {
