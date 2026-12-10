@@ -23,6 +23,27 @@ test("shows unassigned stock with and without warehouse quantities", () => {
   } finally { act(() => root.unmount()); }
 });
 
+test("distinguishes free sales from zero stock and displays warehouse quantities without duplicating the total", () => {
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  try {
+    const products = [
+      { id: 1, stock: null, sell_without_stock: true, warehouse_inventories: [] },
+      { id: 2, stock: 7, sell_without_stock: "1" },
+      { id: 3, stock: 0, sell_without_stock: false },
+      { id: 4, stock: 12.5, use_warehouse_inventory: true, warehouse_inventories: [
+        { warehouse_id: 1, warehouse_name: "Centro", qty: 10 },
+        { warehouse_id: 2, warehouse_name: "Norte", qty: 2.5 },
+      ] },
+    ];
+    act(() => root.render(<MemoryRouter><ProductTable products={products} /></MemoryRouter>));
+    const cells = [...host.querySelectorAll('[data-label="Stock"]')];
+    expect(cells.map(cell => cell.textContent.trim())).toEqual(["Libre", "Libre", "0", "Centro10Norte2.5"]);
+    expect(cells[0].querySelector('[title="Sin control de existencias"] svg')).not.toBeNull();
+  } finally { act(() => root.unmount()); }
+});
+
 test("replaces row numbers with SKU and OE, displays scoped warehouse quantities and preserves actions", () => {
   global.IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div"); document.body.appendChild(host);

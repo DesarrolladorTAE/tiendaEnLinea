@@ -106,12 +106,13 @@ export default function SatFields({ register, setValue, watch }) {
   return (
     <>
       {/* Unidad de Medida */}
-      <div className="position-relative col-md-6 mb-3">
-        <label className="form-label text-white">Unidad de Medida</label>
+      <div className="position-relative">
+        <label htmlFor="product-unit-search" className="form-label text-white">Unidad de medida</label>
         <input
+          id="product-unit-search"
           type="text"
-          className="form-control"
-          placeholder="Buscar unidad (ej. cajas, piezas, kg...)"
+          className="form-control bg-secondary border-secondary text-white"
+          placeholder="Pieza o kg"
           value={unidadMedidaInput}
           onChange={(e) => {
             const value = e.target.value;
@@ -127,12 +128,12 @@ export default function SatFields({ register, setValue, watch }) {
         <input type="hidden" {...register("unidad_medida_texto")} />
 
         {opcionesUnidadMedida.length > 0 && (
-          <div className="position-absolute bg-white border rounded shadow"
+          <div className="position-absolute bg-dark border border-secondary rounded shadow text-white"
             style={{ zIndex: 10, top: "100%", left: 0, right: 0, maxHeight: "200px", overflowY: "auto" }}>
             {opcionesUnidadMedida.map((item) => (
               <div
                 key={item.id}
-                className="px-2 py-1 text-dark hover-bg-light"
+                className="px-2 py-1 product-sat-option"
                 style={{ cursor: "pointer" }}
                 onClick={() => {
                   const valor = `${item.simbolo} - ${item.texto}`;
@@ -151,12 +152,13 @@ export default function SatFields({ register, setValue, watch }) {
       </div>
 
       {/* Clave Producto SAT */}
-      <div className="position-relative col-md-6 mb-3">
-        <label className="form-label text-white">Clave Producto/Servicio</label>
+      <div className="position-relative">
+        <label htmlFor="product-sat-search" className="form-label text-white">Clave SAT de producto</label>
         <input
+          id="product-sat-search"
           type="text"
-          className="form-control"
-          placeholder="Buscar clave SAT (ej. 10101502, perros...)"
+          className="form-control bg-secondary border-secondary text-white"
+          placeholder="Ej. 10101502"
           value={claveProdInput}
           onChange={(e) => {
             const value = e.target.value;
@@ -167,12 +169,12 @@ export default function SatFields({ register, setValue, watch }) {
         <input type="hidden" {...register("clave_producto_servicio")} />
 
         {opcionesClaveProducto.length > 0 && (
-          <div className="position-absolute bg-white border rounded shadow"
+          <div className="position-absolute bg-dark border border-secondary rounded shadow text-white"
             style={{ zIndex: 10, top: "100%", left: 0, right: 0, maxHeight: "200px", overflowY: "auto" }}>
             {opcionesClaveProducto.map((item) => (
               <div
                 key={item.clave}
-                className="px-2 py-1 text-dark hover-bg-light"
+                className="px-2 py-1 product-sat-option"
                 style={{ cursor: "pointer" }}
                 onClick={() => {
                   const valor = `${item.clave} - ${item.descripcion}`;
@@ -189,12 +191,13 @@ export default function SatFields({ register, setValue, watch }) {
       </div>
 
       {/* Clave Unidad SAT */}
-      <div className="position-relative col-md-6 mb-3">
-        <label className="form-label text-white">Clave Unidad</label>
+      <div className="position-relative">
+        <label htmlFor="product-sat-unit-search" className="form-label text-white">Clave SAT de unidad</label>
         <input
+          id="product-sat-unit-search"
           type="text"
-          className="form-control"
-          placeholder="Buscar unidad (ej. kilogramo, A41...)"
+          className="form-control bg-secondary border-secondary text-white"
+          placeholder="Ej. KGM"
           value={claveUnidadInput}
           onChange={(e) => {
             const value = e.target.value;
@@ -205,12 +208,12 @@ export default function SatFields({ register, setValue, watch }) {
         <input type="hidden" {...register("clave_unidad")} />
 
         {opcionesClaveUnidad.length > 0 && (
-          <div className="position-absolute bg-white border rounded shadow"
+          <div className="position-absolute bg-dark border border-secondary rounded shadow text-white"
             style={{ zIndex: 10, top: "100%", left: 0, right: 0, maxHeight: "200px", overflowY: "auto" }}>
             {opcionesClaveUnidad.map((item) => (
               <div
                 key={item.clave}
-                className="px-2 py-1 text-dark hover-bg-light"
+                className="px-2 py-1 product-sat-option"
                 style={{ cursor: "pointer" }}
                 onClick={() => {
                   const valor = `${item.clave} - ${item.descripcion}`;

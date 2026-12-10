@@ -80,3 +80,83 @@ test("classic product card shows image and price and adds the same inventory sel
     expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ product_id: 2, price: 85, quantity: 1 }));
   } finally { act(() => root.unmount()); host.remove(); }
 });
+
+test.each([false, true])("sells fractional tortillas with zero stock (classic: %s)", classic => {
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  const onAdd = jest.fn();
+  const product = { id: 12, name: "Tortillas", stock: 0, price: 25, sold_by_weight: true, pos_inventory: { unlimited_stock: true } };
+  const card = <ProductCard classic={classic} product={product} cart={[]} onAdd={onAdd}
+    getQuantityInCart={() => 0} getAvailableStock={productStock} getProductImage={() => null} />;
+  try {
+    act(() => root.render(classic ? card : <table><tbody>{card}</tbody></table>));
+    act(() => host.querySelector('[aria-label="Capturar peso de Tortillas"]').click());
+    const dialog = document.querySelector('[role="dialog"]');
+    const input = dialog.querySelector('input[inputmode="decimal"]');
+    act(() => {
+      input.value = "0.375";
+      Simulate.change(input);
+    });
+    expect(dialog.querySelector('button[type="submit"]').disabled).toBe(false);
+    act(() => Simulate.submit(input.form));
+    expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({
+      quantity: 0.375, warehouse_id: null, pos_inventory: { unlimited_stock: true },
+    }), product);
+  } finally { act(() => root.unmount()); host.remove(); }
+});
+
+test.each([false, true])("adds a simple product with zero stock (classic: %s)", classic => {
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  const onAdd = jest.fn();
+  const product = { id: 16, name: "Servicio", stock: 0, price: 25, sell_without_stock: true };
+  const card = <ProductCard classic={classic} product={product} cart={[]} onAdd={onAdd}
+    getQuantityInCart={() => 0} getAvailableStock={productStock} getProductImage={() => null} />;
+  try {
+    act(() => root.render(classic ? card : <table><tbody>{card}</tbody></table>));
+    const button = host.querySelector('[aria-label="Agregar Servicio"]');
+    expect(button.disabled).toBe(false);
+    act(() => button.click());
+    expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ product_id: 16, quantity: 1, sell_without_stock: true }));
+  } finally { act(() => root.unmount()); host.remove(); }
+});
+
+test.each([false, true])("converts the requested amount into weight using the discounted warehouse price (classic: %s)", classic => {
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  const onAdd = jest.fn();
+  const product = { id: 20, name: "Masa", price: 60, discount: 20, sold_by_weight: true, use_warehouse_inventory: true,
+    warehouse_inventories: [{ warehouse_id: 7, qty: "0.500", price: "50.00" }] };
+  const card = <ProductCard classic={classic} product={product} cart={[]} onAdd={onAdd}
+    getQuantityInCart={() => 0} getAvailableStock={productStock} getProductImage={() => null} />;
+  try {
+    act(() => root.render(classic ? card : <table><tbody>{card}</tbody></table>));
+    act(() => host.querySelector('[aria-label="Capturar peso de Masa"]').click());
+    const dialog = document.querySelector('[role="dialog"]');
+    act(() => [...dialog.querySelectorAll("button")].find(button => button.textContent === "Por importe").click());
+    const input = dialog.querySelector('input[inputmode="decimal"]');
+    const submit = dialog.querySelector('button[type="submit"]');
+    const change = value => act(() => { input.value = value; Simulate.change(input); });
+    change("14,001");
+    expect(submit.disabled).toBe(true);
+    change("21");
+    expect(submit.disabled).toBe(true);
+    expect(dialog.textContent).toContain("supera la existencia");
+    change("14,02");
+    expect(dialog.textContent).toContain("0.351 kg · Subtotal: $14.04 MXN");
+    expect(dialog.textContent).toContain("Subtotal ajustado al gramo más cercano");
+    change("14");
+    expect(dialog.textContent).toContain("0.350 kg · Subtotal: $14.00 MXN");
+    expect(submit.disabled).toBe(false);
+    act(() => Simulate.submit(input.form));
+    expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({
+      quantity: 0.350, warehouse_id: 7, original_price: 50, price: 40,
+    }), product);
+  } finally { act(() => root.unmount()); host.remove(); }
+});

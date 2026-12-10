@@ -57,6 +57,8 @@ import {
 import AssignWarehousesDialog from "./modals/AssignWarehousesDialog";
 import RequestQuoteOutlinedIcon from "@mui/icons-material/RequestQuoteOutlined";
 import ProductQuoteSettingsDialog from "../../components/productQuotes/ProductQuoteSettingsDialog";
+import QuickSaleSettingsDialog from "../../components/adminpos/QuickSaleSettingsDialog";
+import StarBorderRoundedIcon from "@mui/icons-material/StarBorderRounded";
 import AdminCashDialog from "../../components/cash/AdminCashDialog";
 import POSModulesDialog from "../../components/adminpos/POSModulesDialog";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
@@ -189,7 +191,8 @@ export default function POS() {
   // ✅ modal asignaciones
   const [assignOpen, setAssignOpen] = useState(false);
   const [cashPos, setCashPos] = useState(null);
-  const [quoteSettings, setQuoteSettings] = useState(false);
+  const [quoteSettingsPos, setQuoteSettingsPos] = useState(null);
+  const [quickSalePos, setQuickSalePos] = useState(null);
   const [modulesPos, setModulesPos] = useState(null);
   const [terminalStatus, setTerminalStatus] = useState(null);
   const [modulesRevision, setModulesRevision] = useState(0);
@@ -546,9 +549,6 @@ export default function POS() {
                   onChange={event => setQ(event.target.value)}
                   slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchRoundedIcon /></InputAdornment> } }} />
                 <Stack direction={{ xs: "column", sm: "row" }} gap={1} sx={{ flexShrink: 0 }}>
-                  <Button variant="outlined" startIcon={<RequestQuoteOutlinedIcon />} onClick={() => setQuoteSettings(true)} sx={outlinedAction}>
-                    Configurar cotizaciones
-                  </Button>
                   <Button variant="outlined" startIcon={<RefreshRoundedIcon />} onClick={() => { setModulesRevision(value => value + 1); void fetchPOS({ silent: false }); }} disabled={loading} sx={outlinedAction}>Recargar</Button>
                   <Button variant="contained" disableElevation startIcon={<AddRoundedIcon />} onClick={() => openEditor()}
                     disabled={!canCreate} sx={adminSectionPrimaryAction}>Nuevo POS</Button>
@@ -592,18 +592,17 @@ export default function POS() {
                             <Typography component="h2" fontWeight={800}>{pos.name?.trim() || "POS sin nombre"}</Typography>
                             <Typography variant="body2" color="text.secondary">{interfaceLabel(pos.interface_design)}</Typography>
                           </Box>
-                          {isDesktop ? (
-                            <IconButton aria-label={`Acciones de ${pos.name || "POS"}`} aria-haspopup="menu"
-                              aria-expanded={terminalMenu?.pos.id === pos.id}
-                              onClick={event => setTerminalMenu({ pos, anchor: event.currentTarget })}
-                              sx={{ border: "1px solid", borderColor: "divider", borderRadius: 2.5 }}>
-                              <MoreHorizRoundedIcon />
-                            </IconButton>
-                          ) : (
+                          {!isDesktop && (
                             <IconButton aria-label={`Editar ${pos.name || "POS"}`} onClick={() => openEditor(pos)}>
                               <EditRoundedIcon fontSize="small" />
                             </IconButton>
                           )}
+                          <IconButton aria-label={`Acciones de ${pos.name || "POS"}`} aria-haspopup="menu"
+                            aria-expanded={terminalMenu?.pos.id === pos.id}
+                            onClick={event => setTerminalMenu({ pos, anchor: event.currentTarget })}
+                            sx={{ border: "1px solid", borderColor: "divider", borderRadius: 2.5 }}>
+                            <MoreHorizRoundedIcon />
+                          </IconButton>
                         </Stack>
                         <Stack direction="row" gap={1} flexWrap="wrap">
                           <Chip size="small" variant="outlined" icon={<BadgeOutlinedIcon />} label={pos.code || "Sin código"} sx={{ maxWidth: "100%" }} />
@@ -627,7 +626,6 @@ export default function POS() {
                             <Button variant="outlined" onClick={() => setTerminalStatus({ pos })}>
                               {pos.is_active ? "Desactivar terminal" : "Activar terminal"}
                             </Button>}
-                          {hasVisibleQuotes(pos.id) && <Button variant="outlined" startIcon={<RequestQuoteOutlinedIcon />} onClick={() => setQuoteSettings(true)} sx={outlinedAction}>Cotizaciones</Button>}
                           {hasVisibleModule(pos.id, "cash") && <Button variant="outlined" startIcon={<PointOfSaleOutlinedIcon />} onClick={() => setCashPos(pos)} sx={outlinedAction}>Caja</Button>}
                         </>}
                       </Box>
@@ -644,6 +642,7 @@ export default function POS() {
         slotProps={{ list: { "aria-label": "Acciones del punto de venta" } }}>
         {terminalMenu && [
           { label: "Editar", Icon: EditRoundedIcon, action: openEditor },
+          { label: "Configurar cobro rápido", Icon: StarBorderRoundedIcon, action: setQuickSalePos },
           { label: "Accesos", Icon: VpnKeyRoundedIcon, action: openAccess },
           { label: "Asignar almacenes", Icon: WarehouseRoundedIcon, action: openAssignDialog },
           { label: "Módulos de este POS", Icon: TuneRoundedIcon, action: setModulesPos },
@@ -652,7 +651,7 @@ export default function POS() {
             Icon: LockOutlinedIcon,
             action: pos => setTerminalStatus({ pos }),
           }] : []),
-          ...(hasVisibleQuotes(terminalMenu.pos.id) ? [{ label: "Cotizaciones", Icon: RequestQuoteOutlinedIcon, action: () => setQuoteSettings(true) }] : []),
+          ...(hasVisibleQuotes(terminalMenu.pos.id) ? [{ label: "Configurar cotizaciones", Icon: RequestQuoteOutlinedIcon, action: setQuoteSettingsPos }] : []),
           ...(hasVisibleModule(terminalMenu.pos.id, "cash") ? [{ label: "Caja", Icon: PointOfSaleOutlinedIcon, action: setCashPos }] : []),
         ].map(({ label, Icon, action }) => (
           <MenuItem key={label} onClick={() => {
@@ -763,8 +762,10 @@ export default function POS() {
       )}
 
         {/* ✅ Modal de asignación */}
-        {quoteSettings && activeBranch?.id && <ProductQuoteSettingsDialog key={activeBranch.id} branch={activeBranch} onClose={() => setQuoteSettings(false)} />}
-        {cashPos && hasVisibleModule(cashPos.id, "cash") && <AdminCashDialog key={cashPos.id} pos={cashPos} onClose={() => setCashPos(null)} />}
+        {quoteSettingsPos && activeBranch?.id && hasVisibleQuotes(quoteSettingsPos.id) && <ProductQuoteSettingsDialog key={activeBranch.id} branch={activeBranch} onClose={() => setQuoteSettingsPos(null)} />}
+        {quickSalePos && activeBranch?.id && <QuickSaleSettingsDialog key={quickSalePos.id} pos={quickSalePos}
+          branchId={quickSalePos.branch_id ?? activeBranch.id} onClose={() => setQuickSalePos(null)} />}
+        {cashPos && hasVisibleModule(cashPos.id, "cash") && <AdminCashDialog key={cashPos.id} pos={cashPos} branchId={activeBranch?.id} onClose={() => setCashPos(null)} />}
         {modulesPos && <POSModulesDialog key={modulesPos.id} pos={modulesPos} onClose={() => setModulesPos(null)} onSaved={() => setModulesRevision((value) => value + 1)} />}
         <AssignWarehousesDialog
           open={assignOpen}

@@ -76,6 +76,7 @@ export default function ProductForm() {
       // ✅ Multi-almacén (WAREHOUSES)
       use_warehouse_inventory: false,
       sold_by_weight: false,
+      sell_without_stock: false,
       warehouse_inventories: [],
 
       // FUTURO
@@ -100,6 +101,7 @@ export default function ProductForm() {
     ...saveErrorFields.map(fieldGroup),
   ]);
   const hasError = (...fields) => fields.some((field) => invalidFields.has(field));
+  const sellWithoutStock = watch("sell_without_stock");
 
   function showNativeValidationError(event) {
     event.preventDefault();
@@ -176,50 +178,21 @@ export default function ProductForm() {
             </AccordionSection>
 
             {/* 2) Inventario y Descuento */}
-            <AccordionSection title="📦 Inventario y Descuento" hasError={hasError("sold_by_weight", "stock", "discount", "offerEnd", "batch_tracking_enabled", "expiration_required", "unidad_medida_id", "unidad_medida_texto", "clave_producto_servicio", "clave_producto_sat", "clave_unidad", "clave_unidad_sat")}>
-              <div className="form-check form-switch mb-3">
-                <label className="form-check-label">
-                  <input type="checkbox" className="form-check-input" {...register("sold_by_weight", {
-                    onChange: event => {
-                      if (event.target.checked) setValue("use_warehouse_inventory", true, { shouldDirty: true });
-                    },
-                  })} />
-                  Venta por peso
-                </label>
-                {watch("sold_by_weight") && <small className="d-block">Selecciona kg en Unidad de Medida. Captura el precio por 1 kg y las existencias en kg por almacén.</small>}
-              </div>
-              <div className="mb-3">
-                <label className="form-check">
-                  <input type="checkbox" className="form-check-input" {...register("batch_tracking_enabled")} />
-                  <span className="form-check-label">Controlar existencias por lote</span>
-                </label>
-                {watch("batch_tracking_enabled") && (
-                  <>
-                    <label className="form-check">
-                      <input type="checkbox" className="form-check-input" {...register("expiration_required")} />
-                      <span className="form-check-label">Exigir fecha exacta de caducidad en las entradas</span>
-                    </label>
-                    <p className="small mt-2 mb-0">
-                      {ui.id ? "Si el producto ya tiene existencias, activa el control mediante Apertura conciliada en Administrar lotes."
-                        : "El producto se crea con existencia cero. Registra el inventario desde Entradas de producto."}
-                    </p>
-                  </>
-                )}
-              </div>
+            <AccordionSection title="📦 Inventario y Descuento" hasError={hasError("sell_without_stock", "sold_by_weight", "stock", "discount", "offerEnd", "batch_tracking_enabled", "expiration_required", "unidad_medida_id", "unidad_medida_texto", "clave_producto_servicio", "clave_producto_sat", "clave_unidad", "clave_unidad_sat")}>
               <InventoryDiscountSection
                 control={control}
                 register={register}
                 errors={errors}
                 watch={watch}
                 setValue={setValue}
-                batchTrackingEnabled={ui.batchTrackingEnabled || watch("batch_tracking_enabled")}
+                batchTrackingEnabled={ui.batchTrackingEnabled}
                 hasVariants={ui.hasVariants}
                 isEdit={!!ui.id}
               />
             </AccordionSection>
 
             {/* 3) Variantes */}
-            {!ui.batchTrackingEnabled && !(ui.id && watch("batch_tracking_enabled")) && <AccordionSection title="🧩 Variantes" hasError={hasError("variants")}>
+            {!sellWithoutStock && !ui.batchTrackingEnabled && !(ui.id && watch("batch_tracking_enabled")) && <AccordionSection title="🧩 Variantes" hasError={hasError("variants")}>
               <VariantsSection
                 control={control}
                 register={register}
@@ -230,7 +203,7 @@ export default function ProductForm() {
             </AccordionSection>}
 
             {/* 4) Multi-almacenes (WAREHOUSES) */}
-            {!ui.batchTrackingEnabled && !(ui.id && watch("batch_tracking_enabled")) && <AccordionSection title="🏬 Multi-almacenes (Almacenes)" hasError={hasError("warehouse_inventories", "use_warehouse_inventory")}>
+            {!sellWithoutStock && !ui.batchTrackingEnabled && !(ui.id && watch("batch_tracking_enabled")) && <AccordionSection title="🏬 Multi-almacenes (Almacenes)" hasError={hasError("warehouse_inventories", "use_warehouse_inventory")}>
               <LocationsProductSection
                 control={control}
                 register={register}

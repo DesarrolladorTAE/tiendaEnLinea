@@ -31,6 +31,7 @@ import PendingSalesPOS from "./PendingSalePos";
 import PosLocationPrintSettings from "./POS/PosLocationPrintSettings";
 import CreditoFiadoPOS from "./CreditoFiadoPOS";
 import PosCashPage from "./cash/PosCashPage";
+import { classicCashAccent } from "./cash/classicCashStyles";
 import useCashStatus from "../hooks/POS/useCashStatus";
 import usePOSTerminal from "../hooks/POS/usePOSTerminal";
 import useVisiblePOSModules from "../hooks/POS/useVisiblePOSModules";
@@ -86,7 +87,7 @@ const classicCards = {
   facturas: { color: "#ad5007", description: "Consulta tus facturas" },
   clientes: { color: "#6037ad", description: "Consulta y administra clientes" },
   configuracion_pos: { color: "#107269", description: "Configura las opciones de la terminal" },
-  caja: { color: "#2647a5", description: "Abre y administra la caja" },
+  caja: { color: classicCashAccent, description: "Abre y administra la caja" },
 };
 
 const classicHistoryLinks = { venta: "Ventas", ventas_pendientes: "Pendientes", credito_fiado: "Crédito", facturas: "Facturas" };
@@ -335,7 +336,7 @@ export default function POSDashboard({ posName, posDesdeAdmin, posLocationId, po
         return <POSProductQuotes key={JSON.stringify([quoteBranchId, posLocationId, session])} branchId={quoteBranchId} posName={posName} posLocationId={posLocationId} classic={classic}
           checkout={{ start: startCheckout, finish: finishCheckout, verify: cash.verifyCheckout, refresh: cash.refresh }} />;
       case "caja":
-        return <PosCashPage cash={cash} posId={posLocationId} />;
+        return <PosCashPage key={posLocationId} cash={cash} posId={posLocationId} classic={classic} />;
       case "pedidos_web":
         return <OfflinePaymentsPage mode="pos" branchId={posBranchId} posLocationId={posLocationId} />;
       case "telorecargo":
@@ -475,14 +476,14 @@ export default function POSDashboard({ posName, posDesdeAdmin, posLocationId, po
           </Box>
         )}
         {classic && sectionId && !["venta", "historial"].includes(sectionId) && (
-          <Button variant="outlined" color={sectionId === "ventas_pendientes" ? "primary" : "success"}
+            <Button variant="outlined" color={["ventas_pendientes", "caja"].includes(sectionId) ? "primary" : "success"}
             startIcon={sectionId === "ventas_pendientes" ? <ArrowBackRoundedIcon /> : <DashboardRoundedIcon />}
             onClick={goToClassicMenu} sx={{ ...classicLink, mb: 2 }}>
             {sectionId === "ventas_pendientes" ? "Volver al panel" : "Regresar al Panel"}
           </Button>
         )}
         {!showClassicMenu && <>
-        <Typography id="pos-section-title" component={classic ? "h2" : "h1"} className={sectionId === "caja" ? undefined : "visually-hidden"} sx={{ color: "#1d2025", fontSize: { xs: 23, md: 29 }, fontWeight: 800, mb: 2, letterSpacing: "-.02em" }}>{section?.title ?? "Módulos del punto de venta"}</Typography>
+        <Typography id="pos-section-title" component={classic ? "h2" : "h1"} className={sectionId === "caja" && !classic ? undefined : "visually-hidden"} sx={{ color: "#1d2025", fontSize: { xs: 23, md: 29 }, fontWeight: 800, mb: 2, letterSpacing: "-.02em" }}>{section?.title ?? "Módulos del punto de venta"}</Typography>
         {cash.downloads?.pending && <Alert severity="info" sx={{ mb: 2 }}>Preparando el PDF y Excel del inventario inicial…</Alert>}
         {Boolean(failedDownloads?.length) && (
           <Alert severity="warning" sx={{ mb: 2 }} action={<Button color="inherit" onClick={() => cash.downloadOpening(cash.downloads.sessionId, failedDownloads)}>Reintentar</Button>}>

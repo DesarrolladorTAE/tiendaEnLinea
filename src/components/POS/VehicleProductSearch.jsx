@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Alert, Box, Button, Chip, CircularProgress, MenuItem, Pagination, Paper, Stack, TextField, Typography } from "@mui/material";
 import client from "../../config/axiosClientPOS";
 import { useVehicleRequest } from "../vehicles/VehicleRecordFields";
-import { productStock } from "../../utils/productInventory";
+import { hasUnlimitedPOSStock, productStock } from "../../utils/productInventory";
 import { compatibilityLabels, findPOSVehicleProduct, positivePOSId, vehicleSearchParams } from "../../utils/posVehicle";
 import ProductCard from "./ProductCard";
 import ProductsGrid from "./ProductsGrid";
@@ -113,11 +113,11 @@ export default function VehicleProductSearch({ terminal, records, order, scanned
           {(item.matching_compatibilities ?? []).map((match) => <Typography key={match.id} variant="body2">
             {match.vehicle_brand} {match.vehicle_model} · {match.year_from ?? "Sin inicio"}–{match.year_to ?? "Sin fin"}
           </Typography>)}
-          <Typography variant="body2">Disponible: {item.available_stock ?? "Sin confirmar"}</Typography>
+          <Typography variant="body2">{hasUnlimitedPOSStock(item) ? "Stock ilimitado" : `Disponible: ${item.available_stock ?? "Sin confirmar"}`}</Typography>
           <Typography variant="body2">{item.price == null ? "Precio al elegir variante o almacén" : `Precio preliminar: $${item.price}`}</Typography>
           {(item.variant_options ?? []).map((variant) => <Typography key={variant.id} variant="caption" display="block">{variant.name || variant.sku}</Typography>)}
         </Box>
-        <Button disabled={item.in_stock !== true} onClick={() => {
+        <Button disabled={!hasUnlimitedPOSStock(item) && item.in_stock !== true} onClick={() => {
           if (!["compatible", "universal"].includes(item.compatibility_status) && !window.confirm("La compatibilidad no está confirmada. ¿Continuar con la selección?")) return;
           setSelected(item.id);
         }}>Seleccionar</Button>
@@ -126,7 +126,7 @@ export default function VehicleProductSearch({ terminal, records, order, scanned
         {productAccessMessage ?? product.error.response?.data?.message ?? product.error.message}
       </Alert>}
       {selected === item.id && (product.loading ? <CircularProgress size={24} aria-label="Consultando catálogo POS" />
-        : product.data && productStock(product.data, { activeOnly: true }) > 0
+        : product.data && (hasUnlimitedPOSStock(product.data) || productStock(product.data, { activeOnly: true }) > 0)
           ? (cardProps.classic ? <ProductCard product={product.data} {...productCardProps} />
             : <ProductsGrid products={[product.data]} {...productCardProps} />)
           : !product.error && <Alert severity="warning">El catálogo POS no confirmó existencias autorizadas para este producto.</Alert>)}

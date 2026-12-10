@@ -84,3 +84,33 @@ test("registers a fully discounted product with no payment", async () => {
     host.remove();
   }
 });
+
+test("increases and edits the quantity of a product sold without stock", async () => {
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  client.get.mockResolvedValue({ data: [] });
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  function Harness() {
+    const [cart, setCart] = useState([{
+      id: 16, name: "Servicio", price: 25, quantity: 1, stock_available: 0, sell_without_stock: true,
+    }]);
+    return <Cart cart={cart} setCart={setCart} />;
+  }
+  try {
+    await act(async () => root.render(<Harness />));
+    const input = host.querySelector('input[aria-label="Piezas de Servicio"]');
+    const increment = host.querySelector('[aria-label="Aumentar cantidad"]');
+    expect(increment.disabled).toBe(false);
+    act(() => increment.click());
+    expect(input.value).toBe("2");
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "4");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(host.textContent).toContain("$100.00");
+  } finally {
+    act(() => root.unmount());
+    host.remove();
+  }
+});

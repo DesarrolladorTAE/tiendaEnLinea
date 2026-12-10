@@ -25,30 +25,37 @@ jest.mock("../../components/adminpos/POSModulesDialog", () => ({ onSaved }) => (
   <button onClick={onSaved}>Guardar visibilidad de prueba</button>
 ));
 
-test("Negocio puede configurar Cotizaciones por sucursal y conserva el acceso directo en terminales habilitadas", async () => {
+test("Negocio puede configurar Cotizaciones solo desde el menú de una terminal habilitada", async () => {
   global.IS_REACT_ACT_ENVIRONMENT = true;
   const settings = { accent_color: "#F5A623", valid_days: 7, footer_note: "Precios sujetos a confirmación." };
   let quoteVisible = false;
-  client.get.mockImplementation(async url => ({ data: { data: url.endsWith("/settings")
-    ? settings : url === "/branches/1/pos" ? [{ id: 10, name: "Terminal Uno" }]
-      : url === "/pos/modules/enabled" && quoteVisible ? [{ key: "product_quotes", visible: true }] : [] } }));
+  client.get.mockImplementation(async (url, options) => ({ data: { data: url.endsWith("/settings")
+    ? settings : url === "/branches/1/pos" ? [{ id: 10, name: "Terminal Uno" }, { id: 11, name: "Terminal Dos" }]
+      : url === "/pos/modules/enabled" && options?.params.pos_location_id === "10" && quoteVisible ? [{ key: "product_quotes", visible: true, enabled: true }] : [] } }));
   client.put.mockResolvedValue({ data: { settings } });
   const host = document.createElement("div");
   document.body.appendChild(host);
   const root = createRoot(host);
-  const button = () => [...host.querySelectorAll("button")].find(node => node.textContent === "Cotizaciones");
+  const quoteAction = () => [...document.querySelectorAll('[role="menuitem"]')].find(node => node.textContent === "Configurar cotizaciones");
+  const openMenu = name => act(() => host.querySelector(`[aria-label="Acciones de ${name}"]`).click());
+  const closeMenu = () => act(() => document.querySelector(".MuiMenu-root .MuiBackdrop-root").click());
   try {
     await act(async () => root.render(<MemoryRouter><POS /></MemoryRouter>));
-    expect(button()).toBeUndefined();
     const action = label => [...host.querySelectorAll("button")].find(node => node.textContent === label);
-    await act(async () => action("Configurar cotizaciones").click());
-    const branchDialog = document.querySelector('[aria-labelledby="quote-settings-title"]');
-    expect(branchDialog.textContent).toContain("Límites por plan");
-    await act(async () => branchDialog.querySelector('[aria-label="Cerrar configuración de cotizaciones"]').click());
+    expect(action("Configurar cotizaciones")).toBeUndefined();
+    openMenu("Terminal Uno");
+    expect(quoteAction()).toBeUndefined();
+    closeMenu();
     act(() => action("Módulos de este POS").click());
     quoteVisible = true;
     await act(async () => action("Guardar visibilidad de prueba").click());
-    await act(async () => button().click());
+    expect(action("Configurar cotizaciones")).toBeUndefined();
+    expect(action("Cotizaciones")).toBeUndefined();
+    openMenu("Terminal Dos");
+    expect(quoteAction()).toBeUndefined();
+    closeMenu();
+    openMenu("Terminal Uno");
+    await act(async () => quoteAction().click());
     const dialog = document.querySelector('[role="dialog"]');
     expect(dialog.textContent).toContain("Configuración de cotizaciones");
     expect(dialog.textContent).toContain("Centro");
@@ -66,7 +73,8 @@ test("Negocio puede configurar Cotizaciones por sucursal y conserva el acceso di
     expect(document.querySelector('[aria-labelledby="quote-settings-title"]')).toBeNull();
     quoteVisible = false;
     await act(async () => action("Guardar visibilidad de prueba").click());
-    expect(button()).toBeUndefined();
+    openMenu("Terminal Uno");
+    expect(quoteAction()).toBeUndefined();
   } finally {
     mockPlan = 2;
     act(() => root.unmount());

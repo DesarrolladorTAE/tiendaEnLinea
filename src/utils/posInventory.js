@@ -1,6 +1,16 @@
 import { confirmedWarehouses } from "./posVehicle";
 import { scopePOSProduct } from "./productInventory";
 
+export function getPOSProductImage(product) {
+  const { image, images, image_url: imageUrl } = product ?? {};
+  const candidates = [imageUrl, ...(Array.isArray(image) ? image : [image]), ...(Array.isArray(images) ? images : [])];
+  for (const candidate of candidates) {
+    const url = typeof candidate === "string" ? candidate : candidate?.url ?? candidate?.image_url ?? candidate?.path;
+    if (typeof url === "string" && url.trim()) return url.trim();
+  }
+  return null;
+}
+
 // my-products-by-pos1 is authenticated and scopes products to this POS.
 // When the backend also supplies warehouse_ids, intersect both sources explicitly.
 export async function fetchPOSScope(client) {

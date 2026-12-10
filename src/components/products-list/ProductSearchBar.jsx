@@ -14,7 +14,7 @@ const classicInput = {
   "& .MuiSelect-icon, & .MuiInputAdornment-root": { color: "#475569" },
 };
 
-const ProductSearchBar = ({ searchTerm, setSearchTerm, searchField = "all", setSearchField, showOeNumber = false, onFocus, onBlur, classic = false }) => {
+const ProductSearchBar = ({ searchTerm, setSearchTerm, searchField = "all", setSearchField, showOeNumber = false, onFocus, onBlur, classic = false, autoFocus = false }) => {
   return (
     <Box className={setSearchField ? "mb-3" : undefined} sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, gap: 1.5 }}>
       {setSearchField && <TextField select label="Buscar en" size="small" value={searchField} onChange={e => setSearchField(e.target.value)}
@@ -30,6 +30,7 @@ const ProductSearchBar = ({ searchTerm, setSearchTerm, searchField = "all", setS
         variant="outlined"
         size="small"
         label="Buscar productos"
+        autoFocus={autoFocus}
         value={searchTerm}
         onFocus={onFocus}
         onBlur={onBlur}

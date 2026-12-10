@@ -123,6 +123,19 @@ test.each([0, null, undefined])("confirms unassigned stock %s using the editor d
   expect(document.querySelector('[data-label="Stock"]').textContent).toBe("Sin almacén21");
 });
 
+test("shows Libre when an older listing or search omits the flag and the product detail confirms it", async () => {
+  const product = { id: 555, name: "Masa", stock: null, price: 22, profit_factor: null };
+  axiosClient.get.mockImplementation(async url =>
+    url === "/admin/productos/555" ? { data: { ...product, sell_without_stock: true } } :
+    url === "/products/search" ? page([product], 1) :
+    { data: url === "/admin/branches/123/products" ? [product] : [] }
+  );
+  mount(); await tick();
+  expect(document.querySelector('[data-label="Stock"]').textContent.trim()).toBe("Libre");
+  change("query", "Masa"); await tick();
+  expect(document.querySelector('[data-label="Stock"]').textContent.trim()).toBe("Libre");
+});
+
 test("keeps query and resets page when changing field or branch", async () => {
   mount(); await tick(); change("query", "SHNN0102"); await tick();
   act(() => Simulate.click(document.querySelector('[aria-label="Go to page 2"]'))); await tick();

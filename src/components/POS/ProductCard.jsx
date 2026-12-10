@@ -3,7 +3,7 @@ import React, { useMemo, useState, useEffect } from "react";
 import WeightProductDialog from "./WeightProductDialog";
 import { isSoldByWeight } from "../../utils/posWeight";
 import { salePriceAfterDiscount } from "../../utils/posSalePrice";
-import { productStock, hasProductVariants, usesWarehouses, variantStock, activeVariant } from "../../utils/productInventory";
+import { productStock, hasProductVariants, hasUnlimitedPOSStock, usesWarehouses, variantStock, activeVariant } from "../../utils/productInventory";
 import {
   Paper,
   TableCell,
@@ -91,6 +91,7 @@ export default function ProductCard({
   const useWh = usesWarehouses(product);
 
   const weighted = isSoldByWeight(product);
+  const unlimited = hasUnlimitedPOSStock(product);
   const [openWeight, setOpenWeight] = useState(false);
   const [openVariants, setOpenVariants] = useState(false);
 
@@ -196,7 +197,7 @@ export default function ProductCard({
     }
 
     // ✅ no almacenes: agrega normal
-    if (qtyInCartSimple >= globalStock) return;
+    if (!unlimited && qtyInCartSimple >= globalStock) return;
 
     onAdd({
       ...product,
@@ -431,12 +432,12 @@ export default function ProductCard({
             ${money(originalPrice)}{weighted && "/kg"}
           </Typography>}
         </Stack>}
-        stock={<Chip size="small" label={`Físico: ${stock ?? "-"}${weighted && stock != null ? " kg" : ""}`} sx={{
+        stock={<Chip size="small" label={unlimited ? "Stock ilimitado" : `Físico: ${stock ?? "-"}${weighted && stock != null ? " kg" : ""}`} sx={{
           fontWeight: 800, bgcolor: "#e0f5ed", color: "#155e48", maxWidth: "100%",
           height: { xs: "auto", md: 24 }, minHeight: 24,
           "& .MuiChip-label": { whiteSpace: { xs: "normal", md: "nowrap" }, overflowWrap: { xs: "anywhere", md: "normal" } },
         }} />}>
-        <Button variant="contained" startIcon={<ShoppingCartRoundedIcon />} disabled={!hasVariants && (stock === null || pieces >= stock)} onClick={selectProduct} aria-label={actionLabel} sx={classicProductAction}>{weighted ? "Capturar peso" : hasVariants ? "Ver variantes" : "Agregar"}</Button>
+        <Button variant="contained" startIcon={<ShoppingCartRoundedIcon />} disabled={!unlimited && !hasVariants && (stock === null || pieces >= stock)} onClick={selectProduct} aria-label={actionLabel} sx={classicProductAction}>{weighted ? "Capturar peso" : hasVariants ? "Ver variantes" : "Agregar"}</Button>
       </ClassicProductCard> : <TableRow hover>
         <TableCell sx={{ overflowWrap: "anywhere", color: "text.secondary" }}>
           <Stack direction="row" spacing={1} alignItems="center">
@@ -446,7 +447,7 @@ export default function ProductCard({
         </TableCell>
         <TableCell sx={{ overflowWrap: "anywhere" }}>
           <ButtonBase
-            disabled={!hasVariants && (stock === null || pieces >= stock)}
+            disabled={!unlimited && !hasVariants && (stock === null || pieces >= stock)}
             onClick={selectProduct}
             aria-label={actionLabel}
             sx={{
@@ -467,7 +468,7 @@ export default function ProductCard({
             </Box>
           </ButtonBase>
         </TableCell>
-        <TableCell align="right" sx={{ fontWeight: 800, color: "text.primary", overflowWrap: { xs: "anywhere", md: "normal" } }}>{stock ?? "—"}{weighted && stock != null && " kg"}</TableCell>
+        <TableCell align="right" sx={{ fontWeight: 800, color: "text.primary", overflowWrap: { xs: "anywhere", md: "normal" } }}>{unlimited ? "Ilimitado" : `${stock ?? "—"}${weighted && stock != null ? " kg" : ""}`}</TableCell>
       </TableRow>}
 
       {/* MODAL ALMACÉN (producto simple multi) — solo aparece si hay 2+ almacenes */}

@@ -37,6 +37,7 @@ import PaymentsRoundedIcon from "@mui/icons-material/PaymentsRounded";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
 import PaymentMethodButton, { paymentMethods as METHODS, paymentDetailsStyle } from "./PaymentMethodButton";
 import { availableWeight, isSoldByWeight, weightError, weightInGrams, weightedSubtotal } from "../../utils/posWeight";
+import { hasUnlimitedPOSStock } from "../../utils/productInventory";
 import PersonAddAlt1RoundedIcon from "@mui/icons-material/PersonAddAlt1Rounded";
 
 import ModalCambioDescuento from "./ModalCambioDescuento";
@@ -858,6 +859,7 @@ export default function CartSidebar({
                 {cart.map((item) => {
                   const cartKey = getCartKey(item);
                   const weighted = isSoldByWeight(item);
+                  const unlimited = hasUnlimitedPOSStock(item);
                   const available = weighted ? availableWeight(item, cart, cartKey) : null;
                   const error = weighted ? weightError(weightInGrams(item.inputValue ?? item.quantity), available) : "";
 
@@ -931,7 +933,7 @@ export default function CartSidebar({
                               size="small"
                               value={item.inputValue ?? Number(item.quantity).toFixed(3)}
                               error={Boolean(error)}
-                              helperText={`Disponible: ${(available / 1000).toFixed(3)} kg${error ? ` · ${error}` : ""}`}
+                              helperText={error || (Number.isFinite(available) ? `Disponible: ${(available / 1000).toFixed(3)} kg` : "Stock ilimitado")}
                               inputProps={{ inputMode: "decimal", "aria-label": `Peso en kg de ${item.display_name || item.name}` }}
                               onChange={event => {
                                 const inputValue = event.target.value;
@@ -987,7 +989,7 @@ export default function CartSidebar({
                                 const val = e.target.value;
                                 if (/^\d*\.?\d*$/.test(val)) {
                                   const qty = val === "" || val === "." ? 0 : parseFloat(val);
-                                  if (qty > Number(item.stock_available ?? 0)) {
+                                  if (!unlimited && qty > Number(item.stock_available ?? 0)) {
                                     showError("La cantidad supera las existencias de la variante y almacén seleccionados.");
                                     return;
                                   }
@@ -1027,7 +1029,7 @@ export default function CartSidebar({
                             <IconButton
                               size="small"
                               aria-label="Aumentar cantidad"
-                              disabled={Math.floor(Number(item.quantity)) + 1 > Number(item.stock_available ?? 0)}
+                              disabled={!unlimited && Math.floor(Number(item.quantity)) + 1 > Number(item.stock_available ?? 0)}
                               onClick={() => {
                                 setCart((prev) =>
                                   prev.map((prod) =>

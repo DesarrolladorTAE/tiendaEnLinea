@@ -9,6 +9,10 @@ import HistoryOutlinedIcon from "@mui/icons-material/HistoryOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import AccountBalanceWalletOutlinedIcon from "@mui/icons-material/AccountBalanceWalletOutlined";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
+import LayersOutlinedIcon from "@mui/icons-material/LayersOutlined";
+import NumbersOutlinedIcon from "@mui/icons-material/NumbersOutlined";
+import QrCode2OutlinedIcon from "@mui/icons-material/QrCode2Outlined";
+import WarehouseOutlinedIcon from "@mui/icons-material/WarehouseOutlined";
 import PaymentsOutlinedIcon from "@mui/icons-material/PaymentsOutlined";
 import PointOfSaleOutlinedIcon from "@mui/icons-material/PointOfSaleOutlined";
 import ScheduleOutlinedIcon from "@mui/icons-material/ScheduleOutlined";
@@ -17,22 +21,40 @@ import ChevronRightOutlinedIcon from "@mui/icons-material/ChevronRightOutlined";
 import TrendingFlatOutlinedIcon from "@mui/icons-material/TrendingFlatOutlined";
 import { cashBusinessDate, cashDateTime, cashError, cashMoney, cashTimeZone, downloadCashReport } from "../../utils/cashControl";
 import { getPOSSaleStatus } from "../POS/saleStatus";
+import { NixtamalReconciliation, NixtamalSummary } from "./Nixtamal";
+import { classicCashAccent, classicCashCard, classicCashHeader, classicCashIcon, classicCashInset, classicCashOutline } from "./classicCashStyles";
 
 const detailPanel = { p: { xs: 1.5, sm: 2.5 }, borderRadius: 3, borderColor: "#dbe4ed", minWidth: 0 };
 const buttonSx = { minHeight: 44, borderRadius: 2, textTransform: "none", fontWeight: 700 };
+const reportHeader = { p: { xs: 2, sm: 3 }, borderRadius: 3, bgcolor: "#182738", color: "#fff", borderTop: "3px solid #ffc107" };
+const reportIcon = { display: "grid", placeItems: "center", flexShrink: 0, width: 40, height: 40, borderRadius: 2, bgcolor: "#ffc107", color: "#182738" };
+const inventoryColumns = ["SKU", "Producto", "Variante", "Almacén", "Cantidad"];
+const inventoryIcons = {
+  SKU: QrCode2OutlinedIcon,
+  Producto: Inventory2OutlinedIcon,
+  Variante: LayersOutlinedIcon,
+  "Almacén": WarehouseOutlinedIcon,
+  Cantidad: NumbersOutlinedIcon,
+};
+const quantityFormat = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 6 });
 
 function DifferenceChip({ value }) {
   if (typeof value !== "boolean") return null;
   return <Chip size="small" color={value ? "error" : "success"} label={value ? "Con diferencia" : "Sin diferencia"} sx={{ alignSelf: "start", fontWeight: 700 }} />;
 }
 
-function CashTable({ columns, children, keepTable = false }) {
+function CashTable({ columns, children, keepTable = false, inventoryCards = false }) {
   const mobileLabels = Object.fromEntries(columns.map((label, index) => [
     `& td:nth-of-type(${index + 1})::before`, { content: JSON.stringify(label) },
   ]));
   return (
     <TableContainer component={Paper} variant="outlined" tabIndex={keepTable ? 0 : undefined} role={keepTable ? "region" : undefined} aria-label={keepTable ? "Tabla de cortes de caja" : undefined} sx={(theme) => ({
       maxHeight: { sm: 360 }, borderRadius: 2, "& thead th": { bgcolor: "#edf3f9", color: "#273c51", fontWeight: 700 },
+      ...(inventoryCards && {
+        borderColor: "#cfe0f5", "& thead th": { bgcolor: "#e9f2ff", color: classicCashAccent, fontWeight: 800 },
+        "& th, & td": { px: 1.25, py: 0.75, overflowWrap: "anywhere" },
+        "& tbody tr:nth-of-type(even)": { bgcolor: "#f7faff" },
+      }),
       ...(keepTable ? { "& table": { minWidth: 580 }, "& tbody tr:nth-of-type(even)": { bgcolor: "#f7fafc" } } : {
       [theme.breakpoints.down("sm")]: {
         border: 0, bgcolor: "transparent",
@@ -42,35 +64,73 @@ function CashTable({ columns, children, keepTable = false }) {
         "& td": { display: "grid", gridTemplateColumns: "minmax(76px, 35%) minmax(0, 1fr)", gap: 1, px: 0.5, py: 0.75, border: 0, overflowWrap: "anywhere" },
         "& td::before": { fontWeight: 700, color: "#425b72" },
         ...mobileLabels,
+        ...(inventoryCards && {
+          "& tbody tr": { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 0.5, p: 1, mb: 0.75,
+            border: "1px solid #cfe0f5", borderRadius: 2, bgcolor: "#f7faff" },
+          "& td": { display: "block", minWidth: 0, textAlign: "left", p: 0.25, border: 0, overflowWrap: "anywhere" },
+          "& td::before": { display: "block", fontSize: "0.7rem", color: "#425b72", fontWeight: 700 },
+          "& td:nth-of-type(2)": { gridRow: 1, gridColumn: "1 / -1" },
+          "& td:nth-of-type(2)::before": { display: "none" },
+          "& td:nth-of-type(3)": { gridColumn: 1, gridRow: 3 },
+          "& td:nth-of-type(3)[data-empty='true']": { display: "none" },
+          "& td:nth-of-type(5)": { gridColumn: 2, gridRow: 3, textAlign: "right" },
+        }),
       } }),
     })}>
       <Table size="small" stickyHeader role="table">
-        <TableHead role="rowgroup"><TableRow role="row">{columns.map((column) => <TableCell key={column} scope="col">{column}</TableCell>)}</TableRow></TableHead>
+        <TableHead role="rowgroup"><TableRow role="row">{columns.map(column => {
+          const Icon = inventoryCards ? inventoryIcons[column] : null;
+          return (
+            <TableCell key={column} scope="col" align={inventoryCards && column === "Cantidad" ? "right" : "left"}>
+              {Icon ? (
+                <Stack direction="row" alignItems="center" gap={0.5} justifyContent={column === "Cantidad" ? "flex-end" : "flex-start"}>
+                  <Icon sx={{ flexShrink: 0, fontSize: 16 }} />{column}
+                </Stack>
+              ) : column}
+            </TableCell>
+          );
+        })}</TableRow></TableHead>
         <TableBody role="rowgroup">{children}</TableBody>
       </Table>
     </TableContainer>
   );
 }
 
-function Inventory({ title, snapshot }) {
+function Inventory({ title, snapshot, classic }) {
   return (
-    <Stack component={Paper} variant="outlined" sx={detailPanel} spacing={1.5}>
-      <Stack direction="row" spacing={1} alignItems="center">
-        <Inventory2OutlinedIcon sx={{ color: "#25618a" }} />
-        <Typography component="h3" variant="subtitle1" fontWeight={800}>{title}</Typography>
+    <Stack component={Paper} variant="outlined" sx={classic ? { ...detailPanel, borderColor: "#cfe0f5", p: { xs: 1.25, sm: 1.75 } } : detailPanel}
+      spacing={classic ? 1 : 1.5}>
+      <Stack direction="row" gap={1} alignItems="center" useFlexGap flexWrap="wrap">
+        {classic ? <Box sx={{ ...classicCashIcon, width: 34, height: 34 }}><Inventory2OutlinedIcon fontSize="small" /></Box>
+          : <Inventory2OutlinedIcon sx={{ color: "#25618a" }} />}
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Typography component="h3" variant="subtitle1" fontWeight={800}>{title}</Typography>
+          {classic && snapshot?.captured_at && <Typography variant="caption" color="text.secondary">{cashDateTime(snapshot.captured_at)}</Typography>}
+        </Box>
       </Stack>
       {!snapshot ? <Typography color="text.secondary">Captura pendiente.</Typography> : (
         <>
-          <Typography variant="body2" color="text.secondary">Capturado el {cashDateTime(snapshot.captured_at)}</Typography>
+          {!classic && <Typography variant="body2" color="text.secondary">Capturado el {cashDateTime(snapshot.captured_at)}</Typography>}
           {snapshot.items?.length ? (
-            <CashTable columns={["SKU", "Producto", "Variante", "Almacén", "Cantidad"]}>
+            <CashTable columns={inventoryColumns} inventoryCards={classic}>
               {snapshot.items.map((item) => (
                 <TableRow role="row" key={[item.product_id, item.variant_id, item.warehouse_id].join("/")}>
-                  <TableCell>{item.sku || "—"}</TableCell>
-                  <TableCell>{item.product}</TableCell>
-                  <TableCell>{item.variant || "—"}</TableCell>
+                  <TableCell sx={classic ? { fontVariantNumeric: "tabular-nums" } : undefined}>{item.sku || "—"}</TableCell>
+                  <TableCell>{classic ? (
+                    <Stack direction="row" alignItems="center" spacing={0.5}>
+                      <Inventory2OutlinedIcon sx={{ display: { sm: "none" }, flexShrink: 0, fontSize: 16, color: classicCashAccent }} />
+                      <Typography variant="body2" fontWeight={800} sx={{ overflowWrap: "anywhere" }}>{item.product}</Typography>
+                    </Stack>
+                  ) : item.product}</TableCell>
+                  <TableCell data-empty={!item.variant}>{item.variant || "—"}</TableCell>
                   <TableCell>{item.warehouse || "—"}</TableCell>
-                  <TableCell>{item.quantity}</TableCell>
+                  <TableCell align={classic ? "right" : "left"}>
+                    {classic ? <Chip size="small" label={item.quantity != null && Number.isFinite(Number(item.quantity))
+                      ? quantityFormat.format(item.quantity) : item.quantity ?? "—"} sx={{
+                      height: "auto", minHeight: 22, maxWidth: "100%", bgcolor: "#e3edfd", color: classicCashAccent, fontWeight: 800,
+                      "& .MuiChip-label": { px: 0.875, whiteSpace: "normal", overflowWrap: "anywhere" },
+                    }} /> : item.quantity}
+                  </TableCell>
                 </TableRow>
               ))}
             </CashTable>
@@ -81,10 +141,12 @@ function Inventory({ title, snapshot }) {
   );
 }
 
-export function CashReport({ client, path, report, opening = false }) {
+export function CashReport({ client, path, report, opening = false, classic }) {
   const [download, setDownload] = useState("");
   const [error, setError] = useState("");
   const { session, inventory, sales, payments_by_method: methods } = report;
+  const production = report.nixtamal ?? session.nixtamal;
+  const tortillaConfig = report.tortilla_config ?? session.tortilla_config;
   const hasDifference = report.has_difference ?? session.has_difference;
   const exportFile = async (format, initial) => {
     setDownload(`${format}-${initial}`);
@@ -98,7 +160,7 @@ export function CashReport({ client, path, report, opening = false }) {
     }
   };
   const exports = (initial) => ["pdf", "xlsx"].map((format) => (
-    <Button key={format} sx={buttonSx} startIcon={<FileDownloadOutlinedIcon />} variant="outlined" disabled={Boolean(download)} onClick={() => exportFile(format, initial)}>
+    <Button key={format} sx={classic ? classicCashOutline : buttonSx} startIcon={<FileDownloadOutlinedIcon />} variant="outlined" disabled={Boolean(download)} onClick={() => exportFile(format, initial)}>
       {download === `${format}-${initial}` ? "Descargando…" : `${initial ? "Inventario inicial" : "Corte"} · ${format === "pdf" ? "PDF" : "Excel"}`}
     </Button>
   ));
@@ -113,12 +175,12 @@ export function CashReport({ client, path, report, opening = false }) {
 
   return (
     <Stack spacing={2} sx={{ minWidth: 0 }}>
-      <Stack spacing={1.5} sx={{ p: { xs: 2, sm: 3 }, borderRadius: 3, bgcolor: "#182738", color: "#fff", borderTop: "3px solid #ffc107" }}>
+      <Stack spacing={1.5} sx={classic ? classicCashHeader : reportHeader}>
         <Stack direction="row" alignItems="center" spacing={1.25}>
-          <Box sx={{ display: "grid", placeItems: "center", flexShrink: 0, width: 40, height: 40, borderRadius: 2, bgcolor: "#ffc107", color: "#182738" }}><ReceiptLongOutlinedIcon /></Box>
+          <Box sx={classic ? classicCashIcon : reportIcon}><ReceiptLongOutlinedIcon /></Box>
           <Typography component="h2" variant="h6" sx={{ color: "inherit", fontWeight: 800 }}>{opening ? "Reporte de apertura" : "Reporte de caja"} #{session.id}</Typography>
         </Stack>
-        <Stack direction={{ xs: "column", sm: "row" }} gap={{ xs: 0.5, sm: 3 }} sx={{ "& .MuiTypography-root": { color: "#fff" } }}>
+        <Stack direction={{ xs: "column", sm: "row" }} gap={{ xs: 0.5, sm: 3 }} sx={{ "& .MuiTypography-root": { color: "inherit" } }}>
           <Typography variant="body2">Apertura · {cashDateTime(session.opened_at)}</Typography>
           <Typography variant="body2">{session.closed_at ? `Corte · ${cashDateTime(session.closed_at)}` : "Sesión abierta"}</Typography>
         </Stack>
@@ -173,8 +235,14 @@ export function CashReport({ client, path, report, opening = false }) {
           </Stack>
         </>
       )}
-      <Inventory title="Inventario inicial" snapshot={opening ? inventory : inventory?.opening} />
-      {!opening && <Inventory title="Inventario final" snapshot={inventory?.closing} />}
+      {(production || tortillaConfig?.maize_product_id || session.estimated_closing_nixtamal_kg != null) && (
+        <Stack component={Paper} variant="outlined" sx={detailPanel} spacing={1.5}>
+          <NixtamalSummary production={production} config={tortillaConfig} classic={classic} />
+          {!opening && <NixtamalReconciliation report={report} production={production ?? {}} classic={classic} />}
+        </Stack>
+      )}
+      <Inventory title="Inventario inicial" snapshot={opening ? inventory?.opening ?? inventory : inventory?.opening} classic={classic} />
+      {!opening && <Inventory title="Inventario final" snapshot={inventory?.closing} classic={classic} />}
     </Stack>
   );
 }
@@ -194,7 +262,35 @@ function mexicoMidnight(date) {
   return `${date}T00:00:00${offset || "+00:00"}`;
 }
 
-export function CashHistory({ client, path }) {
+function ClassicCashSessions({ sessions, openReport }) {
+  return (
+    <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))", lg: "repeat(3, minmax(0, 1fr))" }, gap: 1.5 }}>
+      {sessions.map(session => (
+        <Stack key={session.id} component="article" aria-label={`Sesión de caja #${session.id}`} spacing={1.25}
+          sx={{ ...classicCashCard, p: 1.5, borderTop: `3px solid ${classicCashAccent}` }}>
+          <Stack direction="row" useFlexGap flexWrap="wrap" justifyContent="space-between" alignItems="center" gap={0.75}>
+            <Stack direction="row" alignItems="center" spacing={0.75}>
+              <ReceiptLongOutlinedIcon fontSize="small" sx={{ color: classicCashAccent }} />
+              <Typography component="h3" fontWeight={800}>Sesión #{session.id}</Typography>
+            </Stack>
+            <Chip size="small" label={session.closed_at ? "Cerrada" : "Abierta"} color={session.closed_at ? "default" : "success"} />
+          </Stack>
+          <Stack component="dl" spacing={0.5} sx={{ ...classicCashInset, m: 0 }}>
+            <Typography component="dt" variant="caption" color="text.secondary">Apertura</Typography>
+            <Typography component="dd" variant="body2" sx={{ m: 0 }}>{cashDateTime(session.opened_at)}</Typography>
+            <Typography component="dt" variant="caption" color="text.secondary">Corte</Typography>
+            <Typography component="dd" variant="body2" sx={{ m: 0 }}>{session.closed_at ? cashDateTime(session.closed_at) : "Pendiente"}</Typography>
+          </Stack>
+          <DifferenceChip value={session.has_difference} />
+          <Button sx={classicCashOutline} variant="outlined" startIcon={<ReceiptLongOutlinedIcon />}
+            onClick={() => openReport(session.id)} aria-label={`Ver reporte de caja ${session.id}`}>Ver reporte</Button>
+        </Stack>
+      ))}
+    </Box>
+  );
+}
+
+export function CashHistory({ client, path, classic }) {
   const today = cashBusinessDate();
   const weekday = new Date(`${today}T00:00:00Z`).getUTCDay();
   const currentWeek = shiftDate(today, -((weekday + 6) % 7));
@@ -246,9 +342,9 @@ export function CashHistory({ client, path }) {
   };
   return (
     <Stack spacing={2}>
-      {!id && <Stack direction="row" alignItems="center" spacing={1.5} sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 3, bgcolor: "#182738", color: "#fff", borderTop: "3px solid #ffc107" }}>
-        <Box sx={{ display: "grid", placeItems: "center", flexShrink: 0, width: 40, height: 40, borderRadius: 2, bgcolor: "#ffc107", color: "#182738" }}><HistoryOutlinedIcon /></Box>
-        <Box><Typography component="h2" variant="h6" sx={{ color: "inherit", fontWeight: 800 }}>Historial de cortes</Typography><Typography variant="body2" sx={{ color: "#d6e2ef" }}>Consulta las aperturas, los cortes y el reporte de cada sesión.</Typography></Box>
+      {!id && <Stack direction="row" alignItems="center" spacing={1.5} sx={classic ? classicCashHeader : reportHeader}>
+        <Box sx={classic ? classicCashIcon : reportIcon}><HistoryOutlinedIcon /></Box>
+        <Box><Typography component="h2" variant="h6" sx={{ color: "inherit", fontWeight: 800 }}>Historial de cortes</Typography><Typography variant="body2" sx={{ color: classic ? "text.secondary" : "#d6e2ef" }}>Consulta las aperturas, los cortes y el reporte de cada sesión.</Typography></Box>
       </Stack>}
       {!id && (
         <Stack direction={{ xs: "column", sm: "row" }} gap={1} alignItems={{ sm: "center" }} justifyContent="space-between" sx={{ p: 1.5, bgcolor: "#eef4f9", borderRadius: 2 }}>
@@ -273,11 +369,11 @@ export function CashHistory({ client, path }) {
       {!current && <CircularProgress size={24} aria-label="Cargando historial" />}
       {current?.error && <Alert severity="error" action={<Button color="inherit" onClick={() => setAttempt(attempt + 1)}>Reintentar</Button>}>{current.error}</Alert>}
       {id && current?.data && (
-        <CashReport key={id} client={client} path={path} report={current.data} />
+        <CashReport key={id} client={client} path={path} report={current.data} classic={classic} />
       )}
       {!id && list?.data && (
         <>
-          {sessions.length ? (
+          {sessions.length ? (classic ? <ClassicCashSessions sessions={sessions} openReport={setId} /> : (
             <>
             <Typography variant="body2" color="text.secondary" sx={{ display: { xs: "block", sm: "none" } }}>Desliza la tabla para ver todas las columnas.</Typography>
             <CashTable keepTable columns={["Sesión", "Estado", "Apertura", "Corte", "Diferencia", "Reporte"]}>
@@ -293,7 +389,7 @@ export function CashHistory({ client, path }) {
               ))}
             </CashTable>
             </>
-          ) : <Alert severity="info">{differenceOnly ? "No hay cortes con diferencia en esta semana." : "No hay cortes de caja en esta semana."}</Alert>}
+          )) : <Alert severity="info">{differenceOnly ? "No hay cortes con diferencia en esta semana." : "No hay cortes de caja en esta semana."}</Alert>}
           {list.data.last_page > 1 && <Pagination sx={{ alignSelf: "center" }} color="primary" size="small" siblingCount={0} page={page} count={list.data.last_page} onChange={(_, value) => setPage(value)} />}
         </>
       )}

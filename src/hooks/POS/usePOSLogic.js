@@ -4,8 +4,8 @@ import useProductSearchPreference from "../useProductSearchPreference";
 import axiosClient from "../../config/axiosClientPOS";
 import { showError, showSuccess } from "../../utils/alerts";
 import { isSoldByWeight, weightInGrams } from "../../utils/posWeight";
-import { inventoryKey, productStock, hasProductVariants, usesWarehouses, validateInventoryItems } from "../../utils/productInventory";
-import { fetchPOSScope, fetchPOSProductPage, loadCartInventory, searchPOSProductField } from "../../utils/posInventory";
+import { inventoryKey, productStock, hasProductVariants, hasUnlimitedPOSStock, usesWarehouses, validateInventoryItems } from "../../utils/productInventory";
+import { fetchPOSScope, fetchPOSProductPage, getPOSProductImage, loadCartInventory, searchPOSProductField } from "../../utils/posInventory";
 import { resolveSalePrice, salePriceAfterDiscount } from "../../utils/posSalePrice";
 import { notifyInventoryChanged, subscribeInventoryChanges } from "../../utils/inventoryEvents";
 
@@ -91,9 +91,10 @@ export function usePOSLogic({ setTicketData, setShowTicket, cart, setCart, verif
           if (!product) return refreshCart ? { ...item, stock_available: 0 } : item;
           const stock_available = productStock(product, { variantId: item.variant_id, warehouseId: item.warehouse_id, activeOnly: true }) ?? 0;
           const original = refreshCart ? resolveSalePrice(product, item.variant_id, item.warehouse_id) : null;
-          if (original == null) return { ...item, stock_available };
+          const inventory = { stock_available, pos_inventory: product.pos_inventory, sell_without_stock: product.sell_without_stock };
+          if (original == null) return { ...item, ...inventory };
           const discount = item.manual_discount ? Number(item.discount_percent ?? item.discount ?? 0) : Number(product.discount ?? 0);
-          return { ...item, stock_available, original_price: original, price_original: original, price: salePriceAfterDiscount(original, discount), discount, discount_percent: discount };
+          return { ...item, ...inventory, original_price: original, price_original: original, price: salePriceAfterDiscount(original, discount), discount, discount_percent: discount };
         }));
 
         setProducts(data.products.map(product => inventoryCache.current.get(String(product.id)) || product));
@@ -133,18 +134,6 @@ export function usePOSLogic({ setTicketData, setShowTicket, cart, setCart, verif
   }), [refetchProducts]);
 
   const isVariantProduct = hasProductVariants;
-
-  const getProductImage = (product) => {
-    // soporta: image: [url] o images: [{url}] (si tu backend manda relación images)
-    if (Array.isArray(product?.image) && product.image.length > 0) {
-      return product.image[0];
-    }
-    if (Array.isArray(product?.images) && product.images.length > 0) {
-      const first = product.images[0];
-      return first?.url || first?.image_url || first?.path || null;
-    }
-    return null;
-  };
 
   const getAvailableStock = useCallback(product => productStock(product, { activeOnly: true }) ?? 0, []);
 
@@ -197,7 +186,7 @@ export function usePOSLogic({ setTicketData, setShowTicket, cart, setCart, verif
         ].filter(line => String(line.product_id) === String(product.id)), [product]);
         if (inventoryError) { showError(inventoryError); return prev; }
 
-        if (Number.isFinite(stockDisponible) && nextQty > stockDisponible) {
+        if (!hasUnlimitedPOSStock(product) && Number.isFinite(stockDisponible) && nextQty > stockDisponible) {
           showError("⚠️ Stock insuficiente.");
           return prev;
         }
@@ -208,6 +197,8 @@ export function usePOSLogic({ setTicketData, setShowTicket, cart, setCart, verif
             {
               ...item,
               sold_by_weight: weighted,
+              pos_inventory: product.pos_inventory,
+              sell_without_stock: product.sell_without_stock,
               use_warehouse_inventory: usesWarehouses(product),
               stock_available: stockDisponible,
               id: key,
@@ -229,6 +220,8 @@ export function usePOSLogic({ setTicketData, setShowTicket, cart, setCart, verif
           ...copy[idx],
           ...item,
           inputValue: weighted ? undefined : copy[idx].inputValue,
+          pos_inventory: product.pos_inventory,
+          sell_without_stock: product.sell_without_stock,
           stock_available: stockDisponible,
           use_warehouse_inventory: usesWarehouses(product),
           id: key,
@@ -260,7 +253,8 @@ export function usePOSLogic({ setTicketData, setShowTicket, cart, setCart, verif
       showError("Selecciona la variante y el almacén desde el detalle del producto.");
       return;
     }
-    if (getAvailableStock(product) < 1) { showError("Stock insuficiente."); return; }
+    const unlimited = hasUnlimitedPOSStock(product);
+    if (!unlimited && getAvailableStock(product) < 1) { showError("Stock insuficiente."); return; }
 
     setCart((prevCart) => {
       const key = String(product?.id);
@@ -276,13 +270,13 @@ export function usePOSLogic({ setTicketData, setShowTicket, cart, setCart, verif
         const nuevaCantidad = Number(
           (Number(existing.quantity || 0) + 1).toFixed(2),
         );
-        if (nuevaCantidad > stockDisponible) {
+        if (!unlimited && nuevaCantidad > stockDisponible) {
           showError("⚠️ Stock insuficiente.");
           return prevCart;
         }
         return prevCart.map((i) =>
           String(i.cart_key ?? i.id) === String(key)
-            ? { ...i, quantity: nuevaCantidad }
+            ? { ...i, quantity: nuevaCantidad, sell_without_stock: product.sell_without_stock, pos_inventory: product.pos_inventory }
             : i,
         );
       }
@@ -305,6 +299,8 @@ export function usePOSLogic({ setTicketData, setShowTicket, cart, setCart, verif
           warehouse_id: null,
           warehouse_name: null,
           stock_available: Number(stockDisponible) || 0,
+          sell_without_stock: product.sell_without_stock,
+          pos_inventory: product.pos_inventory,
         },
       ];
     });
@@ -423,11 +419,11 @@ export function usePOSLogic({ setTicketData, setShowTicket, cart, setCart, verif
         freshProducts.forEach(product => inventoryCache.current.set(String(product.id), product));
         setCart(previous => previous.map(item => {
           const product = freshProducts.find(p => String(p.id) === String(item.product_id));
-          return { ...item, stock_available: productStock(product, { variantId: item.variant_id, warehouseId: item.warehouse_id, activeOnly: true }) ?? 0 };
+          return { ...item, pos_inventory: product?.pos_inventory, sell_without_stock: product?.sell_without_stock, stock_available: productStock(product, { variantId: item.variant_id, warehouseId: item.warehouse_id, activeOnly: true }) ?? 0 };
         }));
         const invalidWeight = items.some((item, index) => {
           const product = freshProducts.find(row => Number(row.id) === item.product_id);
-          return isSoldByWeight(product) && (!item.warehouse_id || weightInGrams(sourceItems[index].quantity) == null);
+          return isSoldByWeight(product) && ((!hasUnlimitedPOSStock(product) && !item.warehouse_id) || weightInGrams(sourceItems[index].quantity) == null);
         });
         if (invalidWeight) { showError("Selecciona un almacén y captura un peso válido en kg."); return; }
         const inventoryError = validateInventoryItems(items, freshProducts);
@@ -514,7 +510,7 @@ export function usePOSLogic({ setTicketData, setShowTicket, cart, setCart, verif
 
     getAvailableStock,
     getQuantityInCart,
-    getProductImage,
+    getProductImage: getPOSProductImage,
     isVariantProduct,
     posLocationId,
   };

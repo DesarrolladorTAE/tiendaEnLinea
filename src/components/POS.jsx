@@ -28,19 +28,25 @@ import { lockSaleRecovery, readSaleRecovery, recoverPOSSale, reserveSaleRecovery
 import ProductsGrid from "./POS/ProductsGrid";
 import ProductCard from "./POS/ProductCard";
 import WeightProductDialog from "./POS/WeightProductDialog";
+import QuickSale, { useQuickSale } from "./POS/QuickSale";
+import { quickSalePath } from "../utils/posQuickSale";
+import { notifyInventoryChanged } from "../utils/inventoryEvents";
 import { isSoldByWeight } from "../utils/posWeight";
 import Cart from "./POS/Cart";
 import { usePOSLogic } from "../hooks/POS/usePOSLogic";
 import TicketDialog from "./POS/TicketDialog";
 import CategoriesRail from "./POS/CategoriesRail";
 import FloatingCategories from "./POS/FloatingCategories";
-import { classicProductGrid } from "./POS/ClassicProductCard";
+import { classicProductAction, classicProductGrid } from "./POS/ClassicProductCard";
+import { posHeaderButton } from "./POS/posSectionStyles";
 import ProductSearchBar from "./products-list/ProductSearchBar";
 import { FiPackage } from "react-icons/fi";
 
 import ShoppingCartRoundedIcon from "@mui/icons-material/ShoppingCartRounded";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
+import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
+import PointOfSaleRoundedIcon from "@mui/icons-material/PointOfSaleRounded";
 import { showError, showSuccess } from "../utils/alerts";
 
 export default function POS({ cash, cart, setCart, posName, branchId, branchName, modules, operationalServices, orderAuthorized, idempotencyEnabled, serviceOrderId, onDetachOrder,
@@ -83,6 +89,9 @@ export default function POS({ cash, cart, setCart, posName, branchId, branchName
   const [posLocationId, setPosLocationId] = useState(
     Number(localStorage.getItem("POS_LOCATION_ID")) || null,
   );
+  const quickConfig = useQuickSale(posLocationId);
+  const [catalogPosId, setCatalogPosId] = useState(null);
+  const [quickCharging, setQuickCharging] = useState(false);
 
   useEffect(() => {
     const sync = () => {
@@ -265,7 +274,11 @@ export default function POS({ cash, cart, setCart, posName, branchId, branchName
     } catch { /* Keep the in-memory lock. */ }
   };
   const specialist = Boolean(orderFlow.terminal && orderFlow.catalog.data);
-  const searchVehicle = specialist && vehicleMode;
+  const hasQuickSale = !orderId && Boolean(quickConfig.error || quickConfig.ids?.length);
+  const browsingCatalog = hasQuickSale && catalogPosId === posLocationId;
+  const quickSale = !orderId && !browsingCatalog && (hasQuickSale || quickConfig.loading);
+  const showSaleCart = !quickSale || cart.length > 0 || Boolean(recovery) || showTicket;
+  const searchVehicle = !quickSale && specialist && vehicleMode;
   const [scannedSku, setScannedSku] = useState("");
   const linkState = orderFlow.link?.state;
   const orderBlocked = Boolean(orderId && (!order || order.sale_id || (linkState && (linkState !== "linked" || orderFlow.link.reference.order === Number(orderId)))));
@@ -358,6 +371,65 @@ export default function POS({ cash, cart, setCart, posName, branchId, branchName
     return sale;
   };
 
+  const onQuickCharge = async (capture, payment) => {
+    const paymentError = message => Object.assign(new Error(message), { publicMessage: message });
+    if (orderId || cart.length || uncertain || recovery || !cash.canSell || checkoutPending || (startCheckout && !startCheckout())) {
+      throw paymentError("Resuelve el cobro pendiente antes de continuar.");
+    }
+    setQuickCharging(true);
+    const token = localStorage.getItem("POS_TOKEN");
+    let reference;
+    let submitted = false;
+    const checkTerminal = () => {
+      if (token !== localStorage.getItem("POS_TOKEN") || Number(localStorage.getItem("POS_LOCATION_ID")) !== Number(posLocationId)) {
+        throw paymentError("La sesión de la terminal cambió antes del cobro.");
+      }
+    };
+    try {
+      const { data } = await axiosClient.post(`${quickSalePath(posLocationId)}/preview`, capture);
+      const preview = data?.data ?? data;
+      if (Number(preview?.sale_item?.product_id) !== capture.product_id || !(Number(preview?.total_amount) > 0) ||
+          !Number.isFinite(Number(preview?.total_amount))) {
+        throw paymentError("La vista previa no confirmó el producto o el importe.");
+      }
+      checkTerminal();
+      if (idempotencyEnabled) {
+        reference = await lockSaleRecovery(posLocationId, () => {
+          checkTerminal();
+          return reserveSaleRecovery(posLocationId);
+        });
+        refreshRecovery(value => value + 1);
+      }
+      checkTerminal();
+      const payload = {
+        items: [preview.sale_item],
+        total_amount: preview.total_amount,
+        payments: [{ ...payment, amount: preview.total_amount }],
+      };
+      submitted = true;
+      const response = reference
+        ? await axiosClient.post("/v2/sales", payload, { headers: { "Idempotency-Key": reference.key } })
+        : await axiosClient.post("/v2/sales", payload);
+      const sale = response.data?.sale;
+      if (!sale?.id) throw paymentError("El servidor no confirmó la venta.");
+      settleRecovery(reference);
+      notifyInventoryChanged();
+      return { id: sale.id, total_amount: preview.total_amount };
+    } catch (error) {
+      const status = error.response?.status;
+      if (submitted && (!status || status === 408 || status >= 500)) {
+        if (reference) refreshRecovery(value => value + 1);
+        else setUncertain(true);
+        throw paymentError("No se pudo confirmar el cobro. Revisa el historial antes de cobrar de nuevo.");
+      }
+      if (reference) settleRecovery(reference, submitted && status === 409);
+      throw error;
+    } finally {
+      setQuickCharging(false);
+      finishCheckout?.();
+    }
+  };
+
   const loading = !Array.isArray(products);
   if (loading) {
     return (
@@ -369,7 +441,7 @@ export default function POS({ cash, cart, setCart, posName, branchId, branchName
 
   const totalPages = meta?.last_page || 1;
 
-  const weightProduct = products.find(product => product.id === scannedWeightProduct);
+  const weightProduct = quickSale ? null : products.find(product => product.id === scannedWeightProduct);
   const handleScan = (e) => {
     if (weightProduct || document.activeElement?.closest('[role="dialog"]')) return;
     const tag = document.activeElement?.tagName;
@@ -393,6 +465,12 @@ export default function POS({ cash, cart, setCart, posName, branchId, branchName
   };
 
   const toggleCart = () => setCartOpen((v) => !v);
+  const toggleCatalog = () => {
+    if (checkoutPending || quickCharging) return;
+    setCatalogPosId(browsingCatalog ? null : posLocationId);
+    setVehicleMode(false);
+    setScannedWeightProduct(null);
+  };
   const refreshStock = async () => {
     setRefreshingStock(true);
     try {
@@ -431,7 +509,17 @@ export default function POS({ cash, cart, setCart, posName, branchId, branchName
       }}
     >
       {weightProduct && <WeightProductDialog key={weightProduct.id} product={weightProduct} cart={cart} onAdd={handleAdd} onClose={() => setScannedWeightProduct(null)} />}
-      {specialist && <Stack direction="row" spacing={1} sx={{ mb: 1 }}>
+      {hasQuickSale && (browsingCatalog || quickConfig.error) && (
+        <Stack alignItems={{ xs: "stretch", sm: "flex-end" }} sx={{ mb: 1.5 }}>
+          <Button variant="contained" disabled={checkoutPending || quickCharging}
+            startIcon={browsingCatalog ? <PointOfSaleRoundedIcon /> : <SearchRoundedIcon />}
+            sx={{ ...(classic ? classicProductAction : posHeaderButton), minHeight: 44 }}
+            onClick={toggleCatalog}>
+            {browsingCatalog ? "Volver a cobro rápido" : "Buscar otros productos"}
+          </Button>
+        </Stack>
+      )}
+      {specialist && !quickSale && <Stack direction="row" spacing={1} sx={{ mb: 1 }}>
         <Button variant={!searchVehicle ? "contained" : "outlined"} onClick={() => { setVehicleMode(false); setScannedSku(""); }}>Tradicional</Button>
         <Button variant={searchVehicle ? "contained" : "outlined"} onClick={() => setVehicleMode(true)}>Por vehículo</Button>
       </Stack>}
@@ -455,7 +543,7 @@ export default function POS({ cash, cart, setCart, posName, branchId, branchName
         {linkState === "pending" && <Button onClick={() => orderFlow.retry()}>Verificar y reintentar vínculo</Button>}
         {linkState === "conflict" && <Button onClick={() => orderFlow.retry(true)}>Consultar estado de la orden</Button>}
       </>}>Venta #{orderFlow.link.reference.sale} registrada · {({ linked: "Vinculada", checking: "Verificando vínculo", pending: "Vinculación pendiente", conflict: "Conflicto de vinculación", denied: "Vinculación sin autorización" })[linkState]}</Alert>}
-      {!searchVehicle && (classic ? <Paper variant="outlined" sx={{ p: 1.5, mb: 2, borderRadius: 2, "& .mb-3": { mb: "0 !important" } }}><ProductSearchBar classic searchTerm={search} setSearchTerm={setSearch} searchField={searchField} setSearchField={setSearchField} showOeNumber onFocus={() => setScannerEnabled(false)} onBlur={() => { if (!isTouchDevice) setScannerEnabled(true); }} /></Paper> : <Box component="section" aria-labelledby="pos-product-list-title" className="bg-dark text-white shadow rounded" sx={{ p: { xs: 1.5, sm: 1.75 }, mb: 1.5, "& .mb-3": { mb: "0 !important" }, "& .MuiOutlinedInput-root": { borderRadius: "6px" }, "& .MuiInputBase-input": { py: 1 } }}>
+      {!quickSale && !searchVehicle && (classic ? <Paper variant="outlined" sx={{ p: 1.5, mb: 2, borderRadius: 2, "& .mb-3": { mb: "0 !important" } }}><ProductSearchBar classic autoFocus={browsingCatalog} searchTerm={search} setSearchTerm={setSearch} searchField={searchField} setSearchField={setSearchField} showOeNumber onFocus={() => setScannerEnabled(false)} onBlur={() => { if (!isTouchDevice) setScannerEnabled(true); }} /></Paper> : <Box component="section" aria-labelledby="pos-product-list-title" className="bg-dark text-white shadow rounded" sx={{ p: { xs: 1.5, sm: 1.75 }, mb: 1.5, "& .mb-3": { mb: "0 !important" }, "& .MuiOutlinedInput-root": { borderRadius: "6px" }, "& .MuiInputBase-input": { py: 1 } }}>
         <Stack direction={{ xs: "column", md: "row" }} justifyContent="space-between" alignItems={{ xs: "stretch", md: "center" }} gap={1} mb={1}>
           <Box sx={{ minWidth: 0 }}>
             <Typography id="pos-product-list-title" component="h2" sx={{ color: "#fff !important", fontSize: { xs: 20, sm: 24 }, fontWeight: 800, lineHeight: 1.2, mb: 0.4 }}>
@@ -500,6 +588,7 @@ export default function POS({ cash, cart, setCart, posName, branchId, branchName
           </Stack>
         </Stack>
         <ProductSearchBar
+          autoFocus={browsingCatalog}
           searchTerm={search}
           setSearchTerm={setSearch}
           searchField={searchField}
@@ -512,7 +601,7 @@ export default function POS({ cash, cart, setCart, posName, branchId, branchName
         />
       </Box>)}
 
-      <input
+      {!quickSale && <input
         ref={inputRef}
         type="text"
         value={barcode}
@@ -525,27 +614,29 @@ export default function POS({ cash, cart, setCart, posName, branchId, branchName
           opacity: 0,
           pointerEvents: "none",
         }}
-      />
+      />}
 
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: classic ? { xs: "minmax(0, 1fr)", md: "minmax(200px, 260px) minmax(0, 1fr)" } : {
+          gridTemplateColumns: quickSale ? { xs: "minmax(0, 1fr)", md: classic || !showSaleCart ? "minmax(0, 1fr)" : "minmax(0, 1fr) minmax(290px, 0.95fr)" }
+            : classic ? { xs: "minmax(0, 1fr)", md: "minmax(200px, 260px) minmax(0, 1fr)" } : {
             xs: "minmax(0, 1fr)",
             md: "minmax(0, 1fr) minmax(290px, 0.95fr)",
             lg: "minmax(145px, 175px) minmax(0, 1fr) minmax(320px, 1fr)",
           },
-          gridTemplateAreas: classic ? { xs: '"products" "pagination"', md: '"categories products" "categories pagination"' } : {
+          gridTemplateAreas: quickSale ? { xs: '"products"', md: classic || !showSaleCart ? '"products"' : '"products cart"' }
+            : classic ? { xs: '"products" "pagination"', md: '"categories products" "categories pagination"' } : {
             xs: '"products" "pagination"',
             md: '"categories categories" "products cart" "pagination cart"',
             lg: '"categories products cart" "categories pagination cart"',
           },
-          gridTemplateRows: mobileCategories ? "auto min-content" : "auto auto min-content",
+          gridTemplateRows: quickSale ? "auto" : mobileCategories ? "auto min-content" : "auto auto min-content",
           gap: 2,
           alignItems: "stretch",
         }}
       >
-        {!mobileCategories && <Box sx={{ gridArea: "categories", minWidth: 0, display: searchVehicle ? "none" : "grid" }}>
+        {!quickSale && !mobileCategories && <Box sx={{ gridArea: "categories", minWidth: 0, display: searchVehicle ? "none" : "grid" }}>
           <CategoriesRail
             classic={classic}
             categories={categories}
@@ -555,7 +646,17 @@ export default function POS({ cash, cart, setCart, posName, branchId, branchName
           />
         </Box>}
 
-        <Box aria-busy={refreshingStock} sx={{
+        {quickSale ? (
+          <Box sx={{ gridArea: "products", minWidth: 0, alignSelf: "start", width: "100%", maxWidth: 960, mx: "auto" }}>
+            {cart.length > 0 && <Alert severity="info" sx={{ mb: 1.5 }}>Termina la venta del carrito para volver a cobrar rápido.</Alert>}
+            {quickConfig.loading ? <CircularProgress aria-label="Consultando cobro rápido" /> :
+              quickConfig.error ? <Alert severity="error" action={<Button onClick={quickConfig.retry}>Reintentar</Button>}>{quickConfig.error}</Alert> :
+                <QuickSale key={posLocationId} posId={posLocationId} products={quickConfig.products} catalogProducts={products}
+                  classic={classic} onCharge={onQuickCharge}
+                  onBrowse={toggleCatalog} browseDisabled={checkoutPending || quickCharging}
+                  blocked={!cash.canSell || Boolean(recovery) || uncertain || checkoutPending || showTicket || cart.length > 0} />}
+          </Box>
+        ) : <Box aria-busy={refreshingStock} sx={{
           gridArea: "products", position: "relative", minWidth: 0,
           minHeight: { xs: refreshingStock || !products.length ? 250 : 0, lg: 360 },
         }}>
@@ -638,10 +739,10 @@ export default function POS({ cash, cart, setCart, posName, branchId, branchName
               <Typography sx={{ color: "#1d4ed8", fontWeight: 800, textAlign: "center" }}>Actualizando existencias…</Typography>
             </Stack>
           )}
-        </Box>
+        </Box>}
 
         {/* Paginación real (backend) */}
-        {!searchVehicle && totalPages > 1 && <Paper
+        {!quickSale && !searchVehicle && totalPages > 1 && <Paper
           sx={{
             gridArea: "pagination",
             p: 1.25,
@@ -693,7 +794,7 @@ export default function POS({ cash, cart, setCart, posName, branchId, branchName
           </Box>
         </Paper>}
 
-        {isMdUp && !classic && (
+        {showSaleCart && isMdUp && !classic && (
           <Box component="section" aria-labelledby="pos-order-title" sx={{ gridArea: "cart", minWidth: 0 }}>
             <Typography id="pos-order-title" component="h2" variant="h6" sx={{ mb: 0, px: 2, py: 1.25, fontWeight: 900, bgcolor: "#1c1f24", color: "#fff", borderTop: "3px solid #ffba08", borderRadius: "12px 12px 0 0" }}>
               {showTicket ? "Ticket de venta" : "Tu orden"}
@@ -705,10 +806,10 @@ export default function POS({ cash, cart, setCart, posName, branchId, branchName
 
       </Box>
 
-      {mobileCategories && !searchVehicle && <FloatingCategories classic={classic} categories={categories} selectedCategoryId={selectedCategoryId}
+      {!quickSale && mobileCategories && !searchVehicle && <FloatingCategories classic={classic} categories={categories} selectedCategoryId={selectedCategoryId}
         onSelect={setSelectedCategoryId} loading={loadingCategories} />}
 
-      {(!isMdUp || classic) && (
+      {showSaleCart && (!isMdUp || classic) && (
         <>
           <Box sx={{ position: "fixed", right: 20, bottom: 96, zIndex: 1500 }}>
             <Badge badgeContent={cartCount} color="error">

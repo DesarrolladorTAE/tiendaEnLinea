@@ -32,6 +32,22 @@ beforeEach(() => {
 });
 afterEach(() => { act(() => root.unmount()); host.remove(); });
 
+test("loads the saved option, keeps old stock when enabled, and explicitly disables the option on edit", async () => {
+  client.get.mockImplementation(async url => ({ data: url === "/admin/productos/8"
+    ? { ...product, sell_without_stock: true, batch_tracking_enabled: false } : [] }));
+  await act(async () => root.render(<Harness />));
+  expect(latest.form.getValues("sell_without_stock")).toBe(true);
+  expect(latest.form.getValues("stock")).toBe("4");
+  await act(async () => latest.actions.onSubmit(latest.form.getValues()));
+  const [, enabled] = client.post.mock.calls[0];
+  expect(enabled.get("sell_without_stock")).toBe("1");
+  expect(enabled.has("stock")).toBe(false);
+  await act(async () => latest.actions.onSubmit({ ...latest.form.getValues(), sell_without_stock: false }));
+  const [, disabled] = client.post.mock.calls[1];
+  expect(disabled.get("sell_without_stock")).toBe("0");
+  expect(disabled.get("stock")).toBe("4");
+});
+
 test.each(["45.0000"])("stored factor %s selects factor mode without recalculating the saved price", async factor => {
   client.get.mockImplementation(url => Promise.resolve({ data: url.startsWith("/admin/productos/") ? { ...product, profit_factor: factor } : [] }));
   await act(async () => root.render(<Harness showControl />));

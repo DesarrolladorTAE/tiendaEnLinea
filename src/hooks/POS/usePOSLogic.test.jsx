@@ -73,6 +73,32 @@ test("searches the selected POS product field across pages while retaining the c
   expect(latest.products.map(({ id }) => id)).toEqual([2]);
 });
 
+test("checks out fractional tortilla sales without a warehouse or physical stock", async () => {
+  const product = { id: 12, name: "Tortillas", stock: 0, price: 25, sold_by_weight: true, pos_inventory: { unlimited_stock: true } };
+  products = [product];
+  const item = { product_id: 12, cart_key: "12-kg-25", quantity: 0.25, price: 25, original_price: 25 };
+  act(() => latest.handleAdd(item, product));
+  act(() => latest.handleAdd(item, product));
+  expect(latest.cart).toEqual([expect.objectContaining({ quantity: 0.5, pos_inventory: product.pos_inventory })]);
+  await act(async () => latest.handleCheckout({ total_amount: "12.50", payments: [{ method: "efectivo", amount: "12.50" }] }));
+  expect(client.post).toHaveBeenCalledWith("/v2/sales", expect.objectContaining({
+    items: [expect.objectContaining({ product_id: 12, quantity: "0.500", warehouse_id: null })],
+  }));
+});
+
+test("sells pieces at zero stock through the card and scanner with a regular sale payload", async () => {
+  const product = { id: 16, name: "Servicio", stock: 0, price: 25, sell_without_stock: true };
+  products = [product];
+  act(() => latest.handleAdd({ product_id: 16, cart_key: "16", quantity: 1, price: 25 }, product));
+  act(() => latest.handleAdd(product));
+  expect(latest.cart).toEqual([expect.objectContaining({ quantity: 2, sell_without_stock: true })]);
+  await act(async () => latest.handleCheckout({ total_amount: "50.00", payments: [{ method: "efectivo", amount: "50.00" }] }));
+  const sale = client.post.mock.calls.find(([url]) => url === "/v2/sales")[1];
+  expect(sale.items[0]).toEqual(expect.objectContaining({ product_id: 16, quantity: "2.000", warehouse_id: null }));
+  expect(sale.items[0]).not.toHaveProperty("sell_without_stock");
+  expect(sale.items[0]).not.toHaveProperty("pos_inventory");
+});
+
 test("keeps the cart and skips the sale when the latest cash status blocks checkout", async () => {
   verifyCheckout.mockResolvedValue("Abre la caja para cobrar.");
   await act(async () => latest.setCart([line(2)]));

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { ListItemIcon, Menu, MenuItem } from "@mui/material";
 import MoreHorizRoundedIcon from "@mui/icons-material/MoreHorizRounded";
+import AllInclusiveRoundedIcon from "@mui/icons-material/AllInclusiveRounded";
 import { Link } from "react-router-dom";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -8,7 +9,7 @@ import ImageIcon from "@mui/icons-material/AddPhotoAlternateOutlined";
 import LocalPrintshopIcon from "@mui/icons-material/LocalPrintshop";
 import CategoryIcon from "@mui/icons-material/Category";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
-import { productStock } from "../../utils/productInventory";
+import { isStockFree, productStock, usesDetailInventory, usesWarehouses } from "../../utils/productInventory";
 import { tracksBatches } from "../../utils/batchInventory";
 import DirectionsCarIcon from "@mui/icons-material/DirectionsCar";
 import ProductProfitFactorCell from "./ProductProfitFactorCell";
@@ -46,6 +47,11 @@ const ProductTable = ({
   const hasOeNumber = showOeNumber && products.some(product => String(product.oe_number ?? "").trim() !== "");
   const codeStyle = { color: "#fff", fontFamily: "monospace", minWidth: 130, overflowWrap: "anywhere" };
   const renderStock = product => {
+    if (isStockFree(product)) return (
+      <strong className="d-inline-flex align-items-center gap-1" title="Sin control de existencias">
+        <AllInclusiveRoundedIcon fontSize="small" /> Libre
+      </strong>
+    );
     if (tracksBatches(product)) return (
       <div className="product-warehouse-stocks">
         <strong>Vendible: {product.available_qty ?? "Consultar lotes"}</strong>
@@ -56,15 +62,20 @@ const ProductTable = ({
         ))}
       </div>
     );
-    const warehouses = Array.isArray(product.warehouse_stocks) ? product.warehouse_stocks.filter(row => Number.isFinite(Number(row.qty)) && Number(row.qty) !== 0) : [];
+    const hasWarehouseDetail = usesWarehouses(product) && Array.isArray(product.warehouse_inventories) &&
+      product.warehouse_inventories.length > 0;
+    const warehouseRows = hasWarehouseDetail ? product.warehouse_inventories : product.warehouse_stocks;
+    const warehouses = Array.isArray(warehouseRows) ? warehouseRows.filter(row => Number.isFinite(Number(row.qty)) && Number(row.qty) !== 0) : [];
     const unassignedStock = Number(product.stock);
-    const hasUnassignedStock = product.stock != null && Number.isFinite(unassignedStock) && unassignedStock !== 0;
+    const hasUnassignedStock = !hasWarehouseDetail && product.stock != null &&
+      Number.isFinite(unassignedStock) && unassignedStock !== 0;
     if (warehouses.length || hasUnassignedStock) return (
       <div className="product-warehouse-stocks">
         {hasUnassignedStock && <div className="product-warehouse-stock"><span>Sin almacén</span><strong>{unassignedStock.toLocaleString("es-MX", { maximumFractionDigits: 6 })}</strong></div>}
         {warehouses.map(row => <div key={row.warehouse_id} className="product-warehouse-stock"><span>{row.warehouse_name || `Almacén #${row.warehouse_id}`}</span><strong>{Number(row.qty).toLocaleString("es-MX", { maximumFractionDigits: 6 })}</strong></div>)}
       </div>
     );
+    if (product.stock == null && !usesDetailInventory(product)) return "Consultar detalle";
     return productStock(product) ?? product.stock ?? "Consultar detalle";
   };
 

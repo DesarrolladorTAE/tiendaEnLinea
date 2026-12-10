@@ -468,6 +468,7 @@ export default function useProductFormLogic({ reset, watch, setValue, dirtyField
 
       use_warehouse_inventory: inventoryFlag(product.use_warehouse_inventory),
       sold_by_weight: inventoryFlag(product.sold_by_weight),
+      sell_without_stock: inventoryFlag(product.sell_without_stock),
       // OJO: si el backend manda qty/price/purchase_cost en warehouse_inventories,
       // aquí se respetan; si no manda, igual funciona con solo warehouse_id.
       warehouse_inventories: Array.isArray(warehouseInventories)
@@ -553,6 +554,12 @@ export default function useProductFormLogic({ reset, watch, setValue, dirtyField
       }
       const useWh = inventoryFlag(data.use_warehouse_inventory);
       const soldByWeight = inventoryFlag(data.sold_by_weight);
+      const sellWithoutStock = inventoryFlag(data.sell_without_stock);
+      const tracking = inventoryFlag(data.batch_tracking_enabled ?? batchTrackingEnabled);
+      if (sellWithoutStock && (useWh || tracking || batchTrackingEnabled || data.variants?.length)) {
+        rejectField("sell_without_stock", "Solo los productos simples sin inventario por almacén ni lotes pueden venderse sin controlar existencias.");
+        return;
+      }
       const unitId = data.unidad_medida_id || data.unidad_medida?.value;
       let isKg = /^kg(?:\s|-|$)/i.test(data.unidad_medida_texto?.trim() || "");
       if (soldByWeight && unitId && !isKg) {
@@ -563,11 +570,10 @@ export default function useProductFormLogic({ reset, watch, setValue, dirtyField
         rejectField("unidad_medida_id", "Selecciona kg del catálogo de unidades de medida.");
         return;
       }
-      if (soldByWeight && !useWh) {
+      if (soldByWeight && !useWh && !sellWithoutStock) {
         rejectField("use_warehouse_inventory", "Activa el inventario por almacén para vender por peso.");
         return;
       }
-      const tracking = inventoryFlag(data.batch_tracking_enabled ?? batchTrackingEnabled);
       const expirationRequired = tracking && inventoryFlag(data.expiration_required);
       const preserveInventory = Boolean(productId && (tracking || batchTrackingEnabled));
       const zeroOpeningStock = !productId && tracking;
@@ -588,7 +594,7 @@ export default function useProductFormLogic({ reset, watch, setValue, dirtyField
         useWh,
       );
       const hasVariantsPayload = variantsPayloadPreview.length > 0;
-      if (!preserveInventory && !useWh) {
+      if (!sellWithoutStock && !preserveInventory && !useWh) {
         const stocks = hasVariantsPayload ? data.variants.map(v => v.stock) : [data.stock];
         if (stocks.some(stock => stock === "" || stock == null || !Number.isFinite(Number(stock)) || Number(stock) < 0)) {
           rejectField(hasVariantsPayload ? "variants" : "stock", "Captura existencias válidas, mayores o iguales a cero, en el producto o en cada variante.");
@@ -794,7 +800,8 @@ export default function useProductFormLogic({ reset, watch, setValue, dirtyField
       const variantsPayload = variantsPayloadPreview;
       const hasVariantsPayload2 = variantsPayload.length > 0;
 
-      if (!preserveInventory && !hasVariantsPayload2 && !useWh)
+      if (sellWithoutStock && !productId) formData.append("stock", "0");
+      if (!sellWithoutStock && !preserveInventory && !hasVariantsPayload2 && !useWh)
         formData.append("stock", data.stock?.toString() || "0");
 
       if (!preserveInventory && hasVariantsPayload2)
@@ -802,6 +809,7 @@ export default function useProductFormLogic({ reset, watch, setValue, dirtyField
 
       // multi-warehouse
       formData.append("sold_by_weight", soldByWeight ? "1" : "0");
+      formData.append("sell_without_stock", sellWithoutStock ? "1" : "0");
       if (!preserveInventory || soldByWeight) formData.append("use_warehouse_inventory", useWh ? "1" : "0");
 
       if (!preserveInventory && useWh) {

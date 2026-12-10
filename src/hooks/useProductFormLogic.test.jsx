@@ -38,6 +38,22 @@ test("simple product stock remains editable even in edit mode and is sent normal
   await act(async () => latest.actions.onSubmit(draft));
   expect(client.post.mock.calls[0][1].get("stock")).toBe("7");
 });
+
+test("groups sale settings separately and preserves stock while the stock control is hidden", async () => {
+  expect([...host.querySelectorAll("section h3")].map(heading => heading.textContent)).toEqual([
+    "Cómo se vende", "Existencias", "Unidad y datos fiscales", "Descuento",
+  ]);
+  const stock = host.querySelector("#product-stock");
+  const sellWithoutStock = host.querySelector("#sell-without-stock");
+  await act(async () => sellWithoutStock.click());
+  expect(stock.closest(".d-none")).not.toBeNull();
+  expect(host.querySelector("#batch-tracking-enabled")).toBeNull();
+  await act(async () => host.querySelector("#sold-by-weight").click());
+  expect(latest.form.getValues("use_warehouse_inventory")).toBe(false);
+  await act(async () => sellWithoutStock.click());
+  expect(stock.closest(".d-none")).toBeNull();
+  expect(stock.value).toBe("7");
+});
 test("saves sale-by-weight configuration with fractional warehouse inventory", async () => {
   await act(async () => latest.actions.onSubmit({
     ...draft, sold_by_weight: true, use_warehouse_inventory: true, unidad_medida_id: 22, unidad_medida_texto: "kg - Kilogramo",
@@ -48,6 +64,28 @@ test("saves sale-by-weight configuration with fractional warehouse inventory", a
   expect(payload.get("sold_by_weight")).toBe("1");
   expect(payload.get("unidad_medida_id")).toBe("22");
   expect(payload.get("warehouse_inventories[0][qty]")).toBe("20.35");
+});
+
+test("creates a weight-based product without inventory using the selected kg unit and zero stock", async () => {
+  await act(async () => latest.actions.onSubmit({
+    ...draft, sold_by_weight: true, sell_without_stock: true, unidad_medida_id: 22, unidad_medida_texto: "kg - Kilogramo",
+  }));
+  const [, payload] = client.post.mock.calls[0];
+  expect(payload.get("sell_without_stock")).toBe("1");
+  expect(payload.get("sold_by_weight")).toBe("1");
+  expect(payload.get("unidad_medida_id")).toBe("22");
+  expect(payload.get("stock")).toBe("0");
+  expect(payload.get("use_warehouse_inventory")).toBe("0");
+});
+
+test.each([
+  { use_warehouse_inventory: true },
+  { variants: [{ id: 1, name: "Variante" }] },
+  { batch_tracking_enabled: true },
+])("rejects incompatible inventory modes for products sold without stock", async modes => {
+  await act(async () => latest.actions.onSubmit({ ...draft, sell_without_stock: true, ...modes }));
+  expect(client.post).not.toHaveBeenCalled();
+  expect(showError).toHaveBeenCalled();
 });
 
 test("warehouse stock may differ from the fixed parent zero and is sent only as detail", async () => {

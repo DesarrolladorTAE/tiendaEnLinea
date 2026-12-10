@@ -1,4 +1,4 @@
-import { inventoryFlag, inventoryKey } from "./productInventory";
+import { hasUnlimitedPOSStock, inventoryFlag, inventoryKey } from "./productInventory";
 
 export const isSoldByWeight = product => inventoryFlag(product?.sold_by_weight);
 
@@ -10,7 +10,14 @@ export function weightInGrams(value, unit = "kg") {
   return Number.isSafeInteger(grams) && grams > 0 ? grams : null;
 }
 
+export function gramsForAmount(amount, pricePerKg) {
+  if (!Number.isFinite(amount) || amount <= 0 || !Number.isFinite(pricePerKg) || pricePerKg <= 0) return null;
+  const grams = Math.round(amount / pricePerKg * 1000);
+  return Number.isSafeInteger(grams) && grams > 0 ? grams : null;
+}
+
 export function availableWeight(item, cart, excludedKey) {
+  if (hasUnlimitedPOSStock(item)) return Infinity;
   const used = cart.reduce((sum, line) =>
     inventoryKey(line) === inventoryKey(item) && (excludedKey == null || String(line.cart_key ?? line.id) !== excludedKey)
       ? sum + Math.round(Number(line.quantity) * 1000)
