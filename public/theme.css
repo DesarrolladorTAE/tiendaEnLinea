@@ -1,3 +1,13 @@
+:root[data-loading-theme="dark"] .tlr-loading {
+  background: radial-gradient(ellipse at 50% 40%, var(--tlr-tint, #1d354b), transparent 58%),
+    var(--tlr-canvas, #0e1926);
+  color: var(--tlr-ink, #e9f4ff);
+}
+[data-loading-theme="dark"] .tlr-loading .tlr-loading__title { color: inherit; }
+[data-loading-theme="dark"] .tlr-loading .tlr-loading__message { color: var(--tlr-muted, #afc5d8); }
+[data-loading-theme="dark"] .tlr-loading .tlr-loading__eyebrow { color: var(--tlr-link, #82caff); }
+[data-loading-theme="dark"] .tlr-loading__track { background: var(--tlr-line, #344c61); }
+
 :root[data-theme="dark"] {
   color-scheme: dark;
   --tlr-canvas: #0e1926;

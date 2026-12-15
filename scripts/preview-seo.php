@@ -23,4 +23,8 @@ $file = realpath($root . $path);
 if ($file !== false && strpos($file, $root . DIRECTORY_SEPARATOR) === 0 && (is_file($file) || is_dir($file))) return false;
 if (preg_match('~^/(?:api|assets|og|fonts)(?:/|$)~', $path)) { http_response_code(404); return; }
 header('Content-Type: text/html; charset=UTF-8');
+if (!preg_match('~^/' . $previewConfig['spaPattern'] . '/?$~iD', $path)) {
+    http_response_code(404);
+    return;
+}
 readfile($root . '/spa.html');

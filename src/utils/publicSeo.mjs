@@ -96,7 +96,12 @@ export async function fetchCarrierProducts(carrier, api = `${DEFAULT_ORIGIN}/api
   return raw.filter(item => item.Carrier === carrier.name).map(item => publicPackage(item, { Nombre:carrier.name, Logotipo:carrier.logo, Categoria:carrier.kind === 'paquetes' ? 'Paquetes' : 'Tiempo Aire' })).sort((a,b) => a.price-b.price);
 }
 export function packageDescription(product) {
-  return `${product.name} de ${product.carrier}. ${money(product.price)} MXN.${product.validity ? ` Vigencia: ${product.validity}.` : ''} ${product.description} Pídelo con tu proveedor más cercano.`.replace(/\s+/g, ' ').trim();
+  const price = ' por ' + money(product.price) + ' MXN.';
+  const title = product.name + ' de ' + product.carrier;
+  const validity = product.validity ? ' Vigencia de ' + product.validity + '.' : '';
+  return [title + price + validity, title + price, 'Paquete de ' + product.carrier + price, 'Paquete' + price]
+    .map(text => text + ' Pídelo con tu proveedor.')
+    .find(text => [...text].length < 160);
 }
 export async function fetchPublicPackages(api = `${DEFAULT_ORIGIN}/api`, fetcher = fetch) {
   const get = async path => {

@@ -594,7 +594,8 @@ const RecargaHistory = ({ historyFiltrada, fetchHistory }) => {
             top: "50%",
             left: "50%",
             transform: "translate(-50%, -50%)",
-            bgcolor: "#111827",
+            bgcolor: "background.paper",
+            color: "text.primary",
             p: 2,
             borderRadius: 3,
             outline: "none",
@@ -609,12 +610,12 @@ const RecargaHistory = ({ historyFiltrada, fetchHistory }) => {
           }}
         >
           <Box sx={{ width: "100%", display: "flex", justifyContent: "flex-end" }}>
-            <IconButton onClick={handleCerrarModal} sx={{ color: "#fff" }}>
+            <IconButton aria-label="Cerrar comprobante" onClick={handleCerrarModal} color="inherit">
               <CloseIcon />
             </IconButton>
           </Box>
 
-          <Typography variant="h6" color="#fff" mb={1}>
+          <Typography variant="h6" color="text.primary" mb={1}>
             📎 Comprobante
           </Typography>
 
@@ -625,10 +626,11 @@ const RecargaHistory = ({ historyFiltrada, fetchHistory }) => {
               display: "flex",
               justifyContent: "center",
               alignItems: "center",
-              bgcolor: "#fff",
+              bgcolor: "background.default",
               borderRadius: 2,
               overflow: "auto",
-              border: "1px solid rgba(255,255,255,0.10)",
+              border: 1,
+              borderColor: "divider",
             }}
           >
             <VisorComprobanteModal comprobante={comprobanteSeleccionado?.comprobante_url} />

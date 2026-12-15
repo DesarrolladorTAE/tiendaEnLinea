@@ -6,6 +6,7 @@ import {
   HeadsetMicOutlined, LayersOutlined, Menu as MenuIcon, PersonOutline,
   PhoneAndroid, VpnKeyOutlined,
 } from "@mui/icons-material";
+import useVacaciones from "../utils/useVacaciones";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { logoutUser } from "../api";
@@ -47,6 +48,7 @@ export default function PanelLayout({ children }) {
   const { enabled, favoritos, comparaciones } = useAccountProducts();
   const [drawer, setDrawer] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
+  const cerrado = useVacaciones() === "cerrado";
   const [accountMenu, setAccountMenu] = useState(null);
   const [signingOut, setSigningOut] = useState(false);
   const { pathname } = useLocation();
@@ -106,7 +108,7 @@ export default function PanelLayout({ children }) {
       </svg>
     </Link>
   );
-  const support = (
+  const support = !cerrado && (
     <div className="tlr-panel-help">
       <HeadsetMicOutlined />
       <div><strong>¿Necesitas ayuda?</strong><span>Nuestro equipo te apoya.</span></div>
@@ -170,7 +172,7 @@ export default function PanelLayout({ children }) {
           {nav}
           {support}
         </Drawer>
-        <SupportDialog key={token} open={supportOpen} onClose={() => setSupportOpen(false)} name={name} />
+        {!cerrado && <SupportDialog key={token} open={supportOpen} onClose={() => setSupportOpen(false)} name={name} />}
       </div>
   );
 }

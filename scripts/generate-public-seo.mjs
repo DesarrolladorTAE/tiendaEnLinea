@@ -89,7 +89,8 @@ export async function generatePublicSeo({ outDir = 'dist', env = { ...loadEnv('p
   await fs.copyFile('src/utils/marketingRuntime.mjs', path.join(output, 'marketing.js'));
   await fs.copyFile('src/utils/catalogRuntime.mjs', path.join(output, 'seo-catalog.js'));
   await fs.cp('public/marketing', path.join(output, 'marketing'), { recursive:true });
-  const config = { origin, verification, redirects: LEGACY_ROUTES, publicPages:Object.keys(MARKETING_PAGES), publicHeader:marketingHeader('/paquetes/'), publicFooter:marketingFooter() };
+  const spaPattern = '(?:inicio|recargas|ventas(?:/paquetes)?|product/[^/]+|mi-cuenta|monedero|recargar-saldo|contactos|favoritos|comparar|tokens|agentes|terminos-condiciones|iniciar-sesion|admin(?:/(?:dashboard|notifications|avisos|purchases|users))?)';
+  const config = { origin, verification, spaPattern, redirects: LEGACY_ROUTES, publicPages:Object.keys(MARKETING_PAGES), publicHeader:marketingHeader('/paquetes/'), publicFooter:marketingFooter() };
   await fs.writeFile(path.join(output, 'seo-runtime-config.json'), JSON.stringify(config));
   for (const [route, page] of Object.entries(MARKETING_PAGES)) {
     const directory = route === '/' ? output : path.join(output, route);
@@ -104,7 +105,7 @@ export async function generatePublicSeo({ outDir = 'dist', env = { ...loadEnv('p
   const redirects = Object.entries(LEGACY_ROUTES).map(([from, to]) => `RewriteRule ^${from.slice(1)}/?$ ${to} [R=301,L]`).join('\n');
   const publicRoutes = Object.keys(MARKETING_PAGES).filter(route => route !== '/').map(route => `RewriteRule ^${route.slice(1)}/?$ ${route.slice(1)}/index.html [END]`).join('\n');
   // El .htaccess real pertenece al VPS: el build solo entrega reglas de referencia.
-  await fs.writeFile(path.join(output, 'htaccess.example'), `Options -MultiViews\nDirectoryIndex index.html\nRewriteEngine On\nRewriteRule ^google7e9bcb6a75203673\\.html$ - [L]\n${redirects}\nRewriteRule ^landing/?$ / [R=301,L]\nRewriteRule ^api(?:/|$) - [L]\n${publicRoutes}\n# Procesar antes de -f/-d para reemplazar también fichas de builds anteriores.\nRewriteRule ^(?:paquetes(?:/.*)?|catalogo-(?:paquetes|companias)\\.json|sitemap\\.xml|og/paquete-[0-9]+\\.png)$ public-seo.php [L]\nRewriteCond %{REQUEST_FILENAME} -f [OR]\nRewriteCond %{REQUEST_FILENAME} -d\nRewriteRule ^ - [L]\nRewriteRule ^(?:assets|og|fonts|marketing)(?:/|$) - [R=404,L]\nRewriteRule ^ spa.html [L]\n`);
+  await fs.writeFile(path.join(output, 'htaccess.example'), `Options -MultiViews\nDirectoryIndex index.html\nRewriteEngine On\nRewriteRule ^google7e9bcb6a75203673\\.html$ - [L]\n${redirects}\nRewriteRule ^landing/?$ / [R=301,L]\nRewriteRule ^api(?:/|$) - [L]\n${publicRoutes}\n# Procesar antes de -f/-d para reemplazar también fichas de builds anteriores.\nRewriteRule ^(?:paquetes(?:/.*)?|catalogo-(?:paquetes|companias)\\.json|sitemap\\.xml|og/paquete-[0-9]+\\.png)$ public-seo.php [L]\nRewriteCond %{REQUEST_FILENAME} -f [OR]\nRewriteCond %{REQUEST_FILENAME} -d\nRewriteRule ^ - [L]\nRewriteRule ^(?:assets|og|fonts|marketing)(?:/|$) - [R=404,L]\nRewriteRule ^${spaPattern}/?$ spa.html [END,NC]\nRewriteRule ^ - [R=404,L]\n`);
   // Netlify no ejecuta PHP. Este despliegue necesita Apache + PHP como el hosting actual.
   await fs.writeFile(path.join(output, '_redirects'), '# Las rutas públicas se resuelven con PHP y .htaccess en el hosting Apache.\n');
   console.log(`SEO listo bajo petición: PHP, caché de 120 segundos, imágenes y sitemap dinámicos. Search Console: archivo google7e9bcb6a75203673.html incluido${verification ? ' y etiqueta configurada' : ''}.`);

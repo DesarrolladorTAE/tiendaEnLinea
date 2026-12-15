@@ -181,7 +181,14 @@ function tlr_route(string $uri): ?array
 
 function tlr_description(array $product): string
 {
-    return $product['name'] . ' de ' . $product['carrier'] . '. ' . tlr_money($product['price']) . ' MXN.' . ($product['validity'] ? ' Vigencia: ' . $product['validity'] . '.' : '') . ' ' . $product['description'] . ' Pídelo con tu proveedor más cercano.';
+    $price = ' por ' . tlr_money($product['price']) . ' MXN.';
+    $title = $product['name'] . ' de ' . $product['carrier'];
+    $validity = $product['validity'] ? ' Vigencia de ' . $product['validity'] . '.' : '';
+    foreach ([$title . $price . $validity, $title . $price, 'Paquete de ' . $product['carrier'] . $price, 'Paquete' . $price] as $line) {
+        $text = $line . ' Pídelo con tu proveedor.';
+        if (preg_match('/^.{1,159}$/usD', $text)) return $text;
+    }
+    return 'Consulta los beneficios del paquete con tu proveedor.';
 }
 
 function tlr_head(array $config, string $title, string $description, string $path, string $image, ?array $schema = null, bool $noindex = false): string

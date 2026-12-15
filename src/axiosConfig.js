@@ -1,3 +1,4 @@
+import { operacionBloqueada } from "./utils/vacaciones.mjs";
 import { beginViewRequest } from './utils/viewRequests.mjs';
 import axios from 'axios';
 import Swal from "./layouts/panelAlert";
@@ -14,6 +15,9 @@ const axiosInstance = axios.create({
 // ⬇️ Interceptor de REQUEST - agrega token
 axiosInstance.interceptors.request.use(
   (config) => {
+    if (config.method === "post" && operacionBloqueada(config.url)) {
+      throw new axios.CanceledError("Operación suspendida por vacaciones", config);
+    }
     if ((config.method || 'get').toLowerCase() === 'get' && config.viewLoading !== false) config.finishViewRequest = beginViewRequest();
     const token = localStorage.getItem("token");
     if (token) {

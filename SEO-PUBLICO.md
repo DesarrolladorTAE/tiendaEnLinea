@@ -18,6 +18,14 @@ Si falla la API y no hay una caché vigente, PHP responde **503** con `Retry-Aft
 
 ## Requisitos del hosting
 
+Para corregir las páginas inexistentes que responden 200, sustituye la regla genérica
+`RewriteRule ^ spa.html [L]` del VPS por las dos últimas reglas de `dist/htaccess.example`
+después de compilar. Conserva las reglas del VPS para la API, PHP, archivos y redirecciones.
+La primera regla solo entrega React en rutas conocidas y la segunda devuelve HTTP 404.
+Al añadir rutas de React, actualiza `spaPattern` en `scripts/generate-public-seo.mjs`.
+Comprueba con `curl -I` que `/pagina-inexistente-seo` responde 404 y que
+`/iniciar-sesion` y `/recargar-saldo` siguen respondiendo 200.
+
 No existe todavía un directorio público de negocios afiliados. La opción de ubicación abre una búsqueda general en Maps y lo explica expresamente; no identifica puntos verificados de TeLoRecargo.
 
 - Apache 2.4 con `mod_rewrite` y permiso para usar `.htaccess`.
@@ -32,7 +40,7 @@ La caché guarda únicamente el catálogo público filtrado, en `sys_get_temp_di
 1. Si compilas en otra máquina, instala las dependencias con `npm install --legacy-peer-deps`.
 2. Copia `.env.example` a `.env.production.local` y ajusta el dominio si corresponde.
 3. Ejecuta `npm run build` (también funciona `vite build`). La compilación **no llama a la API ni necesita que el catálogo esté disponible**.
-4. Sube el contenido completo de `dist`, incluidos `.htaccess`, `public-seo.php`, `seo-runtime-config.json`, `spa.html`, `og/te-lo-recargo.png`, `fonts`, los estilos y los scripts.
+4. Sube el contenido completo de `dist`, sin sobrescribir el `.htaccess` del VPS. Incluye `public-seo.php`, `seo-runtime-config.json`, `spa.html`, `og/te-lo-recargo.png`, `fonts`, los estilos y los scripts.
 5. Comprueba una ficha con “Ver código fuente”: título, descripción y `og:image` ya deben estar en el HTML inicial. Abre la imagen de `og:image` y `sitemap.xml`.
 
 La regla dinámica de `.htaccess` está antes de las comprobaciones de archivos y carpetas. Así, incluso si quedan fichas estáticas de un build anterior en el hosting, las rutas de paquetes, JSON y sitemap pasan por PHP. Conserva esta regla al combinarla con la configuración de tu hosting.

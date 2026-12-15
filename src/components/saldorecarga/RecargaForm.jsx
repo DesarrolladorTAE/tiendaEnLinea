@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
   Paper,
@@ -17,66 +17,37 @@ import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
 import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 import { NumericFormat } from "react-number-format";
-import Swal from "../../layouts/panelAlert";
+import { horarioSaldo } from "../../utils/horarioSaldo.mjs";
 import { motion } from "framer-motion";
 
-function isWithinBusinessHours(now = new Date()) {
-  const day = now.getDay(); // 0=Dom, 1=Lun ... 6=Sab
-  const h = now.getHours();
-  const m = now.getMinutes();
-  const minutes = h * 60 + m;
-
-  // Domingo cerrado
-  if (day === 0) return false;
-
-  // Lun-Vie 08:00-17:00
-  if (day >= 1 && day <= 5) {
-    return minutes >= 8 * 60 && minutes <= 17 * 60;
-  }
-
-  // Sábado 08:30-14:00
-  if (day === 6) {
-    return minutes >= 8 * 60 + 30 && minutes <= 14 * 60;
-  }
-
-  return false;
-}
-
-const RecargaForm = ({ submitting, onSubmit, receiptFile, setReceiptFile }) => {
+const RecargaForm = ({ submitting, onSubmit, receiptFile, setReceiptFile, cerrado, mostrarCierre }) => {
   const { control, handleSubmit, reset, watch } = useForm({
     defaultValues: { amount: "" },
   });
 
   const amountVal = watch("amount");
-  const inHoursInitial = useMemo(() => isWithinBusinessHours(new Date()), []);
+  const [{ abierto, proxima }, setHorario] = useState(horarioSaldo);
+  useEffect(() => {
+    const actualizar = () => setHorario(horarioSaldo());
+    const timer = setInterval(actualizar, 10000);
+    window.addEventListener("focus", actualizar);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", actualizar);
+    };
+  }, []);
 
-  const handleFormSubmit = async (data) => {
-    const nowOk = isWithinBusinessHours(new Date());
+  const handleFormSubmit = (data) => onSubmit(data, reset);
 
-    // Aviso si está fuera de horario (pero deja enviar)
-    if (!nowOk) {
-      const res = await Swal.fire({
-        icon: "info",
-        title: "Fuera de horario ⏳",
-        html: `
-          <div style="text-align:left;line-height:1.45">
-            <b>Horario de solicitudes:</b><br/>
-            • Lunes a viernes: <b>8:00 am – 5:00 pm</b><br/>
-            • Sábado: <b>8:30 am – 2:00 pm</b><br/>
-            • Domingo: <b>descanso</b><br/><br/>
-            Si envías tu solicitud ahora, <b>se registrará</b> y se <b>aplicará</b> en el siguiente horario hábil.
-          </div>
-        `,
-        showCancelButton: true,
-        confirmButtonText: "Continuar y enviar",
-        cancelButtonText: "Cancelar",
-      });
-
-      if (!res.isConfirmed) return;
-    }
-
-    await onSubmit(data, reset);
-  };
+  if (cerrado) return (
+    <Paper component="section" variant="outlined" sx={{ p: 2 }}>
+      <Stack spacing={2}>
+        <Typography component="h2" variant="subtitle1" fontWeight={800}>Solicitud de recarga</Typography>
+        <Typography color="text.secondary">Las solicitudes de saldo están en pausa hasta el 28 de diciembre.</Typography>
+        <Button variant="contained" onClick={mostrarCierre}>Enviar solicitud</Button>
+      </Stack>
+    </Paper>
+  );
 
   return (
     <Paper component="section" variant="outlined" sx={{ minWidth: 0, p: { xs: 1.5, sm: 2 } }}>
@@ -87,11 +58,11 @@ const RecargaForm = ({ submitting, onSubmit, receiptFile, setReceiptFile }) => {
           </Typography>
 
           <Chip
-            icon={inHoursInitial ? <CheckCircleRoundedIcon /> : <WarningAmberRoundedIcon />}
-            label={inHoursInitial ? "En horario" : "Fuera de horario"}
+            icon={abierto ? <CheckCircleRoundedIcon /> : <WarningAmberRoundedIcon />}
+            label={abierto ? "En horario" : "Fuera de horario"}
             sx={{
               fontWeight: 800,
-              background: inHoursInitial
+              background: abierto
                 ? "rgba(46, 204, 113, 0.12)"
                 : "rgba(255, 193, 7, 0.16)",
               border: 1, borderColor: "divider",
@@ -114,7 +85,7 @@ const RecargaForm = ({ submitting, onSubmit, receiptFile, setReceiptFile }) => {
             <AccessTimeRoundedIcon sx={{ color: "primary.main", mt: "2px" }} />
             <Box>
               <Typography sx={{ color: "text.primary", fontWeight: 800 }}>
-                Horarios de atención
+                Horarios de atención (Ciudad de México)
               </Typography>
               <Typography sx={{ color: "text.primary" }}>
                 • Lunes a viernes: <b>8:00 am – 5:00 pm</b>
@@ -124,7 +95,8 @@ const RecargaForm = ({ submitting, onSubmit, receiptFile, setReceiptFile }) => {
                 • Domingo: <b>descanso</b>
               </Typography>
               <Typography sx={{ color: "text.secondary", mt: 0.8 }}>
-                Si envías fuera de horario, tu solicitud se registrará y se aplicará en el siguiente horario hábil.
+                Las solicitudes enviadas fuera de horario quedan pendientes de validación.
+                {!cerrado && proxima && <><br />Próxima atención estimada: <b>{proxima}</b></>}
               </Typography>
             </Box>
           </Stack>

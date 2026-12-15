@@ -5,13 +5,17 @@ import path from 'node:path';
 import net from 'node:net';
 import { spawn, spawnSync } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
-import { publicPackage, packagePath, publicLogo, LEGACY_ROUTES } from '../src/utils/publicSeo.mjs';
+import { packageDescription, publicPackage, packagePath, publicLogo, LEGACY_ROUTES } from '../src/utils/publicSeo.mjs';
 import { MARKETING_PAGES } from '../src/content/marketing.mjs';
 import { generatePublicSeo, verificationCode, jsonForHtml } from './generate-public-seo.mjs';
 
 const carrier = { Nombre: 'Paquetes de prueba', Categoria: 'Paquetes', Logotipo:'https://cdn.example.invalid/carrier.png' };
 const raw = { proID: 55, Carrier: carrier.Nombre, Nombre: 'Conexión móvil', Monto: '150.00', Vigencia: '30 días', Descripcion: 'Incluye 5 GB & llamadas <b>ilimitadas</b>.', suscrip: 99, token: 'never-public', saldo: 500 };
 const product = publicPackage(raw, carrier);
+for (const key of ['name', 'carrier', 'validity', 'description']) {
+  const meta = packageDescription({ ...product, [key]: 'á'.repeat(591) });
+  assert([...meta].length < 160 && meta.includes('150.00'));
+}
 assert.equal(product.path, '/paquetes/paquetes-de-prueba-conexion-movil-55/');
 assert.equal(packagePath(raw), product.path);
 assert.equal(product.logo, carrier.Logotipo);
@@ -65,7 +69,13 @@ try {
     assert(rules.includes(`RewriteRule ^${route.slice(1)}/?$ ${route.slice(1)}/index.html [END]`));
     assert(!rules.includes(`RewriteRule ^${route.slice(1)}/$ ${route} [R=301,L]`));
   }
-  assert(rules.indexOf('RewriteRule ^google7e9bcb6a75203673\\.html$ - [L]') < rules.indexOf('RewriteRule ^ spa.html'));
+  assert(rules.indexOf('RewriteRule ^google7e9bcb6a75203673\\.html$ - [L]') < rules.indexOf(' spa.html [END,NC]'));
+  assert(rules.trim().endsWith('RewriteRule ^ - [R=404,L]'));
+  const spa = new RegExp(rules.match(/RewriteRule (\S+) spa\.html/)[1]);
+  for (const route of ['inicio','ventas/paquetes','admin/users','product/12','recargar-saldo/']) assert(spa.test(route));
+  for (const route of ['inexistente','admin/inexistente','ventas/otra']) assert(!spa.test(route));
+  const homeHtml = await fs.readFile(path.join(directory, 'index.html'), 'utf8');
+  assert(homeHtml.replace(/<[^>]*>/g, '').includes('Tu negocio, siempre conectado.'));
   const googleText = 'google-site-verification: google7e9bcb6a75203673.html';
   assert.equal(await fs.readFile(path.join(directory,'google7e9bcb6a75203673.html'),'utf8'),googleText);
   for (const [from, to] of Object.entries(LEGACY_ROUTES)) assert(rules.includes(`^${from.slice(1)}/?$ ${to} [R=301,L]`));
@@ -94,7 +104,7 @@ try {
 require getenv('TLR_TEST_ROOT') . '/public-seo.php';
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $preview = json_decode(file_get_contents(getenv('TLR_TEST_ROOT') . '/seo-runtime-config.json'), true);
-if ($path === '/google7e9bcb6a75203673.html' || in_array(rtrim($path, '/') ?: '/', $preview['publicPages'], true)) { return require getenv('TLR_TEST_PREVIEW'); }
+if (in_array($path, ['/google7e9bcb6a75203673.html', '/pagina-inexistente-seo', '/admin/inexistente', '/recargar-saldo'], true) || in_array(rtrim($path, '/') ?: '/', $preview['publicPages'], true)) { return require getenv('TLR_TEST_PREVIEW'); }
 $loader = static function () {
   $fixture = json_decode(file_get_contents(getenv('TLR_TEST_FIXTURE')), true);
   if (!empty($fixture['unavailable'])) throw new RuntimeException('offline');
@@ -130,6 +140,10 @@ tlr_serve(null, $loader, getenv('TLR_TEST_CACHE'), $carrierLoader, $companyLoade
     try { response = await request('/paquetes/'); break; } catch { await delay(50); }
   }
   assert(response, serverError);
+  assert.equal((await request('/pagina-inexistente-seo')).status, 404);
+  assert.equal((await request('/admin/inexistente', { method: 'HEAD' })).status, 404);
+  assert.equal((await request('/recargar-saldo')).status, 200);
+
   assert.equal(response.status, 200);
   const directoryHtml = await response.text();
   const companyPath = '/paquetes/companias/paquetes-de-prueba/';

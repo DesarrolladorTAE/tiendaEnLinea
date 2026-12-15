@@ -10,10 +10,20 @@ import Swal from "../../layouts/panelAlert";
 import RecargaDepositInfo from "../../components/saldorecarga/RecargaDepositInfo";
 import RecargaForm from "../../components/saldorecarga/RecargaForm";
 import RecargaHistory from "../../components/saldorecarga/RecargaHistory";
+import AvisoVacaciones from "../../layouts/AvisoVacaciones";
+import useVacaciones from "../../utils/useVacaciones";
+import { vacaciones } from "../../utils/vacaciones.mjs";
+import { horarioSaldo } from "../../utils/horarioSaldo.mjs";
 
 
 
 const SolicitarRecarga = () => {
+  const estado = useVacaciones();
+  const mostrarCierre = () => Swal.fire({
+    icon: "info",
+    title: "¡Ups!",
+    text: "Las solicitudes estarán disponibles desde el 28 de diciembre de 2026.",
+  });
   const user = useSelector((state) => state.user.user);
   const referencia = `TLR${user?.id}`;
 
@@ -51,6 +61,21 @@ const SolicitarRecarga = () => {
   };
 
   const onSubmit = async ({ amount }, reset) => {
+    if (vacaciones() === "cerrado") return mostrarCierre();
+    const { abierto, proxima } = horarioSaldo();
+    if (!abierto) {
+      const { isConfirmed } = await Swal.fire({
+        icon: "question",
+        title: "¿Deseas enviar tu solicitud fuera del horario de atención?",
+        html: `El equipo está fuera de línea. Si envías tu solicitud ahora, quedará registrada y la revisaremos para validarla cuando retomemos la atención.
+          <br><br>Inicio estimado de la revisión:<br><strong>${proxima}</strong><br>Hora de Ciudad de México.`,
+        showCancelButton: true,
+        confirmButtonText: "Sí, enviar solicitud",
+        cancelButtonText: "Cancelar",
+      });
+      if (!isConfirmed) return;
+      if (vacaciones() === "cerrado") return mostrarCierre();
+    }
     setSubmitting(true);
     const cleanAmount = amount.replace(/[$,]/g, "");
     const formData = new FormData();
@@ -73,6 +98,7 @@ const SolicitarRecarga = () => {
         fetchHistory();
       });
     } catch (error) {
+      if (error.code === "ERR_CANCELED" && vacaciones() === "cerrado") return mostrarCierre();
       Swal.fire({
         icon: "error",
         title: "❌ Error al solicitar recarga",
@@ -91,10 +117,13 @@ const SolicitarRecarga = () => {
     <Stack spacing={1.5}>
       <SEO titleTemplate="Recargar saldo" />
       <Typography component="h1" variant="h4" className="tlr-panel-page-title">Recargar saldo</Typography>
+      {estado && <AvisoVacaciones cerrado={estado === "cerrado"} />}
 
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" }, gap: 1.5 }}>
         <RecargaDepositInfo bancos={bancos} referencia={referencia} />
         <RecargaForm
+          cerrado={estado === "cerrado"}
+          mostrarCierre={mostrarCierre}
           submitting={submitting}
           onSubmit={onSubmit}
           receiptFile={receiptFile}

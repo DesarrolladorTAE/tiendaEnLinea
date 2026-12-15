@@ -7,6 +7,8 @@
   try { choice = localStorage.getItem(key); } catch {}
 
   function apply() {
+    // The initial loader renders before the panel mounts.
+    root.dataset.loadingTheme = choice === "dark" ? "dark" : "light";
     const mode = panelActive && choice === "dark" ? "dark" : "light";
     if (root.dataset.theme === mode) return;
     root.dataset.theme = mode;
