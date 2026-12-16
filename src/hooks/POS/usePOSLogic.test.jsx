@@ -33,6 +33,36 @@ afterEach(() => { act(() => root.unmount()); host.remove(); localStorage.clear()
 
 const line = warehouse_id => ({ product_id: 1, variant_id: 11, warehouse_id, cart_key: `1-v11-w${warehouse_id}`, quantity: 2, price: 100 });
 
+test("recovers the only authorized warehouse for a weighted line at checkout", async () => {
+  products = [{ id: 20, name: "Mantequilla", sold_by_weight: true, use_warehouse_inventory: true,
+    warehouse_inventories: [{ warehouse_id: 9, qty: 5, price: 40 }, { warehouse_id: 2, qty: 1, price: 40 }] }];
+  const item = { product_id: 20, price: 40, quantity: 0.5, warehouse_id: null };
+  act(() => latest.setCart([item]));
+  await act(async () => latest.handleCheckout({ items: [item], total_amount: 20 }));
+  expect(client.post.mock.calls.find(([url]) => url === "/v2/sales")[1].items[0])
+    .toMatchObject({ warehouse_id: 2, quantity: "0.500" });
+});
+
+test("restores missing variant warehouses before combining weighted lines and checking stock", () => {
+  const product = { ...products[0], sold_by_weight: true, price: 100,
+    variants: [{ id: 11, warehouse_stocks: [{ warehouse_id: 2, stock: 4 }] }] };
+  act(() => latest.setCart([{ ...line(null), sold_by_weight: true, original_price: 100 }]));
+  act(() => latest.handleAdd({ ...line(null), original_price: 100 }, product));
+  expect(latest.cart).toEqual([expect.objectContaining({ quantity: 4, warehouse_id: 2 })]);
+  act(() => latest.handleAdd(line(2), product));
+  expect(showError).toHaveBeenCalledWith(expect.stringContaining("Stock insuficiente"));
+});
+
+test.each([[[2, 3]], [[2]], [[]]])("blocks ambiguous, differently priced or missing warehouses (%j)", async (ids) => {
+  products = [{ ...products[0], variants: [{ id: 11, warehouse_stocks: ids.map(warehouse_id =>
+    ({ warehouse_id, stock: 4, price: ids.length === 1 ? 120 : 100 })) }] }];
+  act(() => latest.setCart([line(null)]));
+  await act(async () => latest.handleCheckout({ total_amount: 200 }));
+  expect(client.post.mock.calls.some(([url]) => url === "/v2/sales")).toBe(false);
+  expect(showError).toHaveBeenCalledWith(expect.stringContaining("Producto"));
+  expect(latest.cart[0].warehouse_id).toBeNull();
+});
+
 test("adds exact weights at the same warehouse and price, then sends kg and the price per kg", async () => {
   const product = { id: 20, name: "Masa", sold_by_weight: true, use_warehouse_inventory: true,
     warehouse_inventories: [{ warehouse_id: 2, qty: "20.000", price: "40.00" }] };

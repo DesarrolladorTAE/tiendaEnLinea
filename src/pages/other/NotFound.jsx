@@ -9,8 +9,8 @@ const NotFound = () => {
   return (
     <Fragment>
       <SEO
-        titleTemplate="Not Found"
-        description="404 of flone react minimalist eCommerce template."
+        title="Página no encontrada | Mi Tienda en Línea MX" robotsIndex={false}
+        description="La página solicitada no existe o cambió de dirección."
       />
       {/* breadcrumb */}
       {/* <Breadcrumb 

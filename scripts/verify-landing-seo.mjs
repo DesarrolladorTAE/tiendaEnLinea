@@ -12,6 +12,9 @@ for (const route of Object.keys(LANDING_PAGES)) {
   const dom = new JSDOM(html);
   const doc = dom.window.document;
   assert.equal(doc.querySelectorAll("title").length, 1, `${route}: duplicate titles`);
+  assert.ok(doc.title.length <= 60, route);
+  assert.ok(LANDING_PAGES[route].description.length <= 160, route);
+  assert.equal(doc.querySelector('meta[name="robots"]').content, route === "/login-register" ? "noindex, follow" : "index, follow");
   assert.equal(doc.title, LANDING_PAGES[route].title);
   assert.equal(doc.querySelector('meta[name="description"]').content, LANDING_PAGES[route].description);
   assert.equal(doc.querySelectorAll('link[rel="canonical"]').length, 1);
@@ -19,10 +22,16 @@ for (const route of Object.keys(LANDING_PAGES)) {
   assert.equal(doc.head.querySelector('meta[name="google-site-verification"]').content, token);
   assert.equal(doc.querySelectorAll("h1").length, 1, `${route}: expected one primary heading`);
   assert.ok(doc.getElementById("root").textContent.trim().length > 100, `${route}: missing readable HTML`);
+  if (route === "/services") assert.ok(doc.querySelector("main").textContent.trim().split(/\s+/).length >= 300);
+  if (route === "/contact") {
+    assert.ok(doc.querySelector('a[href^="tel:"]'));
+    assert.ok(doc.querySelector('a[href^="mailto:"]'));
+    assert.ok(doc.body.textContent.includes("Horario de atención"));
+  }
   assert.ok(doc.querySelector('meta[property="og:url"]'));
   assert.ok(doc.querySelector('meta[name="twitter:card"]'));
   const graph = JSON.parse(doc.querySelector('script[type="application/ld+json"]').textContent);
-  assert.ok(graph["@graph"].some((entity) => entity["@type"] === "WebPage"));
+  assert.ok(graph["@graph"].some((entity) => entity["@type"] === (route === "/contact" ? "ContactPage" : "WebPage")));
   if (route === "/") {
     assert.ok(doc.querySelector('a[href="/platform"]'));
     assert.ok(doc.querySelector('footer a[href="/proyectos"]'));
@@ -39,7 +48,7 @@ assert.equal(shell.window.document.querySelector('link[rel="canonical"]'), null,
 shell.window.close();
 const sitemap = new JSDOM(await fs.readFile(path.join(dist, "sitemap.xml"), "utf8"), { contentType: "application/xml" });
 const urls = [...sitemap.window.document.querySelectorAll("loc")].map((node) => node.textContent);
-for (const route of Object.keys(LANDING_PAGES)) assert.ok(urls.includes(`${SITE_URL}${route}`));
+for (const route of Object.keys(LANDING_PAGES)) assert.equal(urls.includes(`${SITE_URL}${route}`), route !== "/login-register");
 assert.equal(new Set(urls).size, urls.length, "Duplicate sitemap URLs");
 assert.ok(!urls.some((url) => /\/admin(?:\/|$)|\/panel(?:\/|$)/.test(url)));
 for (const url of urls.filter((value) => value.startsWith(`${SITE_URL}/blogs/`))) {
@@ -50,5 +59,9 @@ for (const url of urls.filter((value) => value.startsWith(`${SITE_URL}/blogs/`))
   dom.window.close();
 }
 sitemap.window.close();
+const missing = new JSDOM(await fs.readFile(path.join(dist, "404.html"), "utf8"));
+assert.equal(missing.window.document.querySelector("h1").textContent, "Página no encontrada");
+assert.ok(missing.window.document.querySelector('meta[name="robots"]').content.includes("noindex"));
+missing.window.close();
 assert.ok((await fs.readFile(path.join(dist, "robots.txt"), "utf8")).includes(`Sitemap: ${SITE_URL}/sitemap.xml`));
 console.log(`SEO verified: ${Object.keys(LANDING_PAGES).length} public pages, verification token, headings, metadata, structured data, clean SPA shell and ${urls.length} sitemap URLs.`);

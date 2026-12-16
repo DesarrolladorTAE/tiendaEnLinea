@@ -120,7 +120,8 @@ export function validateInventoryItems(items, products) {
       return "El producto ya no usa variantes. Vuelve a seleccionarlo.";
     const unlimited = hasUnlimitedPOSStock(product);
     if (usesWarehouses(product) && (!unlimited || item.warehouse_id != null)) {
-      if (!item.warehouse_id) return "Selecciona el almacén del producto.";
+      if (!item.warehouse_id)
+        return `Falta confirmar el almacén de ${product.name || "producto #" + item.product_id}. Retira ese producto del carrito y vuelve a agregarlo para revisar el almacén y el precio.`;
       const variant = product.variants?.find((v) =>
         sameId(v.id, item.variant_id),
       );

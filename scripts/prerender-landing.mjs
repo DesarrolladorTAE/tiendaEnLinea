@@ -36,7 +36,7 @@ function pageStyles(route) {
 }
 
 function metadataTags(page) {
-  const tags = { description: page.description, robots: "index, follow", "og:title": page.title,
+  const tags = { description: page.description, robots: page.robotsIndex === false ? "noindex, follow" : "index, follow", "og:title": page.title,
     "og:description": page.description, "og:type": "website", "og:url": page.url, "og:site_name": SITE_NAME,
     "og:locale": "es_MX", "og:image": `${SITE_URL}/assets/logoc.png`, "og:image:alt": SITE_NAME,
     "twitter:card": "summary", "twitter:title": page.title, "twitter:description": page.description, "twitter:image": `${SITE_URL}/assets/logoc.png` };
@@ -65,6 +65,6 @@ try {
     await fs.writeFile(path.join(directory, "index.html"), html);
     console.log(`Landing HTML: ${route}`);
   }
-  const urls = Object.keys(LANDING_PAGES).map((route) => `<url><loc>${SITE_URL}${route}</loc></url>`).join("\n");
+  const urls = Object.keys(LANDING_PAGES).filter(route => LANDING_PAGES[route].robotsIndex !== false).map((route) => `<url><loc>${SITE_URL}${route}</loc></url>`).join("\n");
   await fs.writeFile(path.join(dist, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
 } finally { await server.close(); }

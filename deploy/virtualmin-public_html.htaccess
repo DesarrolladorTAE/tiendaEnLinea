@@ -61,7 +61,9 @@ RewriteRule ^(?:producto/[0-9]+/?)?$ storefront-meta.php [END]
 # SPA FALLBACK (React)
 ############################################
 Options -MultiViews
-RewriteCond %{REQUEST_URI} !^/(api|storage|uploads|assets|build|dist|vendor)/ [NC]
+ErrorDocument 404 /404.html
+# Las páginas públicas y los artículos se sirven desde sus directorios prerenderizados.
+# Reservar el HTML de React para rutas dinámicas registradas en App.jsx.
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^ spa.html [QSA,L]
+RewriteRule ^(?:(?:admin|panel)(?:/.*)?|seguimiento|tienda/[^/]+/seguimiento|renovar|terminos-y-condiciones|productos/importar-pdf|prueba/pos|facturacion-publica/[^/]+|home-fashion-six|home-furniture)/?$ spa.html [NC,END]

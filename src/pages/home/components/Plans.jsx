@@ -1028,6 +1028,20 @@ const Plans = ({ preview = false }) => {
         </div>
       </section>
 
+      {!preview && (
+        <section className="container py-5" style={{ maxWidth: 850 }}>
+          <h2>¿Qué plan le conviene a tu negocio?</h2>
+          <p>Empieza por una venta habitual. Piensa en cómo encuentra el cliente el producto, dónde paga y quién revisa las existencias después del cobro. Usa ese recorrido para identificar qué funciones necesitas desde el primer día y cuáles puedes incorporar cuando abras otra sucursal.</p>
+          <h3 className="h5">Tienda en línea</h3>
+          <p>Si hoy recibes pedidos por mensajes, el catálogo en línea permite a tus clientes consultar productos y precios antes de comprar. Cuenta cuántos artículos vas a publicar y reúne sus fotografías, nombres y descripciones. Si vendes ropa, por ejemplo, revisa también cómo presentar las tallas y los colores disponibles para cada modelo.</p>
+          <h3 className="h5">Punto de venta en mostrador</h3>
+          <p>En caja, el personal busca productos, registra cantidades y cobra la venta. Para elegir un plan, calcula cuántas cajas necesitas operar al mismo tiempo y qué formas de pago aceptas. Si vendes alimentos a granel, pregunta cómo registrar el peso y el precio por kilo. Si usas códigos de barras, prepara un ejemplo para revisar el proceso de cobro.</p>
+          <h3 className="h5">Inventario y sucursales</h3>
+          <p>Una tienda con bodega y mostrador necesita distinguir las existencias de cada ubicación. Identifica los almacenes que surten a cada punto de venta y quién puede consultar o modificar su inventario. Si también vendes por internet, define desde qué ubicación prepararás los pedidos y cómo revisarás las unidades disponibles para entrega.</p>
+          <h3 className="h5">Cómo comparar los periodos de contratación</h3>
+          <p>Consulta las opciones mensuales, semestrales y anuales que aparecen arriba. Para comparar el costo por mes, divide el importe del periodo entre el número de meses que cubre. Revisa el monto que pagarás al contratar y las funciones incluidas en cada opción. Si tienes dudas, <a href="/contact">solicita asesoría</a> con el número de productos, cajas y sucursales de tu negocio.</p>
+        </section>
+      )}
     </main>
   );
 };
