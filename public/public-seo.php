@@ -267,7 +267,7 @@ function tlr_detail_html(array $product, array $products, array $config, int $fe
     $url = $config['origin'] . $product['path'];
     $title = $product['name'] . ' · ' . $product['carrier'] . ' | TeLoRecargo';
     $schema = ['@context'=>'https://schema.org', '@graph'=>[
-        ['@type'=>'Product', 'name'=>$product['name'], 'description'=>$product['description'] ?: tlr_description($product), 'image'=>$config['origin'] . $product['image'], 'url'=>$url, 'sku'=>$product['id'], 'brand'=>['@type'=>'Brand','name'=>$product['carrier']], 'offers'=>['@type'=>'Offer','price'=>number_format($product['price'], 2, '.', ''),'priceCurrency'=>'MXN','url'=>$url]],
+        ['@type'=>'Product', 'name'=>$product['name'], 'description'=>tlr_description($product), 'image'=>$config['origin'] . $product['image'], 'url'=>$url, 'sku'=>$product['id'], 'brand'=>['@type'=>'Brand','name'=>$product['carrier']], 'offers'=>['@type'=>'Offer','price'=>number_format($product['price'], 2, '.', ''),'priceCurrency'=>'MXN','url'=>$url]],
         ['@type'=>'BreadcrumbList', 'itemListElement'=>[
             ['@type'=>'ListItem', 'position'=>1, 'name'=>'Inicio', 'item'=>$config['origin'] . '/'],
             ['@type'=>'ListItem', 'position'=>2, 'name'=>'Paquetes', 'item'=>$config['origin'] . '/paquetes/'],

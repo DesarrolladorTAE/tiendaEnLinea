@@ -88,3 +88,20 @@ php -S 127.0.0.1:4173 -t dist scripts/preview-seo.php
 Las pruebas requieren PHP CLI. Prueban las respuestas reales de un servidor PHP con un catálogo de prueba, sus cambios sin recompilar, la expiración de caché, el sitemap, las imágenes, las redirecciones y los errores HTTP. `vite preview` no ejecuta PHP; utiliza el comando anterior para probar el build completo. `npm run dev` mantiene el catálogo de respaldo de React para trabajar en la interfaz.
 
 Las rutas legibles del panel y las redirecciones de las rutas antiguas se conservan. El panel privado usa `spa.html` con `noindex` y permanece fuera del sitemap.
+
+## Publicación de la guía y comprobación en el VPS
+
+Sube el contenido actualizado de dist, incluida la carpeta como-vender-recargas, su imagen en og, public-seo.php y seo-runtime-config.json. Integra en el .htaccess del VPS la regla de la guía que aparece en htaccess.example antes de comprobar directorios existentes. Mantén las reglas de la API y sustituye la captura general de React por las dos reglas finales del ejemplo. El archivo htaccess.example por sí solo no activa las reglas.
+
+Tras publicar, comprueba que /como-vender-recargas devuelve 200 con la guía en el HTML inicial, que /sitemap.xml contiene esa URL y que /ruta-inexistente-de-prueba devuelve 404. Revisa una ficha de Movistar y otra de Telcel en el HTML original. Las descripciones de meta, Open Graph, Twitter y Product deben tener menos de 160 caracteres y los beneficios completos deben seguir visibles.
+
+### Ficha para directorios de proveedores
+
+- Nombre comercial — TeLoRecargo
+- Categoría — Plataforma para venta de recargas electrónicas y paquetes en México
+- Sitio — https://telorecargo.com/
+- Guía — https://telorecargo.com/como-vender-recargas
+- Contacto — https://telorecargo.com/contacto
+- Descripción — TeLoRecargo permite a tiendas y negocios en México vender tiempo aire y paquetes desde el navegador de un celular o una computadora. El comercio puede consultar el catálogo, revisar su saldo, compartir comprobantes y consultar su historial de ventas.
+
+Publica la ficha solo en directorios que acepten proveedores de este tipo. Registra la URL pública y la fecha de cada alta. Para comparar menciones, repite las mismas consultas sin incluir la marca y registra el país, modelo, fecha y fuentes citadas.

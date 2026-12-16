@@ -16,7 +16,13 @@ for (const route of Object.keys(MARKETING_PAGES)) {
   assert(doc.querySelector('.m-menu summary[aria-label]'));
   assert.equal(doc.querySelector('.m-nav-actions>.m-btn-nav').textContent,'Inicia sesión');
   assert(doc.querySelector('.m-brand svg[viewBox="15 110 482 295"] image[href="/assets/img/logo3.png"]'));
-  assert(doc.querySelector(`[aria-current="page"][href="${route}"]`) || route === '/preguntas-frecuentes');
+  if (route === '/como-vender-recargas') {
+    assert(doc.querySelector('footer a[href="/como-vender-recargas"]'));
+    assert(doc.querySelector('main').textContent.trim().split(/\s+/).length > 250);
+  } else {
+    assert(doc.querySelector(`[aria-current="page"][href="${route}"]`) || route === '/preguntas-frecuentes');
+  }
+  if (route === '/') assert.equal(doc.querySelector('h1').textContent, MARKETING_PAGES['/'].heading);
   for (const anchor of doc.querySelectorAll('a[href]')) {
     const url = new URL(anchor.getAttribute('href'), dom.window.location.href);
     if (url.origin !== 'https://example.com') continue;

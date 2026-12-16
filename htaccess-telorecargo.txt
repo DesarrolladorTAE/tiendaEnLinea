@@ -1,0 +1,88 @@
+# TeLoRecargo - Apache 2.4 - raíz pública del VPS
+Options -MultiViews
+DirectoryIndex index.html
+RewriteEngine On
+
+# HTTPS. Si hay proxy, debe sobrescribir X-Forwarded-Proto.
+RewriteCond %{HTTP:X-Forwarded-Proto} ^http$ [NC]
+RewriteRule ^ https://telorecargo.com%{REQUEST_URI} [R=308,L,NE]
+
+RewriteCond %{HTTP:X-Forwarded-Proto} ^$
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://telorecargo.com%{REQUEST_URI} [R=308,L,NE]
+
+# Dominio principal para navegación web. Mantener el origen de la API.
+# Requiere DNS y certificado válidos para www.
+RewriteCond %{HTTP_HOST} ^www\.telorecargo\.com(?::[0-9]+)?$ [NC]
+RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+RewriteCond %{REQUEST_URI} !^/api(?:/|$) [NC]
+RewriteRule ^ https://telorecargo.com%{REQUEST_URI} [R=301,L,NE]
+
+# CORS para producción y desarrollo local
+<IfModule mod_headers.c>
+  SetEnvIfNoCase Origin "^https?://(telorecargo\.com|www\.telorecargo\.com|localhost(:[0-9]+)?|127\.0\.0\.1(:[0-9]+)?)$" ORIGIN_OK=$0
+  Header always set Access-Control-Allow-Origin "%{ORIGIN_OK}e" env=ORIGIN_OK
+  Header always merge Vary "Origin"
+  Header always set Access-Control-Allow-Methods "GET, POST, OPTIONS, PUT, DELETE" env=ORIGIN_OK
+  Header always set Access-Control-Allow-Headers "X-Store-Name, Content-Type, Authorization, X-Requested-With" env=ORIGIN_OK
+  Header always set Access-Control-Allow-Credentials "true" env=ORIGIN_OK
+  Header always set Access-Control-Max-Age "86400" env=ORIGIN_OK
+</IfModule>
+
+# Laravel procesa OPTIONS de la API
+RewriteCond %{REQUEST_METHOD} =OPTIONS
+RewriteCond %{REQUEST_URI} !^/api(?:/|$) [NC]
+RewriteRule ^ - [R=204,L]
+
+# Cabeceras del sitio
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" "expr=%{REQUEST_SCHEME} == 'https'"
+  Header always set Content-Security-Policy "default-src 'self'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'; img-src 'self' data: blob: https:; font-src 'self' data: https:; script-src 'self' https:; style-src 'self' 'unsafe-inline' https:; connect-src 'self' https://telorecargo.com https://www.telorecargo.com https: wss:; object-src 'none'; frame-src 'self' https: blob:; child-src 'self' https: blob:; worker-src 'self' blob:; upgrade-insecure-requests; block-all-mixed-content"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "geolocation=(), microphone=(), camera=(), usb=(), payment=()"
+</IfModule>
+
+# Rutas gestionadas por el servidor y verificación de Google
+RewriteRule ^(?:api|storage|uploads|build|dist|vendor)(?:/|$) - [L]
+RewriteRule ^google7e9bcb6a75203673\.html$ - [L]
+
+# Enlaces históricos
+RewriteRule ^integraciones/?$ /tokens [R=301,L]
+RewriteRule ^home-fashion-three/?$ /inicio [R=301,L]
+RewriteRule ^shop-grid-right-sidebar/?$ /recargas [R=301,L]
+RewriteRule ^shop-grid-paquet/?$ /ventas/paquetes [R=301,L]
+RewriteRule ^mycontacts/?$ /contactos [R=301,L]
+RewriteRule ^historial-recargas/?$ /ventas [R=301,L]
+RewriteRule ^my-account/?$ /mi-cuenta [R=301,L]
+RewriteRule ^saldo-recarga/?$ /recargar-saldo [R=301,L]
+RewriteRule ^wallet/?$ /monedero [R=301,L]
+RewriteRule ^agent-mipages/?$ /agentes [R=301,L]
+RewriteRule ^loginmui/?$ /iniciar-sesion [R=301,L]
+RewriteRule ^login/?$ /iniciar-sesion [R=301,L]
+RewriteRule ^login-register/?$ /iniciar-sesion [R=301,L]
+RewriteRule ^wishlist/?$ /favoritos [R=301,L]
+RewriteRule ^compare/?$ /comparar [R=301,L]
+RewriteRule ^contact/?$ /contacto [R=301,L]
+RewriteRule ^features/?$ /servicios [R=301,L]
+RewriteRule ^about/?$ /nosotros [R=301,L]
+RewriteRule ^faq/?$ /preguntas-frecuentes [R=301,L]
+RewriteRule ^landing/?$ / [R=301,L]
+
+# Páginas públicas con o sin barra final
+RewriteRule ^como-vender-recargas/?$ como-vender-recargas/index.html [END]
+RewriteRule ^servicios/?$ servicios/index.html [END]
+RewriteRule ^como-funciona/?$ como-funciona/index.html [END]
+RewriteRule ^nosotros/?$ nosotros/index.html [END]
+RewriteRule ^preguntas-frecuentes/?$ preguntas-frecuentes/index.html [END]
+RewriteRule ^contacto/?$ contacto/index.html [END]
+
+# Catálogo PHP antes de archivos físicos, rutas React y 404
+RewriteRule ^(?:paquetes(?:/.*)?|catalogo-(?:paquetes|companias)\.json|sitemap\.xml|og/paquete-[0-9]+\.png)$ public-seo.php [L]
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+RewriteRule ^(?:assets|og|fonts|marketing)(?:/|$) - [R=404,L]
+RewriteRule ^(?:inicio|recargas|ventas(?:/paquetes)?|product/[^/]+|mi-cuenta|monedero|recargar-saldo|contactos|favoritos|comparar|tokens|agentes|terminos-condiciones|iniciar-sesion|admin(?:/(?:dashboard|notifications|avisos|purchases|users))?)/?$ spa.html [END,NC]
+RewriteRule ^ - [R=404,L]

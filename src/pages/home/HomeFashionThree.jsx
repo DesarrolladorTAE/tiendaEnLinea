@@ -345,7 +345,7 @@ function DashboardContent({ dashboard, measure, setMeasure, balance }) {
   return (
     <>
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "1.3fr 1fr 1fr" }, gap: 1.25 }}>
-        <Stack component="section" className="tlr-dashboard-brand-card tlr-commission-hero" spacing={0.75} sx={{ gridColumn: { xs: "1 / -1", sm: "auto" }, p: 2, borderRadius: "16px" }}>
+        <Stack component="section" className="tlr-dashboard-brand-card tlr-commission-hero tlr-home-summary" spacing={0.75} sx={{ gridColumn: { xs: "1 / -1", sm: "auto" }, p: 2, borderRadius: "16px" }}>
           <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1}>
             <Typography component="h2" variant="body2" fontWeight={800}>Saldo disponible</Typography>
             <Box className="tlr-dashboard-motion" sx={{ display: "grid", placeItems: "center", bgcolor: "#ffffff19", borderRadius: "8px", width: 30, height: 30 }}><AccountBalanceWalletOutlined fontSize="small" /></Box>

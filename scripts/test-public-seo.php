@@ -12,6 +12,12 @@ $fetch = static function ($url) use ($fixture, &$urls) {
 $products = tlr_catalog($fetch);
 usort($products, static function ($a,$b) {return (int)$a['id'] <=> (int)$b['id'];});
 check(count($products) === 2, 'public filtering');
+foreach (['name', 'carrier', 'validity', 'description'] as $field) {
+    $sample = $products[0];
+    $sample[$field] = str_repeat('á', 591);
+    $meta = tlr_description($sample);
+    check(preg_match('/^.{1,159}$/usD', $meta) && strpos($meta, '150.00') !== false, 'short description for ' . $field);
+}
 check($products[0]['logo'] === $fixture['carriers'][0]['Logotipo'], 'carrier logo preserved');
 check(tlr_logo('javascript:alert(1)') === '', 'unsafe image URL rejected');
 check(tlr_catalog(static function () { return []; }) === [], 'empty catalog is a valid response');

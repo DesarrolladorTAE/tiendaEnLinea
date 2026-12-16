@@ -141,6 +141,9 @@ tlr_serve(null, $loader, getenv('TLR_TEST_CACHE'), $carrierLoader, $companyLoade
   }
   assert(response, serverError);
   assert.equal((await request('/pagina-inexistente-seo')).status, 404);
+  const guide = await request('/como-vender-recargas');
+  assert.equal(guide.status, 200);
+  assert((await guide.text()).includes('<h1>Cómo vender recargas electrónicas en mi tienda</h1>'));
   assert.equal((await request('/admin/inexistente', { method: 'HEAD' })).status, 404);
   assert.equal((await request('/recargar-saldo')).status, 200);
 

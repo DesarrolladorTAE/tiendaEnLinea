@@ -1,4 +1,12 @@
 export const MARKETING_PAGES = {
+  '/como-vender-recargas': {
+    label: 'Cómo vender recargas',
+    title: 'Cómo vender recargas electrónicas en mi tienda | TeLoRecargo',
+    description: 'Guía para tiendas en México. Aprende a elegir proveedor, preparar tu saldo, vender tiempo aire o paquetes y comprobar cada operación con TeLoRecargo.',
+    eyebrow: 'GUÍA PARA TIENDAS EN MÉXICO',
+    heading: 'Cómo vender recargas electrónicas en mi tienda',
+    image: '/og/como-vender-recargas.png',
+  },
   '/': { label: 'Inicio', title: 'Recargas y paquetes para tu negocio | TeLoRecargo', description: 'Haz más con tu negocio. Vende recargas y paquetes, comparte comprobantes y administra tus ventas desde una sola plataforma con TeLoRecargo.', eyebrow: 'HECHO PARA TU NEGOCIO', heading: 'Tu negocio, siempre conectado.', image: '/og/inicio.png' },
   '/servicios': { label: 'Servicios', title: 'Servicios de recargas, paquetes y control de ventas | TeLoRecargo', description: 'Conoce las herramientas de TeLoRecargo: recargas de tiempo aire, paquetes, tickets digitales, contactos, historial de ventas e integraciones por sistema.', eyebrow: 'MÁS PARA OFRECER', heading: 'Cada servicio suma a tu negocio.', image: '/og/servicios.png' },
   '/como-funciona': { label: 'Cómo funciona', title: 'Cómo empezar a vender recargas y paquetes | TeLoRecargo', description: 'Conoce cómo utilizar TeLoRecargo: accede a tu cuenta, agrega saldo, elige el servicio, confirma los datos y consulta el comprobante de tu recarga.', eyebrow: 'DEL PRIMER PASO A TU PRIMERA RECARGA', heading: 'Empieza con claridad. Opera con confianza.', image: '/og/como-funciona.png' },

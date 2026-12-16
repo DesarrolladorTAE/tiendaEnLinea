@@ -33,7 +33,7 @@ function ProgressDetail({ label, value, target, format, color }) {
       </Stack>
       {progress != null && (
         <LinearProgress value={progress} variant="determinate" aria-label={label} sx={{
-          height: 7, borderRadius: 8, my: 0.75, bgcolor: "#ffffff35",
+          height: 7, borderRadius: 8, my: 0.75, bgcolor: "var(--summary-track, #ffffff35)",
           "& .MuiLinearProgress-bar": { borderRadius: 8, bgcolor: color },
         }} />
       )}
@@ -149,7 +149,7 @@ export default function CommissionCard({ meta, agent }) {
   ].filter(Boolean);
 
   return (
-    <Box component="section" className="tlr-dashboard-brand-card tlr-commission-hero" sx={{ px: { xs: 1.75, sm: 2.5 }, py: { xs: 1.5, sm: 2.5 }, minWidth: 0, borderRadius: "16px" }}>
+    <Box component="section" className="tlr-dashboard-brand-card tlr-commission-hero tlr-home-summary" sx={{ px: { xs: 1.75, sm: 2.5 }, py: { xs: 1.5, sm: 2.5 }, minWidth: 0, borderRadius: "16px" }}>
       <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1} flexWrap="wrap">
         <Stack direction="row" alignItems="center" gap={0.75}>
           <EmojiEventsOutlinedIcon className="tlr-dashboard-motion" fontSize="small" />
@@ -166,7 +166,7 @@ export default function CommissionCard({ meta, agent }) {
           <Typography variant="caption">Tu comisión actual</Typography>
           <Stack direction="row" alignItems="center" gap={1.25}>
             <Typography className="tlr-panel-number" fontWeight={800} fontSize={{ xs: 35, sm: 44 }} lineHeight={1.1}>{formatPercent(goal.current)}</Typography>
-            <EmojiEventsOutlinedIcon className="tlr-dashboard-motion" sx={{ color: "#ffdc88", fontSize: 30 }} />
+            <EmojiEventsOutlinedIcon className="tlr-dashboard-motion" sx={{ color: "var(--summary-gold, #ffdc88)", fontSize: 30 }} />
           </Stack>
           {goal.rate != null && <Typography variant="body2">Siguiente nivel: <strong>{formatPercent(goal.rate)}</strong></Typography>}
           {goal.maxLevel && <Typography variant="body2">Nivel máximo alcanzado</Typography>}
@@ -176,21 +176,21 @@ export default function CommissionCard({ meta, agent }) {
           </Box>}
         </Stack>
         {(goal.rate != null || goal.count != null) && (
-          <Stack spacing={1.1} sx={{ pt: { xs: 1.25, sm: 0 }, borderTop: { xs: "1px solid #ffffff29", sm: 0 } }}>
+          <Stack spacing={1.1} sx={{ pt: { xs: 1.25, sm: 0 }, borderTop: { xs: "1px solid var(--summary-line, #ffffff29)", sm: 0 } }}>
             <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1}>
               <Typography variant="body2" fontWeight={800}>{goal.rate != null ? "Progreso al siguiente nivel" : "Requisitos confirmados"}</Typography>
-              {progress != null && <Box component="strong" sx={{ color: "#9beaff", fontSize: 19 }}>{progress}%</Box>}
+              {progress != null && <Box component="strong" sx={{ color: "var(--summary-accent, #9beaff)", fontSize: 19 }}>{progress}%</Box>}
             </Stack>
             {progress != null && (
               <LinearProgress variant="determinate" value={progress}
                 aria-label={`Avance hacia el nivel de ${formatPercent(goal.rate)}`}
-                sx={{ height: 9, borderRadius: 8, bgcolor: "#ffffff35", "& .MuiLinearProgress-bar": { bgcolor: "#9beaff", borderRadius: 8 } }} />
+                sx={{ height: 9, borderRadius: 8, bgcolor: "var(--summary-track, #ffffff35)", "& .MuiLinearProgress-bar": { bgcolor: "var(--summary-accent, #9beaff)", borderRadius: 8 } }} />
             )}
             {goal.rate != null && progress == null && (
               <Typography variant="caption">{needsDetail && detail == null ? "Consultando los requisitos…" : "Faltan datos para calcular el avance."}</Typography>
             )}
-            {goal.rate != null && <ProgressDetail label="Compras de saldo" value={goal.amount} target={goal.goalAmount} format={moneyMXN} color="#66ddf8" />}
-            <ProgressDetail label="Solicitudes aprobadas" value={goal.count} target={goal.goalCount} format={(value) => `${formatCount(value)} ${value === 1 ? "solicitud" : "solicitudes"}`} color="#a4cfff" />
+            {goal.rate != null && <ProgressDetail label="Compras de saldo" value={goal.amount} target={goal.goalAmount} format={moneyMXN} color="var(--summary-accent, #66ddf8)" />}
+            <ProgressDetail label="Solicitudes aprobadas" value={goal.count} target={goal.goalCount} format={(value) => `${formatCount(value)} ${value === 1 ? "solicitud" : "solicitudes"}`} color="var(--summary-secondary, #a4cfff)" />
           </Stack>
         )}
       </Box>
@@ -225,8 +225,8 @@ export default function CommissionCard({ meta, agent }) {
         </>
       )}
       {(pending.length > 0 || goal.waiting) && (
-        <Stack direction="row" alignItems="center" gap={1} sx={{ p: 1.25, mt: 1, borderRadius: "10px", bgcolor: "#ffffff12", border: "1px solid #ffffff26" }}>
-          <RocketLaunchOutlinedIcon sx={{ color: "#9beaff", flexShrink: 0 }} />
+        <Stack direction="row" alignItems="center" gap={1} sx={{ p: 1.25, mt: 1, borderRadius: "10px", bgcolor: "var(--summary-tint, #ffffff12)", border: "1px solid var(--summary-line, #ffffff26)" }}>
+          <RocketLaunchOutlinedIcon sx={{ color: "var(--summary-accent, #9beaff)", flexShrink: 0 }} />
           <Box>
             <Typography variant="body2" fontWeight={800}>{amountProgress === 100 ? "¡Meta de compras completada!" : goal.waiting ? "Pendiente de validación" : "Tu próximo nivel"}</Typography>
             {pending.length > 0 && <Typography variant="caption">Por completar: <strong>{pending.join(" y ")}</strong>{goal.rate != null ? ` para desbloquear el ${formatPercent(goal.rate)}` : ""}.</Typography>}
