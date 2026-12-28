@@ -30,6 +30,7 @@ import NotasInternas from "./NotasInternas";
 import PendingSalesPOS from "./PendingSalePos";
 import PosLocationPrintSettings from "./POS/PosLocationPrintSettings";
 import CreditoFiadoPOS from "./CreditoFiadoPOS";
+import Tutorials from "./Tutorials";
 import PosCashPage from "./cash/PosCashPage";
 import { classicCashAccent } from "./cash/classicCashStyles";
 import useCashStatus from "../hooks/POS/useCashStatus";
@@ -416,6 +417,7 @@ export default function POSDashboard({ posName, posDesdeAdmin, posLocationId, po
             </Stack>
             )}
             <Stack direction="row" gap={0.75} alignItems="center" flexShrink={0}>
+              <Tutorials section={showClassicMenu ? "pos" : sectionId || ""} />
               {!classic && cashLabel && modules.keys?.includes("cash") && <Chip size="small" label={cashLabel} sx={{ display: { xs: "none", md: "inline-flex" }, bgcolor: activeSession ? "#174434" : "#363a43", color: activeSession ? "#bcf0d8" : "#e2e4e8" }} />}
               <Button onClick={refreshMenu} disabled={modules.refreshing} aria-label="Actualizar menú" title="Actualizar menú" sx={{ ...navButton, color: classic ? "#333" : navButton.color, minWidth: 44, "&.Mui-disabled": { color: "#aeb7c2" } }}><RefreshRoundedIcon fontSize="small" /></Button>
               {classic ? <Button variant="outlined" color="error" onClick={signOut} aria-label="Cerrar sesión"

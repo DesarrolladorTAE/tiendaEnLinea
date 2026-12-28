@@ -1,4 +1,5 @@
 import React, { useEffect, useState, Suspense } from "react";
+import Tutorials from "../components/Tutorials";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Drawer, IconButton, Box, Button, CircularProgress, Stack, Typography, useMediaQuery, useTheme } from "@mui/material";
 import MenuIcon from "@mui/icons-material/Menu";
@@ -131,24 +132,33 @@ const AdminContent = () => {
         }}
       >
         {/* Botón menú en mobile */}
-        {!layoutHidden ? (
-          <IconButton
-            color="inherit"
-            aria-label="Abrir menú de administración"
-            aria-expanded={mobileOpen && !isDesktop}
-            edge="start"
-            onClick={handleDrawerToggle}
-            sx={{ display: { md: "none" }, mb: 2 }}
-          >
-            <MenuIcon />
-          </IconButton>
-        ) : null}
+        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          {!layoutHidden ? (
+            <IconButton
+              color="inherit"
+              aria-label="Abrir menú de administración"
+              aria-expanded={mobileOpen && !isDesktop}
+              edge="start"
+              onClick={handleDrawerToggle}
+              sx={{ display: { md: "none" }, mb: 1 }}
+            >
+              <MenuIcon />
+            </IconButton>
+          ) : null}
+
+          {!showGlobalHeader && (
+            <Box sx={{ ml: "auto", "&:not(:empty)": { mb: 1 } }}>
+              <Tutorials section={location.pathname} />
+            </Box>
+          )}
+        </Box>
 
         {showGlobalHeader && (
           <Box component="header" sx={{ position: "sticky", top: 0, zIndex: 20, px: { xs: 2, sm: 3, md: 5 }, py: 1.5, bgcolor: "rgba(255,255,255,.92)", backdropFilter: "blur(14px)", borderBottom: "1px solid rgba(32,32,32,.08)" }}>
             <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={2}>
               <Button onClick={() => navigate("/admin/sucursales")} startIcon={<ArrowBackRoundedIcon />} sx={{ color: "#202020", fontWeight: 800, textTransform: "none" }}>Sucursales</Button>
-              <Box component="img" src="/assets/logoc.png" alt="Mi Tienda en Línea MX" sx={{ width: { xs: 140, sm: 180 }, maxHeight: 48, objectFit: "contain" }} />
+              <Tutorials section={location.pathname} />
+              <Box component="img" src="/assets/logoc.png" alt="Mi Tienda en Línea MX" sx={{ width: { xs: "32%", sm: 180 }, maxHeight: 48, objectFit: "contain" }} />
             </Stack>
           </Box>
         )}
