@@ -1,3 +1,4 @@
+import { TutorialHeading } from "../Tutorials";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Box, Button, Chip, CircularProgress, createTheme, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, MenuItem, Paper, Stack, Switch, TextField, ThemeProvider, Typography, useTheme } from "@mui/material";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
@@ -161,10 +162,12 @@ function BranchDocumentDesigner({ branch, onSuccess, onClose }) {
 
   return <Box sx={{ width: "100%", minWidth: 0, maxWidth: 1500, mx: "auto", pb: 3, "& .MuiOutlinedInput-root": { borderRadius: 2.5 }, "& .MuiButton-root": { textTransform: "none", minHeight: 44 }, "& .MuiFormControl-root": { minWidth: 0 }, "& .MuiTypography-root": { overflowWrap: "anywhere" } }}>
     <Paper elevation={0} sx={adminSectionHeader}>
-      <Stack direction={{ xs: "column", sm: "row" }} gap={2} alignItems={{ sm: "center" }} justifyContent="space-between">
-        <Box sx={{ minWidth: 0 }}><Typography component="h1" sx={adminSectionTitle}>Tickets y comprobantes</Typography><Typography sx={{ mt: 1, color: "#c7cbd1" }}>Diseña tus formatos y define cómo los recibe tu cliente.</Typography></Box>
-        <Chip icon={<ReceiptLongOutlinedIcon />} label={scopeLabel} sx={adminSectionScope} />
-      </Stack>
+      <TutorialHeading section="ticket">
+        <Stack direction={{ xs: "column", sm: "row" }} gap={2} alignItems={{ sm: "center" }} justifyContent="space-between">
+          <Box sx={{ minWidth: 0 }}><Typography component="h1" sx={adminSectionTitle}>Tickets y comprobantes</Typography><Typography sx={{ mt: 1, color: "#c7cbd1" }}>Diseña tus formatos y define cómo los recibe tu cliente.</Typography></Box>
+          <Chip icon={<ReceiptLongOutlinedIcon />} label={scopeLabel} sx={adminSectionScope} />
+        </Stack>
+      </TutorialHeading>
       <Box component="section" aria-label="Cómo funciona" sx={{ mt: 3, pt: 2, borderTop: "1px solid #3a3d42" }}>
         <Typography component="h2" sx={{ fontSize: 12, fontWeight: 700, letterSpacing: 1, color: "#ffc107", mb: 1.5 }}>CÓMO FUNCIONA</Typography>
         <Box component="ol" sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0,1fr)", md: "repeat(3,minmax(0,1fr))" }, gap: 2, m: 0, p: 0, listStyle: "none" }}>{[

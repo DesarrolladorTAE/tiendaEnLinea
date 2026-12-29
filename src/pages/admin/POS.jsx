@@ -1,3 +1,4 @@
+import { TutorialHeading } from "../../components/Tutorials";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Box,
@@ -523,14 +524,16 @@ export default function POS() {
       "& .MuiTypography-root": { overflowWrap: "anywhere" },
     }}>
       <Paper elevation={0} sx={adminSectionHeader}>
-        <Stack direction={{ xs: "column", sm: "row" }} gap={2} alignItems={{ sm: "center" }} justifyContent="space-between">
-          <Box sx={{ minWidth: 0 }}>
-            <Typography component="h1" sx={adminSectionTitle}>Puntos de venta</Typography>
-            <Typography sx={{ mt: 1, color: "#c7cbd1" }}>Administra tus terminales, accesos y módulos por sucursal.</Typography>
-          </Box>
-          <Chip icon={<LocationOnRoundedIcon />} sx={adminSectionScope}
-            label={activeBranch?.name || (activeBranch?.id ? `Sucursal #${activeBranch.id}` : "Sin sucursal")} />
-        </Stack>
+        <TutorialHeading section="pos">
+          <Stack direction={{ xs: "column", sm: "row" }} gap={2} alignItems={{ sm: "center" }} justifyContent="space-between">
+            <Box sx={{ minWidth: 0 }}>
+              <Typography component="h1" sx={adminSectionTitle}>Puntos de venta</Typography>
+              <Typography sx={{ mt: 1, color: "#c7cbd1" }}>Administra tus terminales, accesos y módulos por sucursal.</Typography>
+            </Box>
+            <Chip icon={<LocationOnRoundedIcon />} sx={adminSectionScope}
+              label={activeBranch?.name || (activeBranch?.id ? `Sucursal #${activeBranch.id}` : "Sin sucursal")} />
+          </Stack>
+        </TutorialHeading>
       </Paper>
 
       {!activeBranch?.id ? (

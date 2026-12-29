@@ -1,6 +1,9 @@
 import React, { useState } from "react";
 import { Box, Dialog, DialogContent, DialogTitle, IconButton, Link, List, ListItemButton, Tooltip, Typography } from "@mui/material";
-import PlayCircleOutlineRounded from "@mui/icons-material/PlayCircleOutlineRounded";
+import VideoLibraryOutlined from "@mui/icons-material/VideoLibraryOutlined";
+import PlayArrowRounded from "@mui/icons-material/PlayArrowRounded";
+import OpenInNewRounded from "@mui/icons-material/OpenInNewRounded";
+import { adminSectionDialog, adminSectionPrimaryAction } from "./admin/AdminSectionOption";
 import CloseRounded from "@mui/icons-material/CloseRounded";
 
 const videos = {
@@ -53,6 +56,15 @@ const sections = {
   telorecargo: ["recharge", "report"],
 };
 
+export function TutorialHeading({ section, children }) {
+  return (
+    <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", width: "100%", alignItems: "center", gap: 1.5, minWidth: 0, "& > :first-child": { minWidth: 0 } }}>
+      {children}
+      <Tutorials section={section} />
+    </Box>
+  );
+}
+
 export default function Tutorials({ section }) {
   const key = section.toLowerCase().replace(/^\/admin\//, "").replace(/\/$/, "");
   const topics = sections[key] || (key.startsWith("products/edit/") ? sections["products/edit"]
@@ -68,33 +80,50 @@ function TutorialButton({ topics }) {
     <>
       <Tooltip title="Ver tutoriales">
         <IconButton aria-label="Ver tutoriales" aria-haspopup="dialog" onClick={() => setCurrent(topics[0])}
-          sx={{ bgcolor: "#fff1e8", color: "#b5370a", flexShrink: 0, "&:hover": { bgcolor: "#ffdfca" } }}>
-          <PlayCircleOutlineRounded />
+          sx={{ ...adminSectionPrimaryAction, borderRadius: 2.5, flexShrink: 0 }}>
+          <VideoLibraryOutlined />
         </IconButton>
       </Tooltip>
       <Dialog open={!!current} onClose={close} fullWidth maxWidth="sm" aria-labelledby="tutorial-title"
-        sx={{ "& .MuiDialog-paper": { m: 1.5, width: "calc(100% - 24px)", borderRadius: 3 } }}>
-        <DialogTitle id="tutorial-title" sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", py: 1 }}>
+        sx={{ ...adminSectionDialog, "& .MuiDialog-paper": {
+          ...adminSectionDialog["& .MuiDialog-paper"], width: { xs: "calc(100% - 24px)", sm: "calc(100% - 64px)" },
+        } }}>
+        <DialogTitle id="tutorial-title" sx={{ display: "flex", alignItems: "center", gap: 1.5, py: 1.5 }}>
+          <VideoLibraryOutlined sx={{ color: "#ffc107" }} />
           Tutoriales
-          <IconButton aria-label="Cerrar tutoriales" onClick={close}><CloseRounded /></IconButton>
+          <IconButton aria-label="Cerrar tutoriales" color="inherit" onClick={close}
+            sx={{ ml: "auto", "&:hover": { bgcolor: "#30343b" } }}><CloseRounded /></IconButton>
         </DialogTitle>
-        <DialogContent sx={{ px: { xs: 1.5, sm: 3 } }}>
+        <DialogContent>
           {current && <Box component="iframe" key={id} title={title}
             src={`https://www.youtube-nocookie.com/embed/${id}?rel=0`}
             referrerPolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture" allowFullScreen
             sx={{ display: "block", border: 0, borderRadius: 2, width: "100%", aspectRatio: "16/9", bgcolor: "#111" }} />}
-          <Link href={`https://youtu.be/${id}`} target="_blank" rel="noopener noreferrer" variant="body2"
-            sx={{ display: "inline-block", my: 1 }}>Abrir en YouTube ↗</Link>
-          {topics.length === 1 ? <Typography fontWeight={600}>{title}</Typography> : (
-            <List disablePadding aria-label="Videos de este apartado">
+          <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1, mt: 1.5 }}>
+            <Typography fontWeight={800} sx={{ flex: "1 1 180px" }}>{title}</Typography>
+            <Link href={`https://youtu.be/${id}`} target="_blank" rel="noopener noreferrer" variant="body2"
+              color="text.primary" underline="hover" sx={{ display: "inline-flex", alignItems: "center", gap: .75, minHeight: 36, fontWeight: 700 }}>
+              Abrir en YouTube <OpenInNewRounded sx={{ fontSize: 16 }} />
+            </Link>
+          </Box>
+          {topics.length > 1 && (
+            <List disablePadding aria-label="Videos de este apartado" sx={{ display: "grid", gap: 1, mt: 1.5 }}>
               {topics.map(topic => {
                 const [, name, duration] = videos[topic];
                 return (
                   <ListItemButton key={topic} selected={topic === current} aria-current={topic === current}
-                    onClick={() => setCurrent(topic)} sx={{ borderRadius: 2, gap: 1, px: 1, minHeight: 44 }}>
-                    <PlayCircleOutlineRounded fontSize="small" />
-                    <Typography variant="body2" sx={{ flex: 1 }}>{name}</Typography>
-                    <Typography variant="caption">{duration}</Typography>
+                    onClick={() => setCurrent(topic)} sx={{
+                      borderRadius: 2.5, border: "1px solid", borderColor: "divider", gap: 1.5, px: 1.5, minHeight: 52,
+                      "&.Mui-selected, &.Mui-selected:hover": {
+                        bgcolor: "rgba(255,193,7,.09)", borderColor: "#ffc107", boxShadow: "inset 0 0 0 1px #ffc107",
+                      },
+                    }}>
+                    <Box sx={{ display: "grid", placeItems: "center", width: 30, height: 30, borderRadius: 2,
+                      bgcolor: topic === current ? "#ffc107" : "action.hover", color: topic === current ? "#17191c" : "text.secondary" }}>
+                      <PlayArrowRounded fontSize="small" />
+                    </Box>
+                    <Typography variant="body2" sx={{ flex: 1, fontWeight: topic === current ? 800 : 600 }}>{name}</Typography>
+                    <Typography variant="caption" color="text.secondary">{duration}</Typography>
                   </ListItemButton>
                 );
               })}

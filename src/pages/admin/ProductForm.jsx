@@ -1,3 +1,4 @@
+import { TutorialHeading } from "../../components/Tutorials";
 // src/pages/admin/ProductForm.jsx
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -157,9 +158,11 @@ export default function ProductForm() {
   return (
     <div className="container">
       <div className="card bg-dark text-light p-4 shadow-lg">
-        <h2 className="text-center text-primary">
-          {ui.id ? "✏️ Editar Producto" : "📝 Crear Producto"}
-        </h2>
+        <TutorialHeading section={ui.id ? "products/edit" : "products/new"}>
+          <h2 className="text-center text-primary">
+            {ui.id ? "✏️ Editar Producto" : "📝 Crear Producto"}
+          </h2>
+        </TutorialHeading>
 
         <div className="accordion mt-4" id="productFormAccordion">
           <form onSubmit={submit} onInvalid={showNativeValidationError} onChange={clearCorrectedIndicators}>

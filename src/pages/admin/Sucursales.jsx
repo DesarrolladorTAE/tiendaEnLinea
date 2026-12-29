@@ -47,6 +47,7 @@ import BranchFormModal from "../../components/branches/BranchFormModal";
 import BranchDetailsModal from "../../components/branches/BranchDetailsModal";
 
 import StoreHubNav from "../../components/admin/StoreHubNav";
+import Tutorials from "../../components/Tutorials";
 import Sidebar from "./Sidebar";
 
 const COLORS = {
@@ -218,7 +219,16 @@ export default function Sucursales() {
           </Typography>
         </Box>
       </Stack>
-      <Button onClick={handleLogout} variant="outlined" startIcon={<LogoutRoundedIcon />} sx={{ borderColor: alpha(COLORS.danger, .28), color: COLORS.danger, bgcolor: "#fff", borderRadius: 2, px: { xs: 1.25, sm: 2 }, minWidth: { xs: 0, sm: 145 }, textTransform: "none", fontWeight: 850, "&:hover": { borderColor: COLORS.danger, bgcolor: alpha(COLORS.danger, .06) } }}>Cerrar sesión</Button>
+      <Stack direction="row" alignItems="center" spacing={1} flexShrink={0}>
+        <Button onClick={handleLogout} aria-label="Cerrar sesión" variant="outlined" startIcon={<LogoutRoundedIcon />}
+          sx={{ borderColor: alpha(COLORS.danger, .28), color: COLORS.danger, bgcolor: "#fff", borderRadius: 2,
+            px: { xs: 0, sm: 2 }, minWidth: { xs: 40, sm: 145 }, minHeight: 40, textTransform: "none", fontWeight: 850,
+            "& .MuiButton-startIcon": { mx: { xs: 0, sm: 1 } },
+            "&:hover": { borderColor: COLORS.danger, bgcolor: alpha(COLORS.danger, .06) } }}>
+          <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>Cerrar sesión</Box>
+        </Button>
+        <Tutorials section="sucursales" />
+      </Stack>
     </Stack>
   );
 

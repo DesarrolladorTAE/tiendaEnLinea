@@ -1,3 +1,4 @@
+import { TutorialHeading } from "../../components/Tutorials";
 import { showError } from "../../utils/alerts";
 import { deliverDocumentPdf } from "../../utils/saleDocument";
 import React, { useEffect, useMemo, useState } from "react";
@@ -326,15 +327,17 @@ export default function Ventas() {
     <Box sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
       <Card sx={{ flex: 1, display: "flex", flexDirection: "column" }}>
         <CardContent sx={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-          <Box display="flex" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
-            <Typography variant="h5">Historial de Ventas</Typography>
+          <TutorialHeading section="ventas">
+            <Box display="flex" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
+              <Typography variant="h5">Historial de Ventas</Typography>
 
-            <Tooltip title="Exportar a Excel" arrow>
-              <IconButton onClick={confirmExport}>
-                <RiFileExcel2Fill style={{ color: "#217346", fontSize: "1.8rem" }} />
-              </IconButton>
-            </Tooltip>
-          </Box>
+              <Tooltip title="Exportar a Excel" arrow>
+                <IconButton onClick={confirmExport}>
+                  <RiFileExcel2Fill style={{ color: "#217346", fontSize: "1.8rem" }} />
+                </IconButton>
+              </Tooltip>
+            </Box>
+          </TutorialHeading>
 
           <Stack direction={{ xs: "column", md: "row" }} spacing={2} sx={{ mb: 2 }}>
             <FormControl size="small" fullWidth>

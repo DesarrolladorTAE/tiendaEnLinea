@@ -1,3 +1,4 @@
+import { TutorialHeading } from "../../components/Tutorials";
 import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import axios from "axios";
@@ -42,7 +43,9 @@ const ProductDetails = () => {
     return (
         <div className="container mt-5">
             <div className="card shadow-lg p-4">
-                <h1 className="card-title text-center text-primary">{product.name}</h1>
+                <TutorialHeading section="products">
+                  <h1 className="card-title text-center text-primary">{product.name}</h1>
+                </TutorialHeading>
                 <p className="text-muted"><strong>SKU:</strong> {product.sku}</p>
                 <p><strong>Precio:</strong> ${product.price}</p>
                 <p><strong>Existencias:</strong> {productStock(product) ?? "Consultar detalle de inventario"}</p>

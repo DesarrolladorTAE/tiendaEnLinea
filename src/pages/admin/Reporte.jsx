@@ -1,3 +1,4 @@
+import { TutorialHeading } from "../../components/Tutorials";
 import React from "react";
 import { Box, Chip, Divider, List, ListItem, ListItemButton, ListItemIcon, ListItemText, ListSubheader, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
@@ -20,7 +21,9 @@ const items = [
 
 export default function Reportes() {
   return <Box sx={{ p: { xs: 2, md: 4 }, minHeight: "100%", bgcolor: "background.default" }}>
-    <Typography variant="h4" fontWeight={700} mb={3}>Reportes</Typography>
+    <TutorialHeading section="reportes">
+      <Typography variant="h4" fontWeight={700} mb={3}>Reportes</Typography>
+    </TutorialHeading>
     <List aria-label="Reportes disponibles" disablePadding sx={{ bgcolor: "background.paper" }}>
       {items.map((item, index) => {
         const Icon = item.icon;

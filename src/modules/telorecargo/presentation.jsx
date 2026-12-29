@@ -1,3 +1,4 @@
+import Tutorials from "../../components/Tutorials";
 import React, { useState } from "react";
 import { Box, Chip, Stack, Typography } from "@mui/material";
 import CellTowerRoundedIcon from "@mui/icons-material/CellTowerRounded";
@@ -37,7 +38,7 @@ export function CompanySelector({ companies, value, onChange, disabled }) {
   </div>;
 }
 export function ModuleHeader({ mode, title, description, icon: Icon, status, statusColor = "default" }) {
-  return <Box className="trc-heading"><Stack direction="row" spacing={2} alignItems="center"><Box className="trc-heading-icon"><Icon width={112} /></Box><Box sx={{ minWidth: 0 }}><Typography className="trc-eyebrow">{mode === "admin" ? "ADMINISTRACIÓN · INTEGRACIONES" : "PUNTO DE VENTA · CAJA DIGITAL"}</Typography><Typography component="h1" className="trc-title">{title}</Typography><Typography className="trc-description">{description}</Typography></Box></Stack>{status && <Chip className="trc-header-status" size="small" label={status} color={statusColor} variant="outlined" />}</Box>;
+  return <Box className="trc-heading" sx={mode === "admin" ? { "&.trc-heading": { display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr) auto", sm: "minmax(0, 1fr) auto auto" } }, "& > button": { gridColumn: "-2", gridRow: 1 } } : undefined}><Stack direction="row" spacing={2} alignItems="center"><Box className="trc-heading-icon"><Icon width={112} /></Box><Box sx={{ minWidth: 0 }}><Typography className="trc-eyebrow">{mode === "admin" ? "ADMINISTRACIÓN · INTEGRACIONES" : "PUNTO DE VENTA · CAJA DIGITAL"}</Typography><Typography component="h1" className="trc-title">{title}</Typography><Typography className="trc-description">{description}</Typography></Box></Stack>{status && <Chip className="trc-header-status" size="small" label={status} color={statusColor} variant="outlined" />}{mode === "admin" && <Tutorials section="integraciones/telorecargo" />}</Box>;
 }
 export function ProductOption({ product, company, selected, disabled, onClick, amount }) {
   return <button className={`trc-product${selected ? " is-selected" : ""}`} type="button" disabled={disabled} onClick={onClick} aria-pressed={selected}>

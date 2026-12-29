@@ -1,3 +1,4 @@
+import { TutorialHeading } from "../../components/Tutorials";
 import React, { useEffect, useMemo, useState } from "react";
 import axiosClient from "../../config/axiosClient";
 
@@ -375,14 +376,16 @@ const Category = () => {
       "& .MuiIconButton-root": { minWidth: 44, minHeight: 44 },
     }}>
       <Paper elevation={0} sx={adminSectionHeader}>
-        <Stack direction={{ xs: "column", sm: "row" }} gap={2} alignItems={{ sm: "center" }} justifyContent="space-between">
-          <Box sx={{ minWidth: 0 }}>
-            <Typography component="h1" sx={adminSectionTitle}>Categorías</Typography>
-            <Typography sx={{ mt: 1, color: "#c7cbd1" }}>Organiza las categorías de productos de tu sucursal.</Typography>
-          </Box>
-          <Chip icon={<LocationOnRoundedIcon />} sx={adminSectionScope}
-            label={selectedBranch?.name || (activeBranchId ? `Sucursal #${activeBranchId}` : "Sin sucursal")} />
-        </Stack>
+        <TutorialHeading section="categorias">
+          <Stack direction={{ xs: "column", sm: "row" }} gap={2} alignItems={{ sm: "center" }} justifyContent="space-between">
+            <Box sx={{ minWidth: 0 }}>
+              <Typography component="h1" sx={adminSectionTitle}>Categorías</Typography>
+              <Typography sx={{ mt: 1, color: "#c7cbd1" }}>Organiza las categorías de productos de tu sucursal.</Typography>
+            </Box>
+            <Chip icon={<LocationOnRoundedIcon />} sx={adminSectionScope}
+              label={selectedBranch?.name || (activeBranchId ? `Sucursal #${activeBranchId}` : "Sin sucursal")} />
+          </Stack>
+        </TutorialHeading>
       </Paper>
 
       <Stack direction={{ xs: "column", sm: "row" }} gap={1.5} alignItems={{ sm: "center" }} justifyContent="space-between" sx={{ mb: 2.5 }}>

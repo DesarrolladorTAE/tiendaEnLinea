@@ -1,3 +1,4 @@
+import Tutorials from "../../components/Tutorials";
 // src/pages/admin/InventoryByWarehouse.jsx
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -450,6 +451,7 @@ export default function InventoryByWarehouse() {
             </IconButton>
           </Tooltip>
         </Stack>
+        <Tutorials section="inventario" />
       </Stack>
 
       {/* Filtros */}

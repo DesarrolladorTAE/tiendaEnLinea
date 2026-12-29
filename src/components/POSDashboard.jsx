@@ -417,13 +417,13 @@ export default function POSDashboard({ posName, posDesdeAdmin, posLocationId, po
             </Stack>
             )}
             <Stack direction="row" gap={0.75} alignItems="center" flexShrink={0}>
-              <Tutorials section={showClassicMenu ? "pos" : sectionId || ""} />
               {!classic && cashLabel && modules.keys?.includes("cash") && <Chip size="small" label={cashLabel} sx={{ display: { xs: "none", md: "inline-flex" }, bgcolor: activeSession ? "#174434" : "#363a43", color: activeSession ? "#bcf0d8" : "#e2e4e8" }} />}
               <Button onClick={refreshMenu} disabled={modules.refreshing} aria-label="Actualizar menú" title="Actualizar menú" sx={{ ...navButton, color: classic ? "#333" : navButton.color, minWidth: 44, "&.Mui-disabled": { color: "#aeb7c2" } }}><RefreshRoundedIcon fontSize="small" /></Button>
               {classic ? <Button variant="outlined" color="error" onClick={signOut} aria-label="Cerrar sesión"
                 startIcon={<LogoutIcon fontSize="small" />} sx={{ minWidth: 40, "& .MuiButton-startIcon": { mx: { xs: 0, sm: undefined } } }}>
                 <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>Cerrar sesión</Box>
               </Button> : <Button onClick={signOut} aria-label="Cerrar sesión" sx={{ ...navButton, color: classic ? "#c62828" : navButton.color, minWidth: 44 }}><LogoutIcon fontSize="small" /><Box component="span" sx={{ display: { xs: "none", sm: "inline" }, ml: 0.75 }}>Salir</Box></Button>}
+              <Tutorials section={showClassicMenu ? "pos" : sectionId || ""} />
             </Stack>
           </Stack>
           {!classic && <Box component="nav" aria-label="Secciones del punto de venta" sx={{

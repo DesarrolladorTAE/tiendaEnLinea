@@ -1,3 +1,4 @@
+import { TutorialHeading } from "../../components/Tutorials";
 import AdminSectionOption, { adminSectionHeader, adminSectionPanel, adminSectionScope, adminSectionTitle } from "../../components/admin/AdminSectionOption";
 import InventoryTransfers from "../../components/warehouses/InventoryTransfers";
 import { warehouseDialogStyles, warehouseStyles } from "../../components/warehouses/warehouseStyles";
@@ -231,14 +232,16 @@ export default function Warehouses() {
   return (
     <Box sx={{ ...warehouseStyles, width: "100%", maxWidth: 1500, mx: "auto", pb: 3 }}>
         <Paper elevation={0} sx={adminSectionHeader}>
-          <Stack direction={{ xs: "column", sm: "row" }} gap={2} alignItems={{ sm: "center" }} justifyContent="space-between">
-            <Box sx={{ minWidth: 0 }}>
-              <Typography component="h1" sx={adminSectionTitle}>Almacenes y traspasos</Typography>
-              <Typography sx={{ mt: 1, color: "#c7cbd1" }}>Administra existencias, almacenes y traspasos.</Typography>
-            </Box>
-            <Chip icon={<WarehouseRoundedIcon />} sx={adminSectionScope}
-              label={activeBranch?.name || (activeBranch?.id ? `Sucursal #${activeBranch.id}` : "Sin sucursal seleccionada")} />
-          </Stack>
+          <TutorialHeading section="almacenes">
+            <Stack direction={{ xs: "column", sm: "row" }} gap={2} alignItems={{ sm: "center" }} justifyContent="space-between">
+              <Box sx={{ minWidth: 0 }}>
+                <Typography component="h1" sx={adminSectionTitle}>Almacenes y traspasos</Typography>
+                <Typography sx={{ mt: 1, color: "#c7cbd1" }}>Administra existencias, almacenes y traspasos.</Typography>
+              </Box>
+              <Chip icon={<WarehouseRoundedIcon />} sx={adminSectionScope}
+                label={activeBranch?.name || (activeBranch?.id ? `Sucursal #${activeBranch.id}` : "Sin sucursal seleccionada")} />
+            </Stack>
+          </TutorialHeading>
         </Paper>
         <Box role="group" aria-label="Secciones de almacenes" sx={{
           display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(3, minmax(0, 1fr))" }, gap: 1.5, mb: 2.5,

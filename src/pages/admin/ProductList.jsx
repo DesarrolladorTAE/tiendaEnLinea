@@ -1,3 +1,4 @@
+import Tutorials from "../../components/Tutorials";
 import React, {
   lazy,
   useEffect,
@@ -701,6 +702,7 @@ const ProductList = () => {
                 </IconButton>
               </Tooltip>
             </Box>
+            <Box sx={{ ml: "auto", pl: 1 }}><Tutorials section="products" /></Box>
           </Box>
         </div>
 

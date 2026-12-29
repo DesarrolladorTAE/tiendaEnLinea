@@ -1,3 +1,4 @@
+import { TutorialHeading } from "../../components/Tutorials";
 import React, { useState, useEffect, useRef } from "react";
 import axiosClient from "../../config/axiosClient";
 import "bootstrap/dist/css/bootstrap.min.css";
@@ -132,14 +133,16 @@ const ProductImages = ({ productId, onClose }) => {
 
   return (
     <div className="container">
-      <div className="d-flex justify-content-between align-items-center mb-4">
-        <h2 className="text-primary">🖼 Imágenes del Producto</h2>
-        {onClose && (
-          <button className="btn btn-secondary" onClick={onClose}>
-            ← Volver a productos
-          </button>
-        )}
-      </div>
+      <TutorialHeading section="products">
+        <div className="d-flex justify-content-between align-items-center mb-4">
+          <h2 className="text-primary">🖼 Imágenes del Producto</h2>
+          {onClose && (
+            <button className="btn btn-secondary" onClick={onClose}>
+              ← Volver a productos
+            </button>
+          )}
+        </div>
+      </TutorialHeading>
 
       {error && <p className="text-danger">{error}</p>}
 

@@ -1,3 +1,4 @@
+import { TutorialHeading } from "../Tutorials";
 import React, { useEffect, useState } from "react";
 import {
   Box,
@@ -226,9 +227,11 @@ export default function ReporteTipoVentas() {
         ← Regresar a Reportes
       </Button>
 
-      <Typography variant="h5" gutterBottom>
-        Reporte de Ventas por Tipo de Pago
-      </Typography>
+      <TutorialHeading section="reportes/tipo-venta">
+        <Typography variant="h5" gutterBottom>
+          Reporte de Ventas por Tipo de Pago
+        </Typography>
+      </TutorialHeading>
 
       <Box
         sx={{

@@ -1,3 +1,4 @@
+import Tutorials from "../../components/Tutorials";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Box,
@@ -453,6 +454,7 @@ export default function StockEntryForm() {
                 <ArrowBackRounded />
               </IconButton>
             </Tooltip>
+            <Tutorials section="compra" />
           </Stack>
 
           <Stack direction={{ xs: "column", sm: "row" }} useFlexGap flexWrap="wrap" gap={1.25} sx={{ "& .MuiButton-root": { minHeight: 44 } }}>

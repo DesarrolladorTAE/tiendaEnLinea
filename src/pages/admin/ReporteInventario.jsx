@@ -1,3 +1,4 @@
+import { TutorialHeading } from "../../components/Tutorials";
 import React, { useMemo, useRef, useState } from "react";
 import {
   Box,
@@ -202,13 +203,15 @@ export default function ReporteProductosExcelAuth() {
         ← Regresar a Reportes
       </Button>
 
-      <Stack direction="row" spacing={1.5} alignItems="center" mb={0.5}>
-        <Box sx={{ display: "flex", p: 1, bgcolor: "#dbeafe", color: "#2563eb", borderRadius: 2.5 }}><Inventory2OutlinedIcon sx={{ fontSize: 26 }} /></Box>
-        <Box><Typography variant="overline" sx={{ letterSpacing: 1.5, fontWeight: 700 }}>Reportes</Typography>
-          <Typography component="h1" variant="h4" fontWeight={800} sx={{ fontSize: { xs: 26, sm: 32 }, letterSpacing: -0.6 }}>Inventario</Typography>
-          <Typography variant="body2" color="text.secondary">Exportación de productos</Typography>
-        </Box>
-      </Stack>
+      <TutorialHeading section="reportes/inventario">
+        <Stack direction="row" spacing={1.5} alignItems="center" mb={0.5}>
+          <Box sx={{ display: "flex", p: 1, bgcolor: "#dbeafe", color: "#2563eb", borderRadius: 2.5 }}><Inventory2OutlinedIcon sx={{ fontSize: 26 }} /></Box>
+          <Box><Typography variant="overline" sx={{ letterSpacing: 1.5, fontWeight: 700 }}>Reportes</Typography>
+            <Typography component="h1" variant="h4" fontWeight={800} sx={{ fontSize: { xs: 26, sm: 32 }, letterSpacing: -0.6 }}>Inventario</Typography>
+            <Typography variant="body2" color="text.secondary">Exportación de productos</Typography>
+          </Box>
+        </Stack>
+      </TutorialHeading>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, fontSize: 12 }}>Prepara tu Excel para consultar tu inventario o actualizar tu catálogo.</Typography>
 
       <Box
