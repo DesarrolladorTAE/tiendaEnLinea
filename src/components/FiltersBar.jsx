@@ -18,11 +18,20 @@ export default function FiltersBar({
   onChangeMes,
   onChangeFolio,
   onSearch,
+  children,
+  disabled = false,
+  searchLabel = "Buscar por folio",
+  searchPlaceholder = "Ej. 000123",
+  compact = false,
 }) {
   return (
     <Paper
       elevation={0}
-      sx={(theme) => ({
+      sx={(theme) => compact ? {
+        bgcolor: "transparent", boxShadow: "none",
+        "& .MuiOutlinedInput-root": { fontSize: 14, height: 36 },
+        "& .MuiInputLabel-root": { fontSize: 14 },
+      } : ({
         mb: 2,
         p: { xs: 1.5, sm: 2 },
         borderRadius: 4,
@@ -42,7 +51,7 @@ export default function FiltersBar({
       })}
     >
       <Stack spacing={1.5}>
-        <Box display="flex" alignItems="center" gap={1}>
+        {!compact && <Box display="flex" alignItems="center" gap={1}>
           <FilterAltRoundedIcon color="primary" fontSize="small" />
           <Typography
             variant="subtitle2"
@@ -54,10 +63,15 @@ export default function FiltersBar({
           >
             Filtros de búsqueda
           </Typography>
-        </Box>
+        </Box>}
 
-        <Stack direction={{ xs: "column", md: "row" }} spacing={1.5}>
+        <Stack direction={{ xs: "column", md: "row" }} spacing={compact ? 0 : 1.5}
+          sx={compact ? { display: "grid", columnGap: 1.5, rowGap: 2,
+            gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "minmax(0, 1.3fr) minmax(195px, 1fr) minmax(0, 1fr)" },
+            "& > *": { minWidth: 0 } } : undefined}>
+          {children}
           <TextField
+            disabled={disabled}
             label="Mes"
             type="month"
             value={mes}
@@ -66,7 +80,7 @@ export default function FiltersBar({
             fullWidth
             InputLabelProps={{ shrink: true }}
             sx={{
-              maxWidth: { xs: "100%", md: 220 },
+              maxWidth: compact ? "100%" : { xs: "100%", md: 220 },
               "& .MuiOutlinedInput-root": {
                 borderRadius: 3,
                 backgroundColor: "background.paper",
@@ -75,10 +89,10 @@ export default function FiltersBar({
           />
 
           <TextField
-            label="Buscar por folio"
+            label={searchLabel}
             value={folio}
             onChange={onChangeFolio}
-            placeholder="Ej. 000123"
+            placeholder={searchPlaceholder}
             variant="outlined"
             size="small"
             fullWidth
@@ -86,6 +100,8 @@ export default function FiltersBar({
               endAdornment: (
                 <InputAdornment position="end">
                   <IconButton
+                    aria-label={searchLabel}
+                    type={onSearch ? "button" : "submit"}
                     onClick={onSearch}
                     sx={{
                       color: "primary.main",

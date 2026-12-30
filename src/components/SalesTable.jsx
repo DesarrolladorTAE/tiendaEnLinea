@@ -113,10 +113,14 @@ const chipPago = (tipoPago) => {
   }
 };
 
-const chipStatus = (row) => { const info = saleInfo(row); return { label: info.invoiceLabel, color: info.invoiceColor, variant: "outlined", clickable: info.invoiceColor === "error" }; };
+const chipStatus = (row) => {
+  if (row.globalStatus) return { ...row.globalStatus, variant: "outlined" };
+  const info = saleInfo(row);
+  return { label: info.invoiceLabel, color: info.invoiceColor, variant: "outlined", clickable: info.invoiceColor === "error" };
+};
 const getClienteNombre = (row) => {
   const c = row?.client;
-  if (!c) return "Sin cliente";
+  if (!c) return row.missingDetails ? "No disponible" : "Sin cliente";
   return c?.nombre_alias || c?.razon_social || c?.rfc || "Cliente";
 };
 
@@ -235,6 +239,9 @@ function WhatsappSelector({ row, onEnviarWhatsapp, dense = false }) {
 }
 
 export default function SalesTable({
+  compact = false,
+  renderAction,
+  renderSelection,
   rows = [],
   loading = false,
   onFacturar,
@@ -258,7 +265,7 @@ export default function SalesTable({
 
   const [dayIndex, setDayIndex] = useState(0);
   const [dense, setDense] = useState(true);
-  const [viewAll, setViewAll] = useState(false);
+  const [viewAll, setViewAll] = useState(Boolean(renderAction));
 
   const [errorDialogOpen, setErrorDialogOpen] = useState(false);
   const [errorRow, setErrorRow] = useState(null);
@@ -294,6 +301,22 @@ export default function SalesTable({
     const fueraDeRango = !!row?.fuera_de_rango;
     const bloqueadaPorRango = fueraDeRango && row.facturable !== true;
     const puedeVerDocumentos = !!row?.puede_ver_documentos;
+
+    if (compact) return (
+      <Paper elevation={0} sx={{ ...posMobileCard, px: 1, py: 0.75 }}>
+        <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1}>
+          <Typography variant="body2" fontWeight={800}>Folio {row.folio}</Typography>
+          <SaleAmountDisplay sale={row} />
+        </Stack>
+        <Typography variant="caption" color="text.secondary" display="block">
+          {posDate(row.created_at)} · {pago.label} · {cliente}
+        </Typography>
+        <Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" columnGap={1}>
+          <Chip size="small" label={status.label} color={status.color} variant="outlined" />
+          {renderAction?.(row)}
+        </Stack>
+      </Paper>
+    );
 
     return (
       <Paper
@@ -408,7 +431,7 @@ export default function SalesTable({
             </Typography>
           </Stack>
 
-          {puedeVerDocumentos ? (
+          {renderAction ? renderAction(row) : puedeVerDocumentos ? (
             <Stack spacing={0.8}>
               <DocumentoSelector
                 row={row}
@@ -462,6 +485,14 @@ export default function SalesTable({
         sx={{
           width: "100%",
           borderRadius: 4,
+          ...(compact && {
+            "& .MuiFormControlLabel-root": { m: 0 },
+            "& .MuiFormControlLabel-label": { fontSize: 13 },
+            "& .MuiCheckbox-root": { p: 0.75 },
+            "& .MuiChip-root": { fontSize: 12 },
+            "& .MuiTableCell-root": { fontSize: 13, py: dense ? 0.5 : 1.25 },
+            "& .MuiTableCell-root .MuiTypography-root": { fontSize: 13, lineHeight: 1.3 },
+          }),
           overflow: "hidden",
           border: `1px solid ${alpha(theme.palette.primary.main, 0.08)}`,
           boxShadow: `0 14px 36px ${
@@ -474,8 +505,8 @@ export default function SalesTable({
         <Box
           sx={{
             px: { xs: 1.5, sm: 2 },
-            pt: 1.2,
-            pb: 1,
+            pt: compact ? 0.4 : 1.2,
+            pb: compact ? 0.4 : 1,
             borderBottom: `1px solid ${theme.palette.divider}`,
             display: "flex",
             alignItems: "center",
@@ -494,7 +525,7 @@ export default function SalesTable({
             spacing={1}
             flexWrap="wrap"
           >
-            <Tooltip title="Día anterior">
+            {!(compact && viewAll) && <><Tooltip title="Día anterior">
               <span>
                 <IconButton
                   size="small"
@@ -520,13 +551,14 @@ export default function SalesTable({
               </span>
             </Tooltip>
 
+            </>}
             <Chip
               variant="outlined"
               label={
                 loading
                   ? "Cargando…"
                   : viewAll
-                    ? "Todos los registros"
+                    ? compact ? "Todas las ventas" : "Todos los registros"
                     : hasDays
                       ? fmtDay(dayKey)
                       : "Sin registros"
@@ -556,7 +588,7 @@ export default function SalesTable({
               onClick={() => setViewAll((v) => !v)}
               sx={{ textTransform: "none", borderRadius: 2.5, fontWeight: 800 }}
             >
-              {viewAll ? "Ver por día" : "Ver todos"}
+              {viewAll ? "Ver por día" : compact ? "Ver todas" : "Ver todos"}
             </Button>
 
             <Tooltip title="Ir al día actual">
@@ -593,7 +625,7 @@ export default function SalesTable({
         <Box
           sx={{
             px: { xs: 1.5, sm: 2 },
-            py: 1,
+            py: compact ? 0.25 : 1,
             borderBottom: `1px solid ${theme.palette.divider}`,
             display: "flex",
             alignItems: "center",
@@ -609,19 +641,20 @@ export default function SalesTable({
             sx={{ fontWeight: 800 }}
           />
 
+          {renderSelection?.(rowsShown)}
           {sinFecha.length > 0 && (
             <Chip
               size="small"
               variant="outlined"
               color="warning"
-              label={`Sin fecha de periodo: ${sinFecha.length} · Ver todos`}
+              label={`Sin fecha de periodo: ${sinFecha.length} · ${compact ? "Ver todas" : "Ver todos"}`}
               sx={{ fontWeight: 700 }}
             />
           )}
         </Box>
 
         {isMobile ? (
-          <Box sx={{ p: 1.2 }}>
+          <Box sx={{ p: compact ? 0.5 : 1.2 }}>
             {loading ? (
               <Stack spacing={1.2}>
                 {Array.from({ length: 5 }).map((_, i) => (
@@ -643,7 +676,7 @@ export default function SalesTable({
                 ))}
               </Stack>
             ) : rowsShown.length > 0 ? (
-              <Stack spacing={1.1}>
+              <Stack spacing={compact ? 0.5 : 1.1}>
                 {rowsShown.map((r, idx) => (
                   <MobileCard key={r.id ?? idx} row={r} idx={idx} />
                 ))}
@@ -717,7 +750,10 @@ export default function SalesTable({
                           {r.folio}
                         </TableCell>
 
-                        <TableCell><Stack spacing={0.5}><SaleTypeChip sale={r} /><Typography variant="caption">Venta: {posDate(r.created_at)}</Typography><Typography variant="caption">Pago / liquidación: {posDate(saleInfo(r).paymentDate)}</Typography></Stack></TableCell>
+                        <TableCell>{compact && dense ? <>
+                          <Typography variant="caption" display="block">{posDate(r.created_at)}</Typography>
+                          {saleInfo(r).paymentDate && <Typography variant="caption" color="text.secondary">Pago: {posDate(saleInfo(r).paymentDate)}</Typography>}
+                        </> : <Stack spacing={0.5}><SaleTypeChip sale={r} /><Typography variant="caption">Venta: {posDate(r.created_at)}</Typography><Typography variant="caption">Pago / liquidación: {posDate(saleInfo(r).paymentDate)}</Typography></Stack>}</TableCell>
 
                         <TableCell sx={{ fontWeight: 600 }}>
                           {cliente}
@@ -756,7 +792,7 @@ export default function SalesTable({
                         </TableCell>
 
                         <TableCell align="center">
-                          {puedeVerDocumentos ? (
+                          {renderAction ? renderAction(r) : puedeVerDocumentos ? (
                             <Stack
                               direction="column"
                               spacing={0.8}
@@ -842,7 +878,7 @@ export default function SalesTable({
             {rowsShown.length} registro(s) visibles
           </Typography>
 
-          <Stack direction="row" spacing={1} alignItems="center">
+          {!(compact && viewAll) && <Stack direction="row" spacing={1} alignItems="center">
             <IconButton
               size="small"
               onClick={() =>
@@ -860,7 +896,7 @@ export default function SalesTable({
             >
               <ChevronRightIcon />
             </IconButton>
-          </Stack>
+          </Stack>}
         </Box>
       </Paper>
 

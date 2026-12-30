@@ -3,14 +3,14 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   Box,
   Stack,
+  Tabs, Tab,
   Button,
   Typography,
   Paper,
   Chip,
   Divider,
-  alpha,
 } from "@mui/material";
-import { useTheme } from "@mui/material/styles";
+import { invoicePanel, invoiceTable } from "./ventas/invoiceStyles";
 
 import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import PointOfSaleRoundedIcon from "@mui/icons-material/PointOfSaleRounded";
@@ -30,6 +30,8 @@ import FacturaWhatsAppDialog from "./ventas/FacturaWhatsAppDialog";
 import { showSuccess, showError } from "../utils/alerts";
 
 import GateTaeconta from "./auth/GateTaeconta";
+import GlobalInvoice from "./ventas/GlobalInvoice";
+import { TerminalTaeAccess } from "./ventas/TaeAccessDialog";
 import useReglaTaeconta from "../hooks/useReglaTaeconta";
 
 // --- Utils ---
@@ -60,8 +62,11 @@ const folioFromSale = (v) =>
 export default function ComprasSuscripcionesView({
   tituloMes: tituloMesProp,
   posLocationId: posLocationIdProp,
+  branchId, fromAdmin,
 }) {
-  const theme = useTheme();
+  const [globalMode, setGlobalMode] = useState(false);
+  const [sending, setSending] = useState(false);
+
 
   const defaultMes = toYYYYMM(new Date());
   const [mes, setMes] = useState(defaultMes);
@@ -481,11 +486,24 @@ export default function ComprasSuscripcionesView({
                 <Chip size="small" label={allowed ? "Taeconta activo" : "Acceso restringido"} sx={{ ...posHeaderChip, mt: 1.25 }} />
               </Box>
             </Stack>
-            <Button variant="contained" startIcon={<RefreshRoundedIcon />} onClick={reloadVentas} disabled={loading} sx={posHeaderButton}>
+            {globalMode && fromAdmin && localStorage.getItem("AUTH_TOKEN") && allowed && <Button type="submit" form="global-invoice-refresh" variant="contained" startIcon={<RefreshRoundedIcon />} disabled={sending} sx={posHeaderButton}>Actualizar</Button>}
+            {!globalMode && <Button variant="contained" startIcon={<RefreshRoundedIcon />} onClick={reloadVentas} disabled={loading} sx={posHeaderButton}>
               {loading ? "Actualizando…" : "Actualizar"}
-            </Button>
+            </Button>}
           </Stack>
         </Paper>
+        <Tabs value={Number(globalMode)} onChange={(_, value) => {
+          setGlobalMode(Boolean(value));
+          if (!value) reloadVentas();
+        }} sx={{ mb: 2 }} variant="fullWidth" aria-label="Tipo de factura">
+          <Tab label="Individual" disabled={sending} />
+          <Tab label="Factura global" />
+        </Tabs>
+        {globalMode ? <GateTaeconta posLocationId={resolvedPosLocationId}>
+          {fromAdmin && localStorage.getItem("AUTH_TOKEN")
+            ? <GlobalInvoice initialBranch={branchId} terminalId={resolvedPosLocationId} sending={sending} setSending={setSending} />
+            : <TerminalTaeAccess />}
+        </GateTaeconta> : <>
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))", lg: "repeat(4, minmax(0, 1fr))" }, gap: 1.5, mb: 2 }}>
           {[
             ["Total facturable", "facturable", ReceiptLongOutlinedIcon, "#fff3cc", "#785900"],
@@ -510,22 +528,7 @@ export default function ComprasSuscripcionesView({
         <GateTaeconta posLocationId={resolvedPosLocationId}>
           <Paper
             elevation={0}
-            sx={{
-              borderRadius: { xs: 3, md: 5 },
-              overflow: "hidden",
-              border: {
-                xs: "none",
-                md: `1px solid ${alpha(theme.palette.divider, 0.9)}`,
-              },
-              background:
-                theme.palette.mode === "dark"
-                  ? alpha(theme.palette.background.paper, 0.88)
-                  : "#fff",
-              boxShadow: {
-                xs: "none",
-                md: `0 16px 40px ${alpha(theme.palette.common.black, 0.06)}`,
-              },
-            }}
+            sx={invoicePanel}
           >
             <Box
               sx={{
@@ -596,18 +599,7 @@ export default function ComprasSuscripcionesView({
               }}
             >
               <Box
-                sx={{
-                  borderRadius: { xs: 0, md: 4 },
-                  overflow: "hidden",
-                  border: {
-                    xs: "none",
-                    md: `1px solid ${alpha(theme.palette.primary.main, 0.08)}`,
-                  },
-                  background:
-                    theme.palette.mode === "dark"
-                      ? alpha(theme.palette.background.default, 0.35)
-                      : alpha(theme.palette.primary.main, 0.015),
-                }}
+                sx={invoiceTable}
               >
                 <SalesTable
                   rows={ventasRows}
@@ -621,6 +613,7 @@ export default function ComprasSuscripcionesView({
             </Box>
           </Paper>
         </GateTaeconta>
+        </>}
 
         <FacturarVentaDialog
           open={openFacturar}

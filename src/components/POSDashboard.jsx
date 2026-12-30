@@ -366,7 +366,7 @@ export default function POSDashboard({ posName, posDesdeAdmin, posLocationId, po
       case "configuracion_pos":
         return <PosLocationPrintSettings posLocationId={posLocationId} />;
       case "facturas":
-        return <ComprasFacturadas posLocationId={posLocationId} />;
+        return <ComprasFacturadas posLocationId={posLocationId} branchId={posBranchId} fromAdmin={posDesdeAdmin} />;
       case "clientes":
         return <ClientesPOS />;
       case "venta":
